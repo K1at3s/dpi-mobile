@@ -1,5 +1,6 @@
 package com.vulninc.vdpi.ui.i18n
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.vulninc.vdpi.data.AppLanguage
@@ -8,9 +9,13 @@ import com.vulninc.vdpi.data.SplitTunnelMode
 import com.vulninc.vdpi.data.ThemePreference
 import com.vulninc.vdpi.engine.DesyncMode
 import com.vulninc.vdpi.vpn.TunnelPhase
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.util.Locale
 
 @Immutable
+@Serializable
 data class VdpiStrings(
     val languageCode: String,
 
@@ -192,6 +197,8 @@ data class VdpiStrings(
     val themeSystem: String,
     val themeDark: String,
     val themeLight: String,
+    val labelGlassUi: String,
+    val subtitleGlassUi: String,
 
     val sectionLanguage: String,
     val languageSystem: String,
@@ -304,10 +311,15 @@ data class VdpiStrings(
         ThemePreference.LIGHT -> themeLight
     }
 
-    fun languageOptionLabel(language: AppLanguage): String = when (language) {
-        AppLanguage.SYSTEM -> languageSystem
-        AppLanguage.EN -> languageEnglish
-        AppLanguage.TR -> languageTurkish
+    fun languageOptionLabel(language: AppLanguage): String = when {
+        language == AppLanguage.SYSTEM -> languageSystem
+        language == AppLanguage.EN -> languageEnglish
+        language == AppLanguage.TR -> languageTurkish
+        else -> Locale.forLanguageTag(language.code).let { loc ->
+            loc.getDisplayName(loc).replaceFirstChar { c ->
+                if (c.isLowerCase()) c.titlecase(loc) else c.toString()
+            }
+        }
     }
 
     fun stageLabel(rawStageLabel: String): String = when (rawStageLabel) {
@@ -491,22 +503,52 @@ data class VdpiStrings(
     }
 
     companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+        private val cache = java.util.concurrent.ConcurrentHashMap<String, VdpiStrings>()
+
+        private fun assetCode(language: AppLanguage, systemLocale: Locale): String = when {
+            language == AppLanguage.SYSTEM -> systemLocale.language.lowercase(Locale.ROOT).let { if (it == "tr") "tr" else it }
+            else -> language.code.lowercase(Locale.ROOT)
+        }
+
+        private fun loadFromAssets(context: Context, code: String): VdpiStrings? {
+            cache[code]?.let { return it }
+            val normalized = code.lowercase(Locale.ROOT)
+            val candidates = listOf("i18n/$normalized.json", "i18n/${normalized.substringBefore('-')}.json")
+            for (path in candidates.distinct()) {
+                val loaded = runCatching {
+                    context.assets.open(path).bufferedReader().use { it.readText() }
+                }.getOrNull() ?: continue
+                val parsed = runCatching { json.decodeFromString<VdpiStrings>(loaded) }.getOrNull() ?: continue
+                cache[normalized] = parsed
+                return parsed
+            }
+            return null
+        }
+
         fun resolve(
             language: AppLanguage,
             systemLocale: Locale = Locale.getDefault(),
-        ): VdpiStrings = when (language) {
-            AppLanguage.EN -> EnglishStrings
-            AppLanguage.TR -> TurkishStrings
-            AppLanguage.SYSTEM -> {
-                val lang = systemLocale.language.lowercase(Locale.ROOT)
-                if (lang == "tr") TurkishStrings else EnglishStrings
+            context: Context? = null,
+        ): VdpiStrings {
+            val code = assetCode(language, systemLocale)
+            if (context != null) {
+                loadFromAssets(context, code)?.let { return it }
+            }
+            return when {
+                code == "tr" -> TurkishStrings
+                code == "en" -> EnglishStrings
+                language == AppLanguage.EN -> EnglishStrings
+                language == AppLanguage.TR -> TurkishStrings
+                else -> EnglishStrings
             }
         }
 
         fun forLanguage(
             language: AppLanguage,
             systemLocale: Locale = Locale.getDefault(),
-        ): VdpiStrings = resolve(language, systemLocale)
+            context: Context? = null,
+        ): VdpiStrings = resolve(language, systemLocale, context)
     }
 }
 

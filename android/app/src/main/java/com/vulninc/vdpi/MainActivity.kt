@@ -17,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,8 +25,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +70,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -401,9 +406,10 @@ private fun VdpiAppRoot(
     val pendingChangeSummary by viewModel.pendingChangeSummary.collectAsStateWithLifecycle()
 
     val configuration = LocalConfiguration.current
+    val context = LocalContext.current
     val systemLocale = configuration.locales.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
-    val strings = remember(settings.language, systemLocale) {
-        VdpiStrings.resolve(settings.language, systemLocale)
+    val strings = remember(settings.language, systemLocale, context) {
+        VdpiStrings.resolve(settings.language, systemLocale, context)
     }
 
     val localizedUpdateStatus = when (val status = updateStatus) {
@@ -550,7 +556,7 @@ private fun VdpiAppRoot(
             snackbarDockClearance
         }
 
-        val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !chromeA11y.reduceTransparency
+        val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !chromeA11y.reduceTransparency && settings.glassEnabled
         val sharedBackdropLayer = if (useBackdropBlur) {
             rememberGraphicsLayer()
         } else {
@@ -563,7 +569,7 @@ private fun VdpiAppRoot(
             LocalBottomChromePadding provides bottomChromePadding,
             LocalTopOverlayPadding provides topOverlayPadding,
             LocalReduceMotion provides chromeA11y.reduceMotion,
-            LocalReduceTransparency provides chromeA11y.reduceTransparency,
+            LocalReduceTransparency provides (chromeA11y.reduceTransparency || !settings.glassEnabled),
             LocalIncreaseContrast provides chromeA11y.increaseContrast,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -591,10 +597,19 @@ private fun VdpiAppRoot(
                                 .background(palette.canvas)
                                 .imePadding(),
                         ) {
-                            Crossfade(
+                            AnimatedContent(
                                 targetState = activeTab,
-                                animationSpec = tween(if (chromeA11y.reduceMotion) 150 else 160),
-                                label = "mainTabCrossfade",
+                                transitionSpec = {
+                                    if (chromeA11y.reduceMotion) {
+                                        fadeIn(tween(150)) togetherWith fadeOut(tween(150))
+                                    } else {
+                                        val forward = targetState.ordinal > initialState.ordinal
+                                        val offset = { w: Int -> if (forward) w / 10 else -w / 10 }
+                                        (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { offset(it) }) togetherWith
+                                            (fadeOut(tween(180)) + slideOutHorizontally(tween(220)) { -offset(it) / 2 })
+                                    }
+                                },
+                                label = "mainTabTransition",
                             ) { tab ->
                                 saveableStateHolder.SaveableStateProvider(tab) {
                                     when (tab) {
@@ -658,6 +673,7 @@ private fun VdpiAppRoot(
                                             },
                                             onSetTheme = viewModel::setTheme,
                                             onSetLanguage = viewModel::setLanguage,
+                                            onSetGlassEnabled = viewModel::setGlassEnabled,
                                             onOpenAlwaysOnVpn = {
                                                 if (!onOpenAlwaysOnVpn()) {
                                                     showNotice(strings.feedbackSystemVpnUnavailable)

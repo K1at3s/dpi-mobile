@@ -65,18 +65,54 @@ enum class ThemePreference(val wireName: String, val label: String) {
     }
 }
 
-enum class AppLanguage(val code: String) {
-    SYSTEM("system"),
-    EN("en"),
-    TR("tr");
+data class AppLanguage(val code: String) {
+    val name: String get() = code.uppercase(Locale.ROOT)
 
     companion object {
+        val SYSTEM = AppLanguage("system")
+        val EN = AppLanguage("en")
+        val TR = AppLanguage("tr")
+
+        val supported: List<AppLanguage> = listOf(
+            SYSTEM, EN, TR,
+            AppLanguage("af"), AppLanguage("am"), AppLanguage("ar"), AppLanguage("az"),
+            AppLanguage("be"), AppLanguage("bg"), AppLanguage("bn"), AppLanguage("bs"),
+            AppLanguage("ca"), AppLanguage("cs"), AppLanguage("da"), AppLanguage("de"),
+            AppLanguage("el"), AppLanguage("es"), AppLanguage("et"), AppLanguage("eu"),
+            AppLanguage("fa"), AppLanguage("fi"), AppLanguage("fil"), AppLanguage("fr"),
+            AppLanguage("ga"), AppLanguage("gl"), AppLanguage("gu"), AppLanguage("ha"),
+            AppLanguage("he"), AppLanguage("hi"), AppLanguage("hr"), AppLanguage("hu"),
+            AppLanguage("hy"), AppLanguage("id"), AppLanguage("is"), AppLanguage("it"),
+            AppLanguage("ja"), AppLanguage("ka"), AppLanguage("kk"), AppLanguage("km"),
+            AppLanguage("kn"), AppLanguage("ko"), AppLanguage("ky"), AppLanguage("lo"),
+            AppLanguage("lt"), AppLanguage("lv"), AppLanguage("mk"), AppLanguage("ml"),
+            AppLanguage("mn"), AppLanguage("mr"), AppLanguage("ms"), AppLanguage("my"),
+            AppLanguage("nb"), AppLanguage("ne"), AppLanguage("nl"), AppLanguage("or"),
+            AppLanguage("pa"), AppLanguage("pl"), AppLanguage("pt"), AppLanguage("pt-BR"),
+            AppLanguage("ro"), AppLanguage("ru"), AppLanguage("si"), AppLanguage("sk"),
+            AppLanguage("sl"), AppLanguage("sq"), AppLanguage("sr"), AppLanguage("sv"),
+            AppLanguage("sw"), AppLanguage("ta"), AppLanguage("te"), AppLanguage("th"),
+            AppLanguage("tl"), AppLanguage("uk"), AppLanguage("ur"), AppLanguage("uz"),
+            AppLanguage("vi"), AppLanguage("zh-CN"), AppLanguage("zh-TW"), AppLanguage("zu"),
+            AppLanguage("as"), AppLanguage("cy"), AppLanguage("eo"), AppLanguage("fy"),
+            AppLanguage("gd"), AppLanguage("ht"), AppLanguage("ig"), AppLanguage("jw"),
+            AppLanguage("ku"), AppLanguage("lb"), AppLanguage("mg"), AppLanguage("mi"),
+            AppLanguage("mt"), AppLanguage("no"), AppLanguage("ny"), AppLanguage("ps"),
+            AppLanguage("sd"), AppLanguage("sm"), AppLanguage("sn"), AppLanguage("so"),
+            AppLanguage("st"), AppLanguage("su"), AppLanguage("tg"), AppLanguage("tk"),
+            AppLanguage("tt"), AppLanguage("ug"), AppLanguage("xh"), AppLanguage("yi"),
+            AppLanguage("yo"),
+        ).distinctBy { it.code.lowercase(Locale.ROOT) }
+
+        val entries: List<AppLanguage> get() = supported
+
         fun fromCode(raw: String?): AppLanguage {
             if (raw == null) return SYSTEM
-            val normalized = raw.trim().lowercase(Locale.ROOT)
-            return entries.firstOrNull {
-                it.code == normalized || it.name.equals(normalized, ignoreCase = true)
-            } ?: SYSTEM
+            val normalized = raw.trim().replace('_', '-')
+            if (normalized.isEmpty()) return SYSTEM
+            return supported.firstOrNull { it.code.equals(normalized, ignoreCase = true) }
+                ?: supported.firstOrNull { it.code.equals(normalized.substringBefore('-'), ignoreCase = true) }
+                ?: SYSTEM
         }
     }
 }
@@ -93,6 +129,7 @@ data class VdpiSettings(
     val splitPackages: Set<String> = emptySet(),
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
+    val glassEnabled: Boolean = true,
 ) {
     fun toNativeConfig(): NativeEngineConfig {
         val cleanedDns = dnsAddr.trim().ifEmpty { "1.1.1.1" }
@@ -128,6 +165,7 @@ private data class SettingsBackupPayload(
     @SerialName("split_packages") val splitPackages: List<String> = emptyList(),
     val theme: String = ThemePreference.SYSTEM.wireName,
     val language: String = AppLanguage.SYSTEM.code,
+    @SerialName("glass_enabled") val glassEnabled: Boolean = true,
 )
 
 private const val BACKUP_SCHEMA_VERSION = 1
@@ -145,6 +183,7 @@ private val KNOWN_BACKUP_KEYS = setOf(
     "split_packages",
     "theme",
     "language",
+    "glass_enabled",
 )
 
 sealed class SettingsImportException(
@@ -182,6 +221,7 @@ class SettingsRepository(private val context: Context) {
         val SPLIT_PACKAGES = stringSetPreferencesKey("split_packages")
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
+        val GLASS_ENABLED = booleanPreferencesKey("glass_enabled")
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
         val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
         val CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
@@ -218,6 +258,7 @@ class SettingsRepository(private val context: Context) {
                 splitPackages = prefs[Keys.SPLIT_PACKAGES] ?: emptySet(),
                 theme = theme,
                 language = language,
+                glassEnabled = prefs[Keys.GLASS_ENABLED] ?: true,
             )
         }
 
@@ -304,6 +345,10 @@ class SettingsRepository(private val context: Context) {
         context.vdpiDataStore.edit { it[Keys.LANGUAGE] = language.code }
     }
 
+    suspend fun setGlassEnabled(enabled: Boolean) {
+        context.vdpiDataStore.edit { it[Keys.GLASS_ENABLED] = enabled }
+    }
+
     suspend fun applySettings(settings: VdpiSettings) {
         val cleanedDns = settings.dnsAddr.trim().ifEmpty { "1.1.1.1" }
         val normalizedEnableDoh = settings.enableDoh ||
@@ -325,6 +370,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.SPLIT_PACKAGES] = settings.splitPackages
             prefs[Keys.THEME] = settings.theme.wireName
             prefs[Keys.LANGUAGE] = settings.language.code
+            prefs[Keys.GLASS_ENABLED] = settings.glassEnabled
         }
     }
 
@@ -401,7 +447,7 @@ class SettingsRepository(private val context: Context) {
         fun resolveStrings(context: Context): VdpiStrings {
             val language = readLanguageSync(context)
             if (language != AppLanguage.SYSTEM) {
-                return VdpiStrings.resolve(language)
+                return VdpiStrings.resolve(language, context = context)
             }
             val systemLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 runCatching {
@@ -423,7 +469,7 @@ class SettingsRepository(private val context: Context) {
                     ?.takeIf { !it.isEmpty }
                     ?.get(0)
                 ?: Locale.getDefault()
-            return VdpiStrings.resolve(language, locale)
+            return VdpiStrings.resolve(language, locale, context)
         }
 
         private val backupJson = Json {
@@ -486,6 +532,7 @@ class SettingsRepository(private val context: Context) {
                 splitPackages = cleanedPackages,
                 theme = settings.theme.wireName,
                 language = settings.language.code,
+                glassEnabled = settings.glassEnabled,
             )
             return backupJson.encodeToString(SettingsBackupPayload.serializer(), payload)
         }
@@ -578,6 +625,7 @@ class SettingsRepository(private val context: Context) {
                 splitPackages = sanitizedPackages,
                 theme = theme,
                 language = language,
+                glassEnabled = payload.glassEnabled,
             )
         }
     }

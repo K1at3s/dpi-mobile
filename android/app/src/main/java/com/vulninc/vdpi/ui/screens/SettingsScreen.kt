@@ -49,8 +49,14 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -148,6 +154,7 @@ fun SettingsScreen(
     onClearCache: () -> Unit,
     modifier: Modifier = Modifier,
     onSetLanguage: (AppLanguage) -> Unit = {},
+    onSetGlassEnabled: (Boolean) -> Unit = {},
     availableUpdate: UpdateBannerInfo? = null,
     isCheckingUpdate: Boolean = false,
     updateStatusMessage: String? = null,
@@ -228,7 +235,9 @@ fun SettingsScreen(
 
             AppearanceSettingsSection(
                 theme = settings.theme,
+                glassEnabled = settings.glassEnabled,
                 onSetTheme = onSetTheme,
+                onSetGlassEnabled = onSetGlassEnabled,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -594,7 +603,9 @@ private fun BypassDomainsSection(
 @Composable
 private fun AppearanceSettingsSection(
     theme: ThemePreference,
+    glassEnabled: Boolean,
     onSetTheme: (ThemePreference) -> Unit,
+    onSetGlassEnabled: (Boolean) -> Unit,
 ) {
     val strings = LocalVdpiStrings.current
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -605,6 +616,19 @@ private fun AppearanceSettingsSection(
             labelFor = { strings.themeLabel(it) },
             onSelect = onSetTheme,
         )
+        Spacer(Modifier.height(12.dp))
+        InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(strings.labelGlassUi, style = VdpiTextStyles.rowTitle, color = VdpiThemeTokens.palette.inkPrimary)
+                    Text(strings.subtitleGlassUi, style = VdpiTextStyles.caption, color = VdpiThemeTokens.palette.inkSecondary)
+                }
+                Switch(checked = glassEnabled, onCheckedChange = onSetGlassEnabled)
+            }
+        }
     }
 }
 
@@ -614,13 +638,46 @@ private fun LanguageSettingsSection(
     onSetLanguage: (AppLanguage) -> Unit,
 ) {
     val strings = LocalVdpiStrings.current
+    var showPicker by remember { mutableStateOf(false) }
+    val currentLabel = strings.languageOptionLabel(language)
+
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionOverline(strings.sectionLanguage)
-        SegmentedControl(
-            options = AppLanguage.entries,
-            selected = language,
-            labelFor = { strings.languageOptionLabel(it) },
-            onSelect = onSetLanguage,
+        InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
+            InsetGroupedRow(
+                title = strings.sectionLanguage,
+                subtitle = currentLabel,
+                onClick = { showPicker = true },
+            )
+        }
+    }
+
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = { TextButton(onClick = { showPicker = false }) { Text(strings.actionDone) } },
+            title = { Text(strings.sectionLanguage) },
+            text = {
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(AppLanguage.supported) { option ->
+                        val selected = option == language
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                onSetLanguage(option)
+                                showPicker = false
+                            }.padding(vertical = 10.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected, onClick = {
+                                onSetLanguage(option)
+                                showPicker = false
+                            })
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.languageOptionLabel(option), color = VdpiThemeTokens.palette.inkPrimary)
+                        }
+                    }
+                }
+            },
         )
     }
 }

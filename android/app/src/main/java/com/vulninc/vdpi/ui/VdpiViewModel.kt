@@ -874,6 +874,11 @@ class VdpiViewModel(application: Application) : AndroidViewModel(application) {
         repo.setTheme(theme)
     }
 
+    fun setGlassEnabled(enabled: Boolean) = viewModelScope.launch {
+        if (repo.current().glassEnabled == enabled) return@launch
+        repo.setGlassEnabled(enabled)
+    }
+
     fun setLanguage(language: AppLanguage) = viewModelScope.launch {
         if (repo.current().language == language) return@launch
         repo.setLanguage(language)
@@ -886,10 +891,10 @@ class VdpiViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             val localeManager = getApplication<Application>().getSystemService(LocaleManager::class.java)
                 ?: return
-            val targetLocales = when (language) {
-                AppLanguage.SYSTEM -> LocaleList.getEmptyLocaleList()
-                AppLanguage.EN -> LocaleList.forLanguageTags("en")
-                AppLanguage.TR -> LocaleList.forLanguageTags("tr")
+            val targetLocales = if (language == AppLanguage.SYSTEM) {
+                LocaleList.getEmptyLocaleList()
+            } else {
+                LocaleList.forLanguageTags(language.code)
             }
             if (localeManager.applicationLocales != targetLocales) {
                 localeManager.applicationLocales = targetLocales
