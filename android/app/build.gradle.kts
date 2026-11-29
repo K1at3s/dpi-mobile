@@ -125,7 +125,7 @@ val verifyNativeLibs by tasks.registering {
     val requiredAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     doLast {
         val missing = requiredAbis.filter { abi ->
-            !jniDir.resolve("$abi/libvdpi_android.so").isFile
+            !jniDir.resolve("$abi/libdpi_mobile_android.so").isFile
         }
         if (missing.isNotEmpty()) {
             throw GradleException(

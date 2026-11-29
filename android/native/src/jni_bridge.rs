@@ -50,7 +50,7 @@ fn read_jstring_safe(env: &mut JNIEnv, input: &JString) -> Result<String, &'stat
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeStart(
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeStart(
     mut env: JNIEnv,
     _class: JClass,
     tun_fd: jint,
@@ -92,7 +92,7 @@ pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeStart(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeStop(
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeStop(
     _env: JNIEnv,
     _class: JClass,
 ) {
@@ -100,7 +100,7 @@ pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeStop(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeSnapshotJson(
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeSnapshotJson(
     mut env: JNIEnv,
     _class: JClass,
 ) -> jstring {
@@ -110,7 +110,7 @@ pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeSnapshotJ
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeRunDoctor(
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeRunDoctor(
     mut env: JNIEnv,
     _class: JClass,
     config_json: JString,
@@ -127,7 +127,7 @@ pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeRunDoctor
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeClearCache(
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeClearCache(
     _env: JNIEnv,
     _class: JClass,
 ) {
@@ -135,7 +135,7 @@ pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeClearCach
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeNotifyRouteChange(
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeNotifyRouteChange(
     _env: JNIEnv,
     _class: JClass,
 ) {
@@ -143,7 +143,7 @@ pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeNotifyRou
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeVersion(
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeVersion(
     mut env: JNIEnv,
     _class: JClass,
 ) -> jstring {

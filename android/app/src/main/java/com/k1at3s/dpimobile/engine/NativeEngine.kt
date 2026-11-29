@@ -1,4 +1,4 @@
-package com.vulninc.vdpi.engine
+package com.k1at3s.dpimobile.engine
 
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
@@ -97,7 +97,7 @@ object NativeEngine {
         if (!loaded) {
             synchronized(this) {
                 if (!loaded) {
-                    System.loadLibrary("vdpi_android")
+                    System.loadLibrary("dpi_mobile_android")
                     loaded = true
                 }
             }
@@ -226,7 +226,7 @@ object NativeEngine {
                 checks = listOf(
                     DoctorCheck(
                         name = "Native Library",
-                        target = "libvdpi_android.so",
+                        target = "libdpi_mobile_android.so",
                         passed = false,
                         latencyMs = 0L,
                         detail = err.message ?: "failed to load native engine",

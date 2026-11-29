@@ -1,5 +1,5 @@
-# Keep JNI entrypoints and serialization models invoked from libvdpi_android.so
--keep class com.vulninc.vdpi.engine.** { *; }
+# Keep JNI entrypoints and serialization models invoked from libdpi_mobile_android.so
+-keep class com.k1at3s.dpimobile.engine.** { *; }
 -keep class com.k1at3s.dpimobile.engine.** { *; }
 
 # Keep kotlinx.serialization generated serializers and Companion metadata

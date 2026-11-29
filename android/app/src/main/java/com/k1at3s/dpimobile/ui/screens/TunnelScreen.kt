@@ -90,7 +90,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.DpiMobileSettings
-import com.vulninc.vdpi.engine.TelemetrySnapshot
+import com.k1at3s.dpimobile.engine.TelemetrySnapshot
 import com.k1at3s.dpimobile.ui.DoctorUiState
 import com.k1at3s.dpimobile.ui.components.FloatingGlassIconButton
 import com.k1at3s.dpimobile.ui.components.HairlineRule

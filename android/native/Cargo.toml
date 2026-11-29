@@ -1,14 +1,14 @@
 [package]
-name = "vdpi-android"
+name = "dpi-mobile-android"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
-description = "Android TUN + JNI anti-DPI tunnel engine powered by vdpi"
+description = "Android TUN + JNI anti-DPI tunnel engine powered by DPI Mobile"
 license.workspace = true
 publish = false
 
 [lib]
-name = "vdpi_android"
+name = "dpi_mobile_android"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

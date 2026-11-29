@@ -7,7 +7,7 @@ import com.k1at3s.dpimobile.data.AppLanguage
 import com.k1at3s.dpimobile.data.SettingsImportException
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.ThemePreference
-import com.vulninc.vdpi.engine.DesyncMode
+import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.vpn.TunnelPhase
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString

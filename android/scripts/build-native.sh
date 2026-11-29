@@ -12,4 +12,4 @@ cargo ndk \
   -t armeabi-v7a \
   -t x86_64 \
   -o android/app/src/main/jniLibs \
-  build -p vdpi-android --release --locked
+  build -p dpi-mobile-android --release --locked

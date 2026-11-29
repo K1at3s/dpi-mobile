@@ -14,8 +14,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.vulninc.vdpi.engine.DesyncMode
-import com.vulninc.vdpi.engine.NativeEngineConfig
+import com.k1at3s.dpimobile.engine.DesyncMode
+import com.k1at3s.dpimobile.engine.NativeEngineConfig
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
 import com.k1at3s.dpimobile.util.isValidBypassDomain
 import com.k1at3s.dpimobile.util.isValidDnsInput

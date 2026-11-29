@@ -100,7 +100,7 @@ import androidx.compose.ui.unit.sp
 import com.k1at3s.dpimobile.data.AppLanguage
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.DpiMobileSettings
-import com.vulninc.vdpi.engine.DesyncMode
+import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.ui.components.HairlineRule
 import com.k1at3s.dpimobile.ui.components.InsetGroupedCard
 import com.k1at3s.dpimobile.ui.components.InsetGroupedRow

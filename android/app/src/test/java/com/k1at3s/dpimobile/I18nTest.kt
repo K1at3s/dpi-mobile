@@ -6,10 +6,10 @@ import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.DpiMobileSettings
-import com.vulninc.vdpi.engine.DesyncMode
-import com.vulninc.vdpi.engine.DoctorCheck
-import com.vulninc.vdpi.engine.DoctorReport
-import com.vulninc.vdpi.engine.TelemetrySnapshot
+import com.k1at3s.dpimobile.engine.DesyncMode
+import com.k1at3s.dpimobile.engine.DoctorCheck
+import com.k1at3s.dpimobile.engine.DoctorReport
+import com.k1at3s.dpimobile.engine.TelemetrySnapshot
 import com.k1at3s.dpimobile.ui.buildDiagnosticsReport
 import com.k1at3s.dpimobile.ui.computeSettingsChangeSummary
 import com.k1at3s.dpimobile.ui.i18n.EnglishStrings
@@ -320,7 +320,7 @@ class I18nTest {
                 ),
                 DoctorCheck(
                     name = "Native Library",
-                    target = "libvdpi_android.so",
+                    target = "libdpi_mobile_android.so",
                     passed = false,
                     latencyMs = 0L,
                     detail = "missing",
@@ -358,7 +358,7 @@ class I18nTest {
         assertTrue(text.contains("Tanılama Testleri: BAŞARISIZ (4 kontrol)"))
         assertTrue(text.contains("- [BAŞARILI] Motor Başlatma (native): 5 ms - ok"))
         assertTrue(text.contains("- [BAŞARILI] DNS Halkası (1.1.1.1): 19 ms - UDP/DoH OK"))
-        assertTrue(text.contains("- [BAŞARISIZ] Yerel Kütüphane (libvdpi_android.so): 0 ms - missing"))
+        assertTrue(text.contains("- [BAŞARISIZ] Yerel Kütüphane (libdpi_mobile_android.so): 0 ms - missing"))
         assertTrue(text.contains("- [BAŞARILI] DoH (https://dns.custom.example/<redacted>): 28 ms - HTTP/2 OK"))
 
         assertFalse(text.contains("Engine Init"))

@@ -74,9 +74,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import com.vulninc.vdpi.engine.DoctorCheck
-import com.vulninc.vdpi.engine.DoctorReport
-import com.vulninc.vdpi.engine.EngineEvent
+import com.k1at3s.dpimobile.engine.DoctorCheck
+import com.k1at3s.dpimobile.engine.DoctorReport
+import com.k1at3s.dpimobile.engine.EngineEvent
 import com.k1at3s.dpimobile.ui.DoctorUiState
 import com.k1at3s.dpimobile.ui.components.HairlineRule
 import com.k1at3s.dpimobile.ui.components.InsetGroupedCard

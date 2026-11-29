@@ -29,8 +29,8 @@ import com.k1at3s.dpimobile.R
 import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.DpiMobileSettings
-import com.vulninc.vdpi.engine.NativeEngine
-import com.vulninc.vdpi.engine.TelemetrySnapshot
+import com.k1at3s.dpimobile.engine.NativeEngine
+import com.k1at3s.dpimobile.engine.TelemetrySnapshot
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
 import com.k1at3s.dpimobile.util.formatBytes
 import kotlinx.coroutines.CoroutineScope

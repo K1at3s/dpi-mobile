@@ -138,7 +138,7 @@ mod android_protect {
     }
 
     #[no_mangle]
-    pub extern "system" fn Java_com_vulninc_vdpi_engine_NativeEngine_nativeStartWithProtector(
+    pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeStartWithProtector(
         mut env: JNIEnv,
         _class: JClass,
         tun_fd: jint,
@@ -241,7 +241,7 @@ fn manager() -> Result<&'static TunnelManager> {
             .worker_threads(4)
             .max_blocking_threads(16)
             .thread_keep_alive(Duration::from_secs(30))
-            .thread_name("vdpi-android")
+            .thread_name("dpi-mobile-android")
             .enable_all()
             .build()
             .map(|runtime| TunnelManager {

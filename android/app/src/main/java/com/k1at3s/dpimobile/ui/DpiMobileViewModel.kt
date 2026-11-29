@@ -23,9 +23,9 @@ import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.UpdateChecker
 import com.k1at3s.dpimobile.data.DpiMobileSettings
-import com.vulninc.vdpi.engine.DesyncMode
-import com.vulninc.vdpi.engine.DoctorReport
-import com.vulninc.vdpi.engine.NativeEngine
+import com.k1at3s.dpimobile.engine.DesyncMode
+import com.k1at3s.dpimobile.engine.DoctorReport
+import com.k1at3s.dpimobile.engine.NativeEngine
 import com.k1at3s.dpimobile.ui.i18n.EnglishStrings
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
 import com.k1at3s.dpimobile.ui.screens.isEffectiveDohTarget
