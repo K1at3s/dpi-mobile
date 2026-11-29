@@ -229,5 +229,7 @@
   "widgetStatusOff": "Spento",
   "widgetStatusError": "Necessita attenzione",
   "widgetActionConnect": "Connetti",
-  "widgetActionDisconnect": "Disconnetti"
+  "widgetActionDisconnect": "Disconnetti",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

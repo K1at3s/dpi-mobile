@@ -229,5 +229,7 @@
   "widgetStatusOff": "オフ",
   "widgetStatusError": "注意が必要",
   "widgetActionConnect": "接続する",
-  "widgetActionDisconnect": "切断"
+  "widgetActionDisconnect": "切断",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

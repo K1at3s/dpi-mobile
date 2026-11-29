@@ -229,5 +229,7 @@
   "widgetStatusOff": "Выключана",
   "widgetStatusError": "Патрабуе ўвагі",
   "widgetActionConnect": "Падключыць",
-  "widgetActionDisconnect": "Адключыць"
+  "widgetActionDisconnect": "Адключыць",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

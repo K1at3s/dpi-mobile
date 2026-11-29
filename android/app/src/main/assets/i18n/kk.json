@@ -229,5 +229,7 @@
   "widgetStatusOff": "Өшірулі",
   "widgetStatusError": "Мұқият қарауды қажет етеді",
   "widgetActionConnect": "Ұйымдастыру",
-  "widgetActionDisconnect": "Ұзақтату"
+  "widgetActionDisconnect": "Ұзақтату",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

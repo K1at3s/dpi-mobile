@@ -229,5 +229,7 @@
   "widgetStatusOff": "إيقاف",
   "widgetStatusError": "يحتاج إلى اهتمام",
   "widgetActionConnect": "اتصل",
-  "widgetActionDisconnect": "قطع الاتصال"
+  "widgetActionDisconnect": "قطع الاتصال",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

@@ -229,5 +229,7 @@
   "widgetStatusOff": "Kashe",
   "widgetStatusError": "Yana bukatar kulawa",
   "widgetActionConnect": "Haɗa",
-  "widgetActionDisconnect": "Cire haɗi"
+  "widgetActionDisconnect": "Cire haɗi",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

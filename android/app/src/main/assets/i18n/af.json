@@ -229,5 +229,7 @@
   "widgetStatusOff": "Af",
   "widgetStatusError": "Benodig aandag",
   "widgetActionConnect": "Verbind",
-  "widgetActionDisconnect": "Ontkoppel"
+  "widgetActionDisconnect": "Ontkoppel",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

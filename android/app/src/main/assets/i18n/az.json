@@ -229,5 +229,7 @@
   "widgetStatusOff": "Sönük",
   "widgetStatusError": "Diqqətə ehtiyac var",
   "widgetActionConnect": "Qoşulmaq",
-  "widgetActionDisconnect": "Ayır"
+  "widgetActionDisconnect": "Ayır",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

@@ -229,5 +229,7 @@
   "widgetStatusOff": "Απενεργοποιημένο",
   "widgetStatusError": "Χρειάζεται προσοχή",
   "widgetActionConnect": "Σύνδεση",
-  "widgetActionDisconnect": "Αποσύνδεση"
+  "widgetActionDisconnect": "Αποσύνδεση",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

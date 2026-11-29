@@ -229,5 +229,7 @@
   "widgetStatusOff": "បិទ",
   "widgetStatusError": "ត្រូវការយកចិត្ដទុកដាក់",
   "widgetActionConnect": "ភ្ជាប់",
-  "widgetActionDisconnect": "ផ្ទៀតផ្ទាត់"
+  "widgetActionDisconnect": "ផ្ទៀតផ្ទាត់",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

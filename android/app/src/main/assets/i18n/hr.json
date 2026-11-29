@@ -229,5 +229,7 @@
   "widgetStatusOff": "Isključeno",
   "widgetStatusError": "Potreban je nadzor",
   "widgetActionConnect": "Poveži",
-  "widgetActionDisconnect": "Prekini vezu"
+  "widgetActionDisconnect": "Prekini vezu",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

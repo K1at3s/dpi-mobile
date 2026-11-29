@@ -229,5 +229,7 @@
   "widgetStatusOff": "બંધ",
   "widgetStatusError": "ધ્યાનની જરૂર",
   "widgetActionConnect": "જોડાવવું",
-  "widgetActionDisconnect": "ડિસ્કનેક્ટ"
+  "widgetActionDisconnect": "ડિસ્કનેક્ટ",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

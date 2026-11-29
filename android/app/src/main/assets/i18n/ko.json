@@ -229,5 +229,7 @@
   "widgetStatusOff": "꺼짐",
   "widgetStatusError": "주의 필요",
   "widgetActionConnect": "연결하다",
-  "widgetActionDisconnect": "연결 끊기"
+  "widgetActionDisconnect": "연결 끊기",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

@@ -229,5 +229,7 @@
   "widgetStatusOff": "As",
   "widgetStatusError": "Téann aire i ngleic leis",
   "widgetActionConnect": "Ceangail",
-  "widgetActionDisconnect": "Dícheangail"
+  "widgetActionDisconnect": "Dícheangail",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

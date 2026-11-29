@@ -229,5 +229,7 @@
   "widgetStatusOff": "ಆಫ್",
   "widgetStatusError": "ಗಮನ ಅಗತ್ಯ",
   "widgetActionConnect": "ಸಂಪರ್ಕಿಸು",
-  "widgetActionDisconnect": "ಜಡಬದಲು ಮಾಡು"
+  "widgetActionDisconnect": "ಜಡಬದಲು ಮಾಡು",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

@@ -229,5 +229,7 @@
   "widgetStatusOff": "Itzali",
   "widgetStatusError": "Arretarik behar du",
   "widgetActionConnect": "Konektatu",
-  "widgetActionDisconnect": "Deskonektatu"
+  "widgetActionDisconnect": "Deskonektatu",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

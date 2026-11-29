@@ -229,5 +229,7 @@
   "widgetStatusOff": "Pois",
   "widgetStatusError": "Vaatii huomiota",
   "widgetActionConnect": "Yhdistä",
-  "widgetActionDisconnect": "Katkaise yhteys"
+  "widgetActionDisconnect": "Katkaise yhteys",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

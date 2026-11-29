@@ -229,5 +229,7 @@
   "widgetStatusOff": "Վերարկվել",
   "widgetStatusError": "Պահանջում է ուշադրություն",
   "widgetActionConnect": "Կապվել",
-  "widgetActionDisconnect": "Դադարեցնել կապը"
+  "widgetActionDisconnect": "Դադարեցնել կապը",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

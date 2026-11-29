@@ -229,5 +229,7 @@
   "widgetStatusOff": "Vypnuto",
   "widgetStatusError": "Vyžaduje pozornost",
   "widgetActionConnect": "Připojit",
-  "widgetActionDisconnect": "Odpojit"
+  "widgetActionDisconnect": "Odpojit",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

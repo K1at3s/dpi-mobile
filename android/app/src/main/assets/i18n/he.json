@@ -229,5 +229,7 @@
   "widgetStatusOff": "כבוי",
   "widgetStatusError": "דורש תשומת לב",
   "widgetActionConnect": "התחבר",
-  "widgetActionDisconnect": "נתק"
+  "widgetActionDisconnect": "נתק",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

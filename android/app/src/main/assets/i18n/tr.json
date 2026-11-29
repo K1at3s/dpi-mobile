@@ -229,5 +229,7 @@
   "widgetStatusOff": "KapalÄ±",
   "widgetStatusError": "Dikkat gerekiyor",
   "widgetActionConnect": "BaÄlan",
-  "widgetActionDisconnect": "Kes"
+  "widgetActionDisconnect": "Kes",
+  "labelGlassUi": "Cam Arayüz",
+  "subtitleGlassUi": "Buzlu cam efektlerini etkinleştir"
 }

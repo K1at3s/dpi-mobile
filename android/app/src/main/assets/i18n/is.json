@@ -229,5 +229,7 @@
   "widgetStatusOff": "Af",
   "widgetStatusError": "Vantar athygli",
   "widgetActionConnect": "Tengja",
-  "widgetActionDisconnect": "Aftengja"
+  "widgetActionDisconnect": "Aftengja",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

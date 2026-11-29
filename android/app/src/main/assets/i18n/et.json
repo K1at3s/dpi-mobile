@@ -229,5 +229,7 @@
   "widgetStatusOff": "Väljas",
   "widgetStatusError": "Vajab tähelepanu",
   "widgetActionConnect": "Ühenda",
-  "widgetActionDisconnect": "Ühenda lahti"
+  "widgetActionDisconnect": "Ühenda lahti",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

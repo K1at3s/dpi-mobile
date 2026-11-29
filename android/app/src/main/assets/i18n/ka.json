@@ -229,5 +229,7 @@
   "widgetStatusOff": "მაქრთალება",
   "widgetStatusError": "დაქირავებას საჭიროებს",
   "widgetActionConnect": "მოეკიდე",
-  "widgetActionDisconnect": "მონიშვნა"
+  "widgetActionDisconnect": "მონიშვნა",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

@@ -229,5 +229,7 @@
   "widgetStatusOff": "Ki",
   "widgetStatusError": "Figyelmet igényel",
   "widgetActionConnect": "Csatlakozás",
-  "widgetActionDisconnect": "Lecsatlakoztat"
+  "widgetActionDisconnect": "Lecsatlakoztat",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

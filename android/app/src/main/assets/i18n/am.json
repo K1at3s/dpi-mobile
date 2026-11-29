@@ -229,5 +229,7 @@
   "widgetStatusOff": "ጠፍቷል",
   "widgetStatusError": "ትኩረት ያስፈልገዋል",
   "widgetActionConnect": "ይገናኙ",
-  "widgetActionDisconnect": "ግንኙነት አቋርጥ"
+  "widgetActionDisconnect": "ግንኙነት አቋርጥ",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

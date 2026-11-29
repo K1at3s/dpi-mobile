@@ -229,5 +229,7 @@
   "widgetStatusOff": "Изключено",
   "widgetStatusError": "Изисква внимание",
   "widgetActionConnect": "Свържи",
-  "widgetActionDisconnect": "Прекъсни връзката"
+  "widgetActionDisconnect": "Прекъсни връзката",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

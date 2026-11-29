@@ -229,5 +229,7 @@
   "widgetStatusOff": "Mati",
   "widgetStatusError": "Memerlukan perhatian",
   "widgetActionConnect": "Sambungkan",
-  "widgetActionDisconnect": "Putuskan"
+  "widgetActionDisconnect": "Putuskan",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

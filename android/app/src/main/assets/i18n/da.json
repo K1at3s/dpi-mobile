@@ -229,5 +229,7 @@
   "widgetStatusOff": "Fra",
   "widgetStatusError": "Kræver opmærksomhed",
   "widgetActionConnect": "Tilslut",
-  "widgetActionDisconnect": "Afbryd"
+  "widgetActionDisconnect": "Afbryd",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

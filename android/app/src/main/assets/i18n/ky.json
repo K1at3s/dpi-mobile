@@ -229,5 +229,7 @@
   "widgetStatusOff": "Өчүрүлгөн",
   "widgetStatusError": "Эске алуу керек",
   "widgetActionConnect": "Байланыш",
-  "widgetActionDisconnect": "Өчүрүү"
+  "widgetActionDisconnect": "Өчүрүү",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

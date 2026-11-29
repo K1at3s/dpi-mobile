@@ -229,5 +229,7 @@
   "widgetStatusOff": "बंद",
   "widgetStatusError": "ध्यान देने की आवश्यकता",
   "widgetActionConnect": "कनेक्ट करें",
-  "widgetActionDisconnect": "कनेक्शन काटें"
+  "widgetActionDisconnect": "कनेक्शन काटें",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

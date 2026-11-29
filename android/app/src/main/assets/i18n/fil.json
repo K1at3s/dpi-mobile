@@ -229,5 +229,7 @@
   "widgetStatusOff": "Naka-off",
   "widgetStatusError": "Kailangan ng atensyon",
   "widgetActionConnect": "Kumonekta",
-  "widgetActionDisconnect": "Idiskonekta"
+  "widgetActionDisconnect": "Idiskonekta",
+  "labelGlassUi": "Glass UI",
+  "subtitleGlassUi": "Enable frosted glass effects"
 }

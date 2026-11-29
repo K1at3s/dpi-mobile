@@ -723,6 +723,8 @@ val EnglishStrings = DpiMobileStrings(
     themeSystem = "System",
     themeDark = "Dark",
     themeLight = "Light",
+    labelGlassUi = "Glass UI",
+    subtitleGlassUi = "Enable frosted glass effects",
 
     sectionLanguage = "Language",
     languageSystem = "System",
@@ -977,6 +979,8 @@ val TurkishStrings = DpiMobileStrings(
     themeSystem = "Sistem",
     themeDark = "Koyu",
     themeLight = "Açık",
+    labelGlassUi = "Cam Arayüz",
+    subtitleGlassUi = "Buzlu cam efektlerini etkinleştir",
 
     sectionLanguage = "Dil",
     languageSystem = "Sistem",
