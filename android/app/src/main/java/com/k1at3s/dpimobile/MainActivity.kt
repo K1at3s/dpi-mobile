@@ -603,10 +603,7 @@ private fun DpiMobileAppRoot(
                                     if (chromeA11y.reduceMotion) {
                                         fadeIn(tween(150)) togetherWith fadeOut(tween(150))
                                     } else {
-                                        val forward = targetState.ordinal > initialState.ordinal
-                                        val offset = { w: Int -> if (forward) w / 10 else -w / 10 }
-                                        (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { offset(it) }) togetherWith
-                                            (fadeOut(tween(180)) + slideOutHorizontally(tween(220)) { -offset(it) / 2 })
+                                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                                     }
                                 },
                                 label = "mainTabTransition",
