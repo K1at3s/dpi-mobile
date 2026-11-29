@@ -1,14 +1,14 @@
 import json, re, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
-SRC = os.path.join(ROOT, 'app', 'src', 'main', 'java', 'com', 'vulninc', 'vdpi', 'ui', 'i18n', 'VdpiStrings.kt')
+SRC = os.path.join(ROOT, 'app', 'src', 'main', 'java', 'com', 'k1at3s', 'dpimobile', 'ui', 'i18n', 'DpiMobileStrings.kt')
 OUT = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'i18n')
 os.makedirs(OUT, exist_ok=True)
 
 text = open(SRC, encoding='utf-8').read()
 
 def extract(obj_name):
-    m = re.search(rf'val {obj_name} = VdpiStrings\((.*?)\n\)', text, re.S)
+    m = re.search(rf'val {obj_name} = DpiMobileStrings\((.*?)\n\)', text, re.S)
     if not m:
         return None
     block = m.group(1)

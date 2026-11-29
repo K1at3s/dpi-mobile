@@ -1,13 +1,14 @@
 # Keep JNI entrypoints and serialization models invoked from libvdpi_android.so
 -keep class com.vulninc.vdpi.engine.** { *; }
+-keep class com.k1at3s.dpimobile.engine.** { *; }
 
 # Keep kotlinx.serialization generated serializers and Companion metadata
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.AnnotationsKt
--keep,includedescriptorclasses class com.vulninc.vdpi.**$$serializer { *; }
--keepclassmembers class com.vulninc.vdpi.** {
+-keep,includedescriptorclasses class com.k1at3s.dpimobile.**$$serializer { *; }
+-keepclassmembers class com.k1at3s.dpimobile.** {
     *** Companion;
 }
--keepclasseswithmembers class com.vulninc.vdpi.** {
+-keepclasseswithmembers class com.k1at3s.dpimobile.** {
     kotlinx.serialization.KSerializer serializer(...);
 }

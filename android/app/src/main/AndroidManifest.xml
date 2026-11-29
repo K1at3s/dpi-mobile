@@ -25,7 +25,7 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Vdpi">
+        android:theme="@style/Theme.DpiMobile">
 
         <activity
             android:name=".MainActivity"
@@ -39,7 +39,7 @@
         </activity>
 
         <service
-            android:name=".vpn.VdpiVpnService"
+            android:name=".vpn.DpiMobileVpnService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">
@@ -52,9 +52,9 @@
         </service>
 
         <service
-            android:name=".vpn.VdpiTileService"
+            android:name=".vpn.DpiMobileTileService"
             android:exported="true"
-            android:icon="@drawable/ic_vdpi_status"
+            android:icon="@drawable/ic_dpi_mobile_status"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -66,18 +66,18 @@
         </service>
 
         <receiver
-            android:name=".widget.VdpiWidgetProvider"
+            android:name=".widget.DpiMobileWidgetProvider"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/vdpi_widget_info" />
+                android:resource="@xml/dpi_mobile_widget_info" />
         </receiver>
 
         <receiver
-            android:name=".widget.VdpiWidgetActionReceiver"
+            android:name=".widget.DpiMobileWidgetActionReceiver"
             android:exported="false" />
 
     </application>

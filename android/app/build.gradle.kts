@@ -41,11 +41,11 @@ val hasReleaseSigning = releaseKeystorePath != null &&
     releaseKeyPassword != null
 
 android {
-    namespace = "com.vulninc.vdpi"
+    namespace = "com.k1at3s.dpimobile"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.vulninc.vdpi"
+        applicationId = "com.k1at3s.dpimobile"
         minSdk = 26
         targetSdk = 35
         versionCode = resolvedVersionCode

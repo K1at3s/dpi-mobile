@@ -2,7 +2,7 @@ package com.vulninc.vdpi.engine
 
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
-import com.vulninc.vdpi.BuildConfig
+import com.k1at3s.dpimobile.BuildConfig
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

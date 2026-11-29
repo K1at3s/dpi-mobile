@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "vdpi-android"
+rootProject.name = "dpi-mobile-android"
 include(":app")
