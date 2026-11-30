@@ -678,6 +678,11 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                 appendLine("events:")
                 events.forEach { e -> appendLine("${e.tsMs} ${e.level}/${e.tag}: ${e.message}") }
             }
+            val crash = File(ctx.cacheDir, "last_crash.txt")
+            if (crash.exists()) {
+                appendLine("last_crash:")
+                appendLine(crash.take(4000).readText())
+            }
         }
     }
 

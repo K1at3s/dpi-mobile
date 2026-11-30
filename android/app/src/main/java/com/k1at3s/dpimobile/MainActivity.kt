@@ -253,6 +253,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installCrashLogger()
         enableEdgeToEdge()
         notificationPermissionRequestedThisSession =
             savedInstanceState?.getBoolean(KEY_NOTIF_PERMISSION_REQUESTED, false) ?: false
@@ -392,11 +393,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun installCrashLogger() {
+        if (crashLoggerInstalled) return
+        crashLoggerInstalled = true
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching {
+                val f = java.io.File(cacheDir, "last_crash.txt")
+                f.writeText(buildString {
+                    appendLine("time=${System.currentTimeMillis()}")
+                    appendLine("thread=${t.name}")
+                    appendLine(e.stackTraceToString())
+                })
+            }
+            prev?.uncaughtException(t, e)
+        }
+    }
+
     companion object {
         const val EXTRA_AUTO_CONNECT = "com.k1at3s.dpimobile.extra.AUTO_CONNECT"
         private const val KEY_NOTIF_PERMISSION_REQUESTED = "notif_permission_requested_session"
         private const val SETTINGS_EXPORT_FILENAME = "dpi-mobile-settings.json"
         private const val MAX_IMPORT_BYTES = 256 * 1024
+        @Volatile private var crashLoggerInstalled = false
     }
 }
 

@@ -1,6 +1,7 @@
 package com.k1at3s.dpimobile.vpn
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -139,6 +140,15 @@ class DpiMobileVpnService : VpnService() {
         )
     }
 
+    private val pausePendingIntent: PendingIntent by lazy {
+        PendingIntent.getForegroundService(
+            this,
+            REQ_ACTION_PAUSE,
+            Intent(this, DpiMobileVpnService::class.java).apply { action = ACTION_PAUSE_5M },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
     private val dismissPendingIntent: PendingIntent by lazy {
         PendingIntent.getBroadcast(
             this,
@@ -218,6 +228,15 @@ class DpiMobileVpnService : VpnService() {
                 scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
                 return START_NOT_STICKY
             }
+            ACTION_PAUSE_5M -> {
+                schedulePause(startId)
+                return START_NOT_STICKY
+            }
+            ACTION_RESUME -> {
+                val consentNeeded = runCatching { prepare(this) != null }.getOrDefault(true)
+                if (!consentNeeded) scheduleStart(startId = startId)
+                return START_NOT_STICKY
+            }
             ACTION_START, SERVICE_INTERFACE, null -> {
                 val consentNeeded = runCatching { prepare(this) != null }.getOrDefault(true)
                 if (consentNeeded) {
@@ -255,6 +274,7 @@ class DpiMobileVpnService : VpnService() {
 
     private fun scheduleStart(startId: Int, preferredPhysicalNetwork: Network? = null) {
         if (!serviceActive.get()) return
+        cancelPauseAlarm()
         val gen = sessionGeneration.incrementAndGet()
         pollJob?.cancel()
         pollJob = null
@@ -453,6 +473,7 @@ class DpiMobileVpnService : VpnService() {
     }
 
     private fun scheduleStop(startId: Int? = null) {
+        cancelPauseAlarm()
         val gen = sessionGeneration.incrementAndGet()
         clearNotificationState()
         pollJob?.cancel()
@@ -463,6 +484,38 @@ class DpiMobileVpnService : VpnService() {
                 stopTunnelInternal(startId, gen)
             }
         }
+    }
+
+    private fun schedulePause(startId: Int? = null) {
+        cancelPauseAlarm()
+        val gen = sessionGeneration.incrementAndGet()
+        clearNotificationState()
+        pollJob?.cancel()
+        pollJob = null
+        transitionJob?.cancel()
+        transitionJob = scope.launch {
+            transitionMutex.withLock {
+                stopTunnelInternal(startId, gen)
+            }
+        }
+        val am = getSystemService(AlarmManager::class.java) ?: return
+        val resumeIntent = Intent(this, DpiMobileVpnService::class.java).apply { action = ACTION_RESUME }
+        val pi = PendingIntent.getForegroundService(
+            this, REQ_ACTION_RESUME, resumeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val at = android.os.SystemClock.elapsedRealtime() + PAUSE_MS
+        runCatching { am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi) }
+    }
+
+    private fun cancelPauseAlarm() {
+        val am = getSystemService(AlarmManager::class.java) ?: return
+        val resumeIntent = Intent(this, DpiMobileVpnService::class.java).apply { action = ACTION_RESUME }
+        val pi = PendingIntent.getForegroundService(
+            this, REQ_ACTION_RESUME, resumeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        runCatching { am.cancel(pi) }
     }
 
     private fun failAndStop(message: String, startId: Int, expectedGen: Long) {
@@ -699,6 +752,9 @@ class DpiMobileVpnService : VpnService() {
                 }
                 if (!isCurrent) return
                 setUnderlyingNetworksSafe(network)
+                if (networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                    scheduleNetworkEvaluation(cm, this, sessionGen, network, cm.getLinkProperties(network))
+                }
             }
 
             override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
@@ -1184,6 +1240,7 @@ class DpiMobileVpnService : VpnService() {
             builder.addAction(0, strings.notificationActionDisconnect, stopPendingIntent)
             if (showReconnect) {
                 builder.addAction(0, strings.notificationActionReconnect, reconnectPendingIntent)
+                builder.addAction(0, strings.notificationActionPause5m, pausePendingIntent)
             }
         }
 
@@ -1202,6 +1259,8 @@ class DpiMobileVpnService : VpnService() {
         const val ACTION_START = "com.k1at3s.dpimobile.action.START"
         const val ACTION_RECONNECT = "com.k1at3s.dpimobile.action.RECONNECT"
         const val ACTION_STOP = "com.k1at3s.dpimobile.action.STOP"
+        const val ACTION_PAUSE_5M = "com.k1at3s.dpimobile.action.PAUSE_5M"
+        const val ACTION_RESUME = "com.k1at3s.dpimobile.action.RESUME"
         private const val ACTION_NOTIFICATION_DISMISSED = "com.k1at3s.dpimobile.action.NOTIFICATION_DISMISSED"
 
         private const val CHANNEL_ID = "vdpi_tunnel_active_v2"
@@ -1213,6 +1272,9 @@ class DpiMobileVpnService : VpnService() {
         private const val REQ_ACTION_STOP = 1
         private const val REQ_ACTION_RECONNECT = 2
         private const val REQ_NOTIFICATION_DISMISSED = 3
+        private const val REQ_ACTION_PAUSE = 4
+        private const val REQ_ACTION_RESUME = 5
+        private const val PAUSE_MS = 5 * 60 * 1000L
         private const val TUN_MTU = 1400
         private const val TUN_IPV4_ADDR = "198.18.0.2"
         private const val TUN_IPV4_DNS = "198.18.0.1"
