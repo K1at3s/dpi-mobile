@@ -160,8 +160,10 @@ fun SettingsScreen(
     isCheckingUpdate: Boolean = false,
     updateStatusMessage: String? = null,
     onCheckForUpdates: () -> Unit = {},
+    onDownloadUpdate: () -> Unit = {},
     onExportSettings: () -> Unit = {},
     onImportSettings: () -> Unit = {},
+    onExportDiagnostics: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -251,6 +253,7 @@ fun SettingsScreen(
             SystemSettingsSection(
                 onClearCache = onClearCache,
                 onOpenAlwaysOnVpn = onOpenAlwaysOnVpn,
+                onExportDiagnostics = onExportDiagnostics,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -266,6 +269,7 @@ fun SettingsScreen(
                 isCheckingUpdate = isCheckingUpdate,
                 updateStatusMessage = updateStatusMessage,
                 onCheckForUpdates = onCheckForUpdates,
+                onDownloadUpdate = onDownloadUpdate,
                 onOpenReleaseUrl = ::openExternalUrl,
             )
             Spacer(Modifier.height(sectionGap))
@@ -685,6 +689,7 @@ private fun LanguageSettingsSection(
 private fun SystemSettingsSection(
     onClearCache: () -> Unit,
     onOpenAlwaysOnVpn: () -> Unit,
+    onExportDiagnostics: () -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
@@ -718,6 +723,17 @@ private fun SystemSettingsSection(
                 },
                 trailing = {
                     ChevronRightGlyph(tint = palette.inkMuted)
+                },
+            )
+
+            HairlineRule(startIndent = 16.dp)
+
+            InsetGroupedRow(
+                title = strings.labelExportDiagnostics,
+                subtitle = strings.subtitleExportDiagnostics,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onExportDiagnostics()
                 },
             )
         }
@@ -778,6 +794,7 @@ private fun UpdatesSettingsSection(
     isCheckingUpdate: Boolean,
     updateStatusMessage: String?,
     onCheckForUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
     onOpenReleaseUrl: (String) -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
@@ -799,7 +816,10 @@ private fun UpdatesSettingsSection(
                     title = strings.updateAvailableWithTag(latestTag),
                     subtitle = strings.subtitleOpenRelease,
                     modifier = Modifier.heightIn(min = 52.dp),
-                    onClick = { onOpenReleaseUrl(availableUpdate.releaseUrl) },
+                    onClick = {
+                        if (availableUpdate.apkDownloadUrl != null) onDownloadUpdate()
+                        else onOpenReleaseUrl(availableUpdate.releaseUrl)
+                    },
                     leading = {
                         Box(
                             modifier = Modifier

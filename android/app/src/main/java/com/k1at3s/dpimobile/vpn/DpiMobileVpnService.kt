@@ -576,7 +576,7 @@ class DpiMobileVpnService : VpnService() {
         activeNetwork: Network?,
     ) = runCatching {
         val builder = Builder()
-            .setSession("vdpi")
+            .setSession("DPI Mobile")
             .setMtu(TUN_MTU)
             .addAddress(TUN_IPV4_ADDR, 30)
             .addDnsServer(TUN_IPV4_DNS)

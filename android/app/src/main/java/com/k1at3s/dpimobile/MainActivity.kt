@@ -2,13 +2,17 @@ package com.k1at3s.dpimobile
 
 import android.Manifest
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -57,6 +61,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -268,6 +274,7 @@ class MainActivity : ComponentActivity() {
                 onOpenAlwaysOnVpn = ::openAlwaysOnVpnSettings,
                 onExportSettings = ::launchExportSettings,
                 onImportSettings = ::launchImportSettings,
+                onExportDiagnostics = ::launchExportDiagnostics,
             )
         }
     }
@@ -373,6 +380,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun launchExportDiagnostics() {
+        lifecycleScope.launch {
+            val text = viewModel.exportDiagnosticsText()
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "DPI Mobile Diagnostics")
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            runCatching { startActivity(Intent.createChooser(intent, "Diagnostics")) }
+        }
+    }
+
     companion object {
         const val EXTRA_AUTO_CONNECT = "com.k1at3s.dpimobile.extra.AUTO_CONNECT"
         private const val KEY_NOTIF_PERMISSION_REQUESTED = "notif_permission_requested_session"
@@ -393,6 +412,7 @@ private fun DpiMobileAppRoot(
     onOpenAlwaysOnVpn: () -> Boolean,
     onExportSettings: () -> Unit,
     onImportSettings: () -> Unit,
+    onExportDiagnostics: () -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
@@ -425,6 +445,7 @@ private fun DpiMobileAppRoot(
         UpdateBannerInfo(
             latestVersion = update.latestVersion,
             releaseUrl = update.releaseUrl,
+            apkDownloadUrl = update.apkDownloadUrl,
         )
     }
     val appVersion = viewModel.appVersion.ifBlank { viewModel.engineVersion }
@@ -558,7 +579,9 @@ private fun DpiMobileAppRoot(
             snackbarDockClearance
         }
 
-        val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !chromeA11y.reduceTransparency && settings.glassMode != GlassMode.OFF
+        val powerSave by rememberPowerSaveMode()
+        val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !chromeA11y.reduceTransparency && settings.glassMode != GlassMode.OFF && !powerSave
         val sharedBackdropLayer = if (useBackdropBlur) {
             rememberGraphicsLayer()
         } else {
@@ -694,8 +717,10 @@ private fun DpiMobileAppRoot(
                                             isCheckingUpdate = isCheckingUpdate,
                                             updateStatusMessage = localizedUpdateStatus,
                                             onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+                                            onDownloadUpdate = viewModel::downloadAndInstallUpdate,
                                             onExportSettings = onExportSettings,
                                             onImportSettings = onImportSettings,
+                                            onExportDiagnostics = onExportDiagnostics,
                                         )
                                     }
                                 }
@@ -857,4 +882,21 @@ private fun formatDnsDisplayAddr(rawAddr: String, customDohLabel: String): Strin
     } else {
         addr
     }
+}
+
+@Composable
+private fun rememberPowerSaveMode(): State<Boolean> {
+    val context = LocalContext.current
+    val pm = remember { context.getSystemService(PowerManager::class.java) }
+    val state = remember { mutableStateOf(pm?.isPowerSaveMode == true) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                state.value = pm?.isPowerSaveMode == true
+            }
+        }
+        context.registerReceiver(receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    return state
 }

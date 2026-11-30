@@ -599,11 +599,86 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun downloadAndInstallUpdate() {
+        val update = _uiState.value.availableUpdate ?: return
+        val url = update.apkDownloadUrl ?: update.releaseUrl
+        viewModelScope.launch {
+            val strings = currentStrings()
+            val ctx = getApplication<Application>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.packageManager.canRequestPackageInstalls()) {
+                emitStatusFeedback(strings.updateInstallPermission)
+                runCatching {
+                    ctx.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            android.net.Uri.parse("package:${ctx.packageName}")
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+                return@launch
+            }
+            emitStatusFeedback(strings.updateDownloading)
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
+                    dir.listFiles()?.forEach { it.delete() }
+                    val out = File(dir, "dpi-mobile-${update.latestVersion}.apk")
+                    (java.net.URL(url).openConnection() as java.net.HttpURLConnection).run {
+                        connectTimeout = 15_000
+                        readTimeout = 60_000
+                        connect()
+                        inputStream.use { input -> FileOutputStream(out).use { input.copyTo(it) } }
+                        disconnect()
+                    }
+                    out
+                }.getOrNull()
+            }
+            if (file == null || !file.exists()) {
+                emitStatusFeedback(strings.updateDownloadFailed)
+                return@launch
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { ctx.startActivity(intent) }
+                .onFailure { emitStatusFeedback(strings.updateDownloadFailed) }
+        }
+    }
+
     fun exportSettingsJson(): String =
         SettingsRepository.exportSettingsJson(settings.value)
 
     suspend fun exportSettingsJsonSnapshot(): String = withContext(Dispatchers.IO) {
         SettingsRepository.exportSettingsJson(repo.current())
+    }
+
+    suspend fun exportDiagnosticsText(): String = withContext(Dispatchers.IO) {
+        val ctx = getApplication<Application>()
+        val s = repo.current()
+        val runtime = TunnelRuntimeState.state.value
+        val tel = runtime.telemetry
+        val pkg = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+        val ver = pkg.versionName ?: "?"
+        val vc = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pkg)
+        buildString {
+            appendLine("DPI Mobile Diagnostics")
+            appendLine("version=$ver ($vc)")
+            appendLine("android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT}")
+            appendLine("device=${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("phase=${runtime.phase}")
+            appendLine("error=${runtime.errorMessage ?: ""}")
+            appendLine("glass=${s.glassMode.wireName} theme=${s.theme.wireName} lang=${s.language.code}")
+            appendLine("desync=${s.desyncMode.wireName} chunk=${s.chunkSize} dns=${s.dnsAddr} doh=${s.enableDoh} ipv4Only=${s.ipv4Only} blockQuic=${s.blockQuic}")
+            appendLine("splitMode=${s.splitTunnelMode.wireName} splitPkgs=${s.splitPackages.size} bypassDomains=${s.bypassDomains.size}")
+            appendLine("telemetry: running=${tel.running} up=${tel.uptimeSecs}s conns=${tel.activeConnections}/${tel.totalConnections} tx=${tel.bytesTx} rx=${tel.bytesRx} tls=${tel.tlsHandshakes} dns=${tel.dnsQueries} quicBlocked=${tel.quicBlocked} drops=${tel.droppedPackets} stage=${tel.stageNumber}/${tel.stageLabel}")
+            val events = tel.events.takeLast(40)
+            if (events.isNotEmpty()) {
+                appendLine("events:")
+                events.forEach { e -> appendLine("${e.tsMs} ${e.level}/${e.tag}: ${e.message}") }
+            }
+        }
     }
 
     fun importSettingsJson(rawJson: String) {

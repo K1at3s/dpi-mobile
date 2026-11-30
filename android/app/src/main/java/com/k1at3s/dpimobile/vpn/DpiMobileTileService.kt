@@ -90,7 +90,7 @@ class DpiMobileTileService : TileService() {
     private fun syncTile(runtime: TunnelRuntimeSnapshot) {
         val tile = qsTile ?: return
         val strings = SettingsRepository.resolveStrings(applicationContext)
-        tile.label = "vdpi"
+        tile.label = "DPI Mobile"
         when (runtime.phase) {
             TunnelPhase.CONNECTED -> {
                 tile.state = Tile.STATE_ACTIVE

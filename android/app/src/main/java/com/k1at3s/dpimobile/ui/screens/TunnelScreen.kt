@@ -126,6 +126,7 @@ import java.util.Locale
 data class UpdateBannerInfo(
     val latestVersion: String,
     val releaseUrl: String,
+    val apkDownloadUrl: String? = null,
 )
 
 internal fun formatVersionTag(version: String): String {

@@ -215,6 +215,8 @@ data class DpiMobileStrings(
     val subtitleClearCache: String,
     val labelSystemVpn: String,
     val subtitleSystemVpn: String,
+    val labelExportDiagnostics: String = "Export Diagnostics",
+    val subtitleExportDiagnostics: String = "Share logs, config, and device info",
 
     val sectionBackupRestore: String,
     val labelExportSettings: String,
@@ -230,6 +232,9 @@ data class DpiMobileStrings(
     val labelCheckForUpdates: String,
     val updateUpToDate: String,
     val updateCheckFailed: String,
+    val updateDownloading: String = "Downloading update…",
+    val updateDownloadFailed: String = "Update download failed",
+    val updateInstallPermission: String = "Allow install from this app to update",
     val cdDismissUpdate: String,
 
     val sectionAbout: String,
@@ -748,6 +753,8 @@ val EnglishStrings = DpiMobileStrings(
     subtitleClearCache = "Reset learned TLS stages and DNS entries",
     labelSystemVpn = "System VPN Settings",
     subtitleSystemVpn = "Configure Always-on VPN in Android settings",
+    labelExportDiagnostics = "Export Diagnostics",
+    subtitleExportDiagnostics = "Share logs, config, and device info",
 
     sectionBackupRestore = "Backup & Restore",
     labelExportSettings = "Export Settings",
@@ -1004,6 +1011,8 @@ val TurkishStrings = DpiMobileStrings(
     subtitleClearCache = "Öğrenilen TLS aşamalarını ve DNS kayıtlarını sıfırlar",
     labelSystemVpn = "Sistem VPN Ayarları",
     subtitleSystemVpn = "Android ayarlarında Her Zaman Açık VPN'i yapılandırın",
+    labelExportDiagnostics = "Tanılama Dışa Aktar",
+    subtitleExportDiagnostics = "Günlükleri, yapılandırmayı ve cihaz bilgisini paylaş",
 
     sectionBackupRestore = "Yedekle ve Geri Yükle",
     labelExportSettings = "Ayarları Dışa Aktar",
