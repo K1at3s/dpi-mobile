@@ -56,6 +56,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -98,6 +99,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.k1at3s.dpimobile.data.AppLanguage
+import com.k1at3s.dpimobile.data.ConnectionProfile
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.DpiMobileSettings
@@ -120,6 +122,7 @@ import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
 import com.k1at3s.dpimobile.util.isValidBypassDomain
 import com.k1at3s.dpimobile.util.isValidDnsInput
 import com.k1at3s.dpimobile.util.sanitizeDomainInput
+import java.util.Locale
 
 private data class DnsPreset(
     val name: String,
@@ -164,6 +167,11 @@ fun SettingsScreen(
     onExportSettings: () -> Unit = {},
     onImportSettings: () -> Unit = {},
     onExportDiagnostics: () -> Unit = {},
+    onExportEncrypted: (String) -> Unit = {},
+    connectionProfiles: List<ConnectionProfile> = emptyList(),
+    onSaveProfile: (String) -> Unit = {},
+    onApplyProfile: (String) -> Unit = {},
+    onDeleteProfile: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -260,6 +268,15 @@ fun SettingsScreen(
             BackupRestoreSection(
                 onExportSettings = onExportSettings,
                 onImportSettings = onImportSettings,
+                onExportEncrypted = onExportEncrypted,
+            )
+            Spacer(Modifier.height(sectionGap))
+
+            ProfilesSection(
+                profiles = connectionProfiles,
+                onSaveProfile = onSaveProfile,
+                onApplyProfile = onApplyProfile,
+                onDeleteProfile = onDeleteProfile,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -744,10 +761,27 @@ private fun SystemSettingsSection(
 private fun BackupRestoreSection(
     onExportSettings: () -> Unit,
     onImportSettings: () -> Unit,
+    onExportEncrypted: (String) -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
     val haptic = LocalHapticFeedback.current
+    var showPw by remember { mutableStateOf(false) }
+    var pw by remember { mutableStateOf("") }
+
+    if (showPw) {
+        AlertDialog(
+            onDismissRequest = { showPw = false },
+            confirmButton = {
+                TextButton(onClick = { if (pw.isNotBlank()) { onExportEncrypted(pw); pw = ""; showPw = false } }) { Text(strings.actionApply) }
+            },
+            dismissButton = { TextButton(onClick = { showPw = false }) { Text(strings.actionCancel) } },
+            title = { Text(strings.labelExportEncrypted) },
+            text = {
+                OutlinedTextField(value = pw, onValueChange = { pw = it }, label = { Text(strings.labelBackupPassword) }, singleLine = true)
+            }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionOverline(strings.sectionBackupRestore)
@@ -764,13 +798,9 @@ private fun BackupRestoreSection(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onExportSettings()
                 },
-                trailing = {
-                    ChevronRightGlyph(tint = palette.inkMuted)
-                },
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
             )
-
             HairlineRule(startIndent = 16.dp)
-
             InsetGroupedRow(
                 title = strings.labelImportSettings,
                 subtitle = strings.subtitleImportSettings,
@@ -778,12 +808,64 @@ private fun BackupRestoreSection(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onImportSettings()
                 },
-                trailing = {
-                    ChevronRightGlyph(tint = palette.inkMuted)
-                },
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
+            )
+            HairlineRule(startIndent = 16.dp)
+            InsetGroupedRow(
+                title = strings.labelExportEncrypted,
+                subtitle = strings.subtitleExportEncrypted,
+                onClick = { showPw = true },
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
             )
         }
         SectionFooter(strings.footerBackupRestore)
+    }
+}
+
+@Composable
+private fun ProfilesSection(
+    profiles: List<ConnectionProfile>,
+    onSaveProfile: (String) -> Unit,
+    onApplyProfile: (String) -> Unit,
+    onDeleteProfile: (String) -> Unit,
+) {
+    val palette = DpiMobileThemeTokens.palette
+    val strings = LocalDpiMobileStrings.current
+    val haptic = LocalHapticFeedback.current
+    var name by remember { mutableStateOf("") }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionOverline(strings.sectionProfiles)
+        InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(40) },
+                    label = { Text(strings.profileNameHint) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(onClick = {
+                    val n = name.trim().ifEmpty { "Profile ${profiles.size + 1}" }
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSaveProfile(n)
+                    name = ""
+                }) { Text(strings.labelSaveProfile) }
+            }
+            if (profiles.isNotEmpty()) HairlineRule(startIndent = 16.dp)
+            profiles.forEachIndexed { idx, p ->
+                InsetGroupedRow(
+                    title = p.name,
+                    subtitle = p.settings.desyncMode.uppercase(Locale.ROOT),
+                    trailing = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { onApplyProfile(p.id) }) { Text(strings.actionApply) }
+                            TextButton(onClick = { onDeleteProfile(p.id) }) { Text(strings.actionDelete) }
+                        }
+                    },
+                )
+                if (idx != profiles.lastIndex) HairlineRule(startIndent = 16.dp)
+            }
+        }
     }
 }
 

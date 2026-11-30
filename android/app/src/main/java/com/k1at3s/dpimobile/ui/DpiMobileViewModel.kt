@@ -16,6 +16,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.k1at3s.dpimobile.BuildConfig
 import com.k1at3s.dpimobile.data.AppLanguage
+import com.k1at3s.dpimobile.data.ConnectionProfile
 import com.k1at3s.dpimobile.data.ReleaseUpdateInfo
 import com.k1at3s.dpimobile.data.SettingsImportException
 import com.k1at3s.dpimobile.data.SettingsRepository
@@ -283,6 +284,12 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         initialValue = DpiMobileSettings(
             language = SettingsRepository.readLanguageSync(application),
         ),
+    )
+
+    val connectionProfiles = repo.profilesFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = emptyList(),
     )
 
     val tunnelState: StateFlow<TunnelRuntimeSnapshot> = TunnelRuntimeState.state
@@ -654,6 +661,18 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         SettingsRepository.exportSettingsJson(repo.current())
     }
 
+    suspend fun exportEncryptedSettingsJsonSnapshot(password: String): String = withContext(Dispatchers.IO) {
+        SettingsRepository.exportEncryptedSettingsJson(repo.current(), password)
+    }
+
+    fun importEncryptedSettingsJson(rawJson: String, password: String) {
+        viewModelScope.launch {
+            val parsed = withContext(Dispatchers.Default) { SettingsRepository.parseEncryptedSettingsJson(rawJson, password) }
+            if (parsed.isFailure) { emitStatusFeedback(currentStrings().feedbackImportReadFailed); return@launch }
+            applyImportedSettings(parsed.getOrThrow())
+        }
+    }
+
     suspend fun exportDiagnosticsText(): String = withContext(Dispatchers.IO) {
         val ctx = getApplication<Application>()
         val s = repo.current()
@@ -688,60 +707,65 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun importSettingsJson(rawJson: String) {
         viewModelScope.launch {
-            val parsed = withContext(Dispatchers.Default) {
-                SettingsRepository.parseSettingsJson(rawJson)
-            }
+            val parsed = withContext(Dispatchers.Default) { SettingsRepository.parseSettingsJson(rawJson) }
             if (parsed.isFailure) {
                 val strings = currentStrings()
                 val err = parsed.exceptionOrNull()
-                val reason = when (err) {
-                    is SettingsImportException -> strings.importErrorReason(err)
-                    else -> strings.importInvalidJson
-                }
+                val reason = if (err is SettingsImportException) strings.importErrorReason(err) else strings.importInvalidJson
                 emitStatusFeedback(strings.importFailed(reason))
                 return@launch
             }
+            applyImportedSettings(parsed.getOrThrow())
+        }
+    }
 
-            val imported = parsed.getOrThrow()
-            var needsReconnect = false
-            var languageChanged = false
-            mutationMutex.withLock {
-                val previous = repo.current()
-                languageChanged = previous.language != imported.language
-                repo.applySettings(imported)
-                val updated = repo.current()
-                val phase = tunnelPhase.value
-                if (phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING) {
-                    val baseline = TunnelRuntimeState.appliedSettings.value
-                        ?: appliedSettings
-                        ?: previous.also { appliedSettings = it }
-                    val labels = computeSettingsChangeSummary(updated, baseline)
-                    if (labels.isNotEmpty()) {
-                        needsReconnect = true
-                        _pendingReconnect.value = true
-                        _reconnectPopupVisible.value = true
-                        _pendingChangeSummary.value = labels.joinToString(", ")
-                    } else {
-                        clearPendingReconnect()
-                    }
-                } else {
-                    appliedSettings = null
-                    clearPendingReconnect()
-                }
-            }
-
-            if (languageChanged) {
-                syncApplicationLocales(imported.language)
-                DpiMobileVpnService.refreshLocalizedSurfaces(getApplication())
-            }
-
-            val strings = currentStrings()
-            val message = if (needsReconnect) {
-                strings.importSuccessReconnect
+    private suspend fun applyImportedSettings(imported: DpiMobileSettings) {
+        var needsReconnect = false
+        var languageChanged = false
+        mutationMutex.withLock {
+            val previous = repo.current()
+            languageChanged = previous.language != imported.language
+            repo.applySettings(imported)
+            val updated = repo.current()
+            val phase = tunnelPhase.value
+            if (phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING) {
+                val baseline = TunnelRuntimeState.appliedSettings.value ?: appliedSettings ?: previous.also { appliedSettings = it }
+                val labels = computeSettingsChangeSummary(updated, baseline)
+                if (labels.isNotEmpty()) {
+                    needsReconnect = true
+                    _pendingReconnect.value = true
+                    _reconnectPopupVisible.value = true
+                    _pendingChangeSummary.value = labels.joinToString(", ")
+                } else clearPendingReconnect()
             } else {
-                strings.importSuccess
+                appliedSettings = null
+                clearPendingReconnect()
             }
-            emitStatusFeedback(message)
+        }
+        if (languageChanged) {
+            syncApplicationLocales(imported.language)
+            DpiMobileVpnService.refreshLocalizedSurfaces(getApplication())
+        }
+        val strings = currentStrings()
+        emitStatusFeedback(if (needsReconnect) strings.importSuccessReconnect else strings.importSuccess)
+    }
+
+    fun saveConnectionProfile(name: String) = viewModelScope.launch {
+        repo.saveConnectionProfile(name)
+        emitStatusFeedback(currentStrings().profileSaved)
+    }
+
+    fun deleteConnectionProfile(id: String) = viewModelScope.launch {
+        repo.deleteConnectionProfile(id)
+    }
+
+    fun applyConnectionProfile(id: String) = viewModelScope.launch {
+        val ok = repo.applyConnectionProfile(id)
+        if (ok) {
+            val imported = repo.current()
+            syncApplicationLocales(imported.language)
+            DpiMobileVpnService.refreshLocalizedSurfaces(getApplication())
+            emitStatusFeedback(currentStrings().profileApplied)
         }
     }
 

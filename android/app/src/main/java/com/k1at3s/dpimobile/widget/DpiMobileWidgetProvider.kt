@@ -46,9 +46,9 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
                 val manager = AppWidgetManager.getInstance(appContext) ?: return
                 val component = ComponentName(appContext, DpiMobileWidgetProvider::class.java)
                 val widgetIds = manager.getAppWidgetIds(component)
-                if (widgetIds.isEmpty()) return
-                manager.updateAppWidget(widgetIds, buildRemoteViews(appContext))
+                if (widgetIds.isNotEmpty()) manager.updateAppWidget(widgetIds, buildRemoteViews(appContext))
             }
+            DpiMobileWidgetDetailProvider.requestUpdate(appContext)
         }
 
         internal fun handleToggle(context: Context) {

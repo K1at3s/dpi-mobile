@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -664,6 +665,18 @@ internal fun EngineLogSheetContent(
     val listState = rememberLazyListState()
     var copiedFeedback by remember { mutableStateOf(false) }
     var copyTick by remember { mutableIntStateOf(0) }
+    var levelFilter by rememberSaveable { mutableStateOf("all") }
+
+    val filteredEvents = remember(events, levelFilter) {
+        if (levelFilter == "all") events else events.filter { ev ->
+            when (levelFilter) {
+                "error" -> ev.level.lowercase(Locale.ROOT) in setOf("error", "err")
+                "warn" -> ev.level.lowercase(Locale.ROOT) in setOf("warn", "warning")
+                "info" -> ev.level.lowercase(Locale.ROOT) !in setOf("error", "err", "warn", "warning")
+                else -> true
+            }
+        }
+    }
 
     LaunchedEffect(copyTick) {
         if (copyTick > 0) {
@@ -698,8 +711,8 @@ internal fun EngineLogSheetContent(
         }
     }
 
-    LaunchedEffect(events.lastOrNull()?.seq, events.size) {
-        if (events.isEmpty()) {
+    LaunchedEffect(filteredEvents.lastOrNull()?.seq, filteredEvents.size, levelFilter) {
+        if (filteredEvents.isEmpty()) {
             previousCount = 0
             isPinnedToBottom = true
             return@LaunchedEffect
@@ -707,12 +720,12 @@ internal fun EngineLogSheetContent(
         if (isPinnedToBottom && !listState.isScrollInProgress) {
             isAutoScrolling = true
             try {
-                listState.scrollToItem(events.lastIndex)
+                listState.scrollToItem(filteredEvents.lastIndex)
             } finally {
                 isAutoScrolling = false
             }
         }
-        previousCount = events.size
+        previousCount = filteredEvents.size
     }
 
     val logWellBackground = if (palette.isDark) DarkLogWellBackground else palette.surface
@@ -746,9 +759,9 @@ internal fun EngineLogSheetContent(
             SheetHeaderBar(
                 title = strings.logsTitle,
                 leadingLabel = if (copiedFeedback) strings.actionCopied else strings.actionCopy,
-                leadingEnabled = events.isNotEmpty(),
+                leadingEnabled = filteredEvents.isNotEmpty(),
                 onLeadingClick = {
-                    copyEngineLogsToClipboard(context, events, strings.logsClipboardLabel)
+                    copyEngineLogsToClipboard(context, filteredEvents, strings.logsClipboardLabel)
                     copiedFeedback = true
                     copyTick++
                 },
@@ -756,6 +769,22 @@ internal fun EngineLogSheetContent(
             )
 
             Spacer(Modifier.height(if (isLandscape) 8.dp else 12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("all", "error", "warn", "info").forEach { f ->
+                    val selected = levelFilter == f
+                    Text(
+                        text = f.uppercase(Locale.ROOT),
+                        style = DpiMobileTextStyles.caption,
+                        color = if (selected) palette.accent else palette.inkSecondary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) palette.accent.copy(alpha = 0.12f) else palette.surfaceRaised)
+                            .clickable { levelFilter = f }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
 
             Box(
                 modifier = Modifier
@@ -769,7 +798,7 @@ internal fun EngineLogSheetContent(
                     .background(logWellBackground)
                     .padding(if (isLandscape) 10.dp else 12.dp),
             ) {
-                if (events.isEmpty()) {
+                if (filteredEvents.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -802,7 +831,7 @@ internal fun EngineLogSheetContent(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         itemsIndexed(
-                            items = events,
+                            items = filteredEvents,
                             key = { idx, ev -> if (ev.seq > 0L) ev.seq else "${ev.tsMs}-${ev.tag}-$idx" },
                         ) { _, ev ->
                             EngineEventRow(event = ev)

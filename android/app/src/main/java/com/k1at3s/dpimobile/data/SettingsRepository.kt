@@ -31,7 +31,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import android.util.Base64
 import java.io.IOException
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 import java.net.URI
 import java.util.Locale
 
@@ -169,7 +176,7 @@ data class UpdateCheckCache(
 )
 
 @Serializable
-private data class SettingsBackupPayload(
+data class SettingsBackupPayload(
     val version: Int = BACKUP_SCHEMA_VERSION,
     @SerialName("desync_mode") val desyncMode: String = DesyncMode.COMBO.wireName,
     @SerialName("chunk_size") val chunkSize: Int = 10,
@@ -184,6 +191,13 @@ private data class SettingsBackupPayload(
     val language: String = AppLanguage.SYSTEM.code,
     @SerialName("glass_mode") val glassMode: String = GlassMode.SOFT.wireName,
     @SerialName("glass_enabled") val glassEnabled: Boolean? = null,
+)
+
+@Serializable
+data class ConnectionProfile(
+    val id: String,
+    val name: String,
+    val settings: SettingsBackupPayload,
 )
 
 private const val BACKUP_SCHEMA_VERSION = 1
@@ -225,6 +239,7 @@ sealed class SettingsImportException(
     class InvalidSplitMode(val value: String) : SettingsImportException("Unsupported split tunnel mode: $value")
     class InvalidTheme(val value: String) : SettingsImportException("Unsupported theme preference: $value")
     class InvalidLanguage(val value: String) : SettingsImportException("Unsupported language preference: $value")
+    class EncryptedBackup : SettingsImportException("Encrypted backup: use encrypted import")
 }
 
 class SettingsRepository(private val context: Context) {
@@ -245,6 +260,7 @@ class SettingsRepository(private val context: Context) {
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
         val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
         val CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
+        val PROFILES_JSON = stringPreferencesKey("connection_profiles_json")
     }
 
     val settingsFlow: Flow<DpiMobileSettings> = context.vdpiDataStore.data
@@ -433,6 +449,36 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    val profilesFlow: Flow<List<ConnectionProfile>> = context.vdpiDataStore.data
+        .catch { err -> if (err is IOException) emit(emptyPreferences()) else throw err }
+        .map { prefs -> decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()) }
+
+    suspend fun saveConnectionProfile(name: String) {
+        val trimmed = name.trim().take(40)
+        if (trimmed.isEmpty()) return
+        val snap = settingsToPayload(current())
+        context.vdpiDataStore.edit { prefs ->
+            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).toMutableList()
+            list.removeAll { it.name.equals(trimmed, ignoreCase = true) }
+            list.add(0, ConnectionProfile(id = java.util.UUID.randomUUID().toString(), name = trimmed, settings = snap))
+            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list.take(12))
+        }
+    }
+
+    suspend fun deleteConnectionProfile(id: String) {
+        context.vdpiDataStore.edit { prefs ->
+            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).filterNot { it.id == id }
+            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list)
+        }
+    }
+
+    suspend fun applyConnectionProfile(id: String): Boolean {
+        val profile = decodeProfiles(context.vdpiDataStore.data.first()[Keys.PROFILES_JSON].orEmpty()).firstOrNull { it.id == id } ?: return false
+        val settings = payloadToSettings(profile.settings) ?: return false
+        applySettings(settings)
+        return true
+    }
+
     fun decodeCachedUpdate(raw: String): ReleaseUpdateInfo? =
         Companion.decodeCachedUpdate(raw)
 
@@ -532,6 +578,88 @@ class SettingsRepository(private val context: Context) {
             }.getOrNull()
         }
 
+        fun decodeProfiles(raw: String): List<ConnectionProfile> {
+            if (raw.isBlank()) return emptyList()
+            return runCatching {
+                compactJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), raw)
+            }.getOrDefault(emptyList())
+        }
+
+        fun settingsToPayload(settings: DpiMobileSettings): SettingsBackupPayload {
+            val cleanedDns = settings.dnsAddr.trim().takeIf { isValidDnsInput(it) } ?: "1.1.1.1"
+            return SettingsBackupPayload(
+                version = BACKUP_SCHEMA_VERSION,
+                desyncMode = settings.desyncMode.wireName,
+                chunkSize = settings.chunkSize.coerceIn(1, 64),
+                dnsAddr = cleanedDns,
+                enableDoh = settings.enableDoh || cleanedDns.startsWith("https://", ignoreCase = true),
+                ipv4Only = settings.ipv4Only,
+                blockQuic = settings.blockQuic,
+                bypassDomains = settings.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
+                splitTunnelMode = settings.splitTunnelMode.wireName,
+                splitPackages = settings.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted(),
+                theme = settings.theme.wireName,
+                language = settings.language.code,
+                glassMode = settings.glassMode.wireName,
+                glassEnabled = settings.glassMode != GlassMode.OFF,
+            )
+        }
+
+        fun payloadToSettings(payload: SettingsBackupPayload): DpiMobileSettings? = runCatching {
+            val desyncMode = DesyncMode.entries.firstOrNull { it.wireName.equals(payload.desyncMode.trim(), true) || it.name.equals(payload.desyncMode.trim(), true) } ?: return@runCatching null
+            val dns = payload.dnsAddr.trim()
+            if (!isValidDnsInput(dns)) return@runCatching null
+            val splitMode = SplitTunnelMode.entries.firstOrNull { it.wireName.equals(payload.splitTunnelMode.trim(), true) || it.name.equals(payload.splitTunnelMode.trim(), true) } ?: return@runCatching null
+            DpiMobileSettings(
+                desyncMode = desyncMode,
+                chunkSize = payload.chunkSize.coerceIn(1, 64),
+                dnsAddr = dns,
+                enableDoh = payload.enableDoh || dns.startsWith("https://", ignoreCase = true),
+                ipv4Only = payload.ipv4Only,
+                blockQuic = payload.blockQuic,
+                bypassDomains = payload.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
+                splitTunnelMode = splitMode,
+                splitPackages = payload.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted().toSet(),
+                theme = ThemePreference.fromWire(payload.theme),
+                language = AppLanguage.fromTag(payload.language),
+                glassMode = GlassMode.fromWire(payload.glassMode).let { m -> if (payload.glassEnabled == false && payload.glassMode == GlassMode.SOFT.wireName) GlassMode.OFF else m },
+            )
+        }.getOrNull()
+
+        private fun deriveKey(password: CharArray, salt: ByteArray): SecretKeySpec {
+            val spec = PBEKeySpec(password, salt, 120_000, 256)
+            val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            return SecretKeySpec(bytes, "AES")
+        }
+
+        fun exportEncryptedSettingsJson(settings: DpiMobileSettings, password: String): String {
+            val plain = exportSettingsJson(settings).toByteArray(Charsets.UTF_8)
+            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, deriveKey(password.toCharArray(), salt), GCMParameterSpec(128, iv))
+            val enc = cipher.doFinal(plain)
+            val obj = kotlinx.serialization.json.buildJsonObject {
+                put("dpim_enc", kotlinx.serialization.json.JsonPrimitive(1))
+                put("salt", kotlinx.serialization.json.JsonPrimitive(Base64.encodeToString(salt, Base64.NO_WRAP)))
+                put("iv", kotlinx.serialization.json.JsonPrimitive(Base64.encodeToString(iv, Base64.NO_WRAP)))
+                put("data", kotlinx.serialization.json.JsonPrimitive(Base64.encodeToString(enc, Base64.NO_WRAP)))
+            }
+            return compactJson.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), obj)
+        }
+
+        fun parseEncryptedSettingsJson(raw: String, password: String): Result<DpiMobileSettings> = runCatching {
+            val obj = compactJson.decodeFromString(kotlinx.serialization.json.JsonObject.serializer(), raw.trim())
+            if (obj["dpim_enc"] == null) throw SettingsImportException.UnrecognizedFormat()
+            val salt = Base64.decode(obj["salt"]?.toString()?.trim('"').orEmpty(), Base64.DEFAULT)
+            val iv = Base64.decode(obj["iv"]?.toString()?.trim('"').orEmpty(), Base64.DEFAULT)
+            val data = Base64.decode(obj["data"]?.toString()?.trim('"').orEmpty(), Base64.DEFAULT)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, deriveKey(password.toCharArray(), salt), GCMParameterSpec(128, iv))
+            val plain = cipher.doFinal(data).toString(Charsets.UTF_8)
+            parseSettingsJson(plain).getOrThrow()
+        }
+
         fun exportSettingsJson(settings: DpiMobileSettings): String {
             val cleanedDns = settings.dnsAddr.trim().takeIf { isValidDnsInput(it) } ?: "1.1.1.1"
             val cleanedDomains = settings.bypassDomains
@@ -579,6 +707,7 @@ class SettingsRepository(private val context: Context) {
             val obj = element as? JsonObject
                 ?: throw SettingsImportException.InvalidJson()
 
+            if (obj["dpim_enc"] != null) throw SettingsImportException.EncryptedBackup()
             val hasKnownKey = obj.keys.any { it in KNOWN_BACKUP_KEYS }
             if (!hasKnownKey) throw SettingsImportException.UnrecognizedFormat()
 

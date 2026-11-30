@@ -33,6 +33,9 @@ data class DpiMobileStrings(
     val actionDismiss: String,
     val actionUndo: String,
     val actionApply: String,
+    val actionGotIt: String = "Got it",
+    val onboardingTitle: String = "Welcome to DPI Mobile",
+    val onboardingBody: String = "Connect uses Android VPN permission. Allow notifications for status, and use Always-on VPN in System settings if you want automatic protection.",
     val actionAdd: String,
     val actionOpen: String,
     val actionDownload: String,
@@ -225,6 +228,15 @@ data class DpiMobileStrings(
     val subtitleExportSettings: String,
     val labelImportSettings: String,
     val subtitleImportSettings: String,
+    val labelExportEncrypted: String = "Export encrypted backup",
+    val subtitleExportEncrypted: String = "Password-protected JSON backup",
+    val labelBackupPassword: String = "Backup password",
+    val sectionProfiles: String = "Profiles",
+    val labelSaveProfile: String = "Save current as profile",
+    val profileSaved: String = "Profile saved",
+    val profileApplied: String = "Profile applied",
+    val profileNameHint: String = "Profile name",
+    val actionDelete: String = "Delete",
     val footerBackupRestore: String,
 
     val sectionUpdates: String,
@@ -259,6 +271,7 @@ data class DpiMobileStrings(
     val importTooLarge: String,
     val importInvalidJson: String,
     val importUnrecognizedFormat: String,
+    val importEncryptedBackup: String = "Encrypted backup: enter password in encrypted import",
     val importInvalidSchema: String,
     val importUnsupportedSchemaPrefix: String,
     val importInvalidDesyncModePrefix: String,
@@ -461,6 +474,7 @@ data class DpiMobileStrings(
         is SettingsImportException.TooLarge -> importTooLarge
         is SettingsImportException.InvalidJson -> importInvalidJson
         is SettingsImportException.UnrecognizedFormat -> importUnrecognizedFormat
+        is SettingsImportException.EncryptedBackup -> importEncryptedBackup
         is SettingsImportException.UnsupportedSchema -> {
             if (error.version != null) {
                 "$importUnsupportedSchemaPrefix: ${error.version}"
@@ -766,6 +780,12 @@ val EnglishStrings = DpiMobileStrings(
     subtitleExportDiagnostics = "Share logs, config, and device info",
 
     sectionBackupRestore = "Backup & Restore",
+    sectionProfiles = "Profiles",
+    labelSaveProfile = "Save current as profile",
+    profileSaved = "Profile saved",
+    profileApplied = "Profile applied",
+    profileNameHint = "Profile name",
+    actionDelete = "Delete",
     labelExportSettings = "Export Settings",
     subtitleExportSettings = "Save configuration as JSON",
     labelImportSettings = "Import Settings",
@@ -1027,6 +1047,12 @@ val TurkishStrings = DpiMobileStrings(
     subtitleExportDiagnostics = "Günlükleri, yapılandırmayı ve cihaz bilgisini paylaş",
 
     sectionBackupRestore = "Yedekle ve Geri Yükle",
+    sectionProfiles = "Profiller",
+    labelSaveProfile = "Mevcut ayarları profil olarak kaydet",
+    profileSaved = "Profil kaydedildi",
+    profileApplied = "Profil uygulandı",
+    profileNameHint = "Profil adı",
+    actionDelete = "Sil",
     labelExportSettings = "Ayarları Dışa Aktar",
     subtitleExportSettings = "Yapılandırmayı JSON olarak kaydet",
     labelImportSettings = "Ayarları İçe Aktar",

@@ -54,9 +54,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -276,6 +279,7 @@ class MainActivity : ComponentActivity() {
                 onExportSettings = ::launchExportSettings,
                 onImportSettings = ::launchImportSettings,
                 onExportDiagnostics = ::launchExportDiagnostics,
+                onExportEncrypted = ::launchExportEncrypted,
             )
         }
     }
@@ -393,6 +397,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun launchExportEncrypted(password: String) {
+        lifecycleScope.launch {
+            val text = viewModel.exportEncryptedSettingsJsonSnapshot(password)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_SUBJECT, "DPI Mobile Encrypted Backup")
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            runCatching { startActivity(Intent.createChooser(intent, "Encrypted Backup")) }
+        }
+    }
+
     private fun installCrashLogger() {
         if (crashLoggerInstalled) return
         crashLoggerInstalled = true
@@ -432,6 +448,7 @@ private fun DpiMobileAppRoot(
     onExportSettings: () -> Unit,
     onImportSettings: () -> Unit,
     onExportDiagnostics: () -> Unit,
+    onExportEncrypted: (String) -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
@@ -442,6 +459,7 @@ private fun DpiMobileAppRoot(
     val appsLoading by viewModel.appsLoading.collectAsStateWithLifecycle()
     val doctorState by viewModel.doctorState.collectAsStateWithLifecycle()
     val tunnelPhase by viewModel.tunnelPhase.collectAsStateWithLifecycle()
+    val connectionProfiles by viewModel.connectionProfiles.collectAsStateWithLifecycle()
     val pendingReconnect by viewModel.pendingReconnect.collectAsStateWithLifecycle()
     val reconnectPopupVisible by viewModel.reconnectPopupVisible.collectAsStateWithLifecycle()
     val pendingChangeSummary by viewModel.pendingChangeSummary.collectAsStateWithLifecycle()
@@ -451,6 +469,11 @@ private fun DpiMobileAppRoot(
     val systemLocale = configuration.locales.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
     val strings = remember(settings.language, systemLocale, context) {
         DpiMobileStrings.resolve(settings.language, systemLocale, context)
+    }
+    var showOnboarding by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("dpimobile_ui", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("onboarding_seen", false)) showOnboarding = true
     }
 
     val localizedUpdateStatus = when (val status = updateStatus) {
@@ -741,6 +764,11 @@ private fun DpiMobileAppRoot(
                                             onExportSettings = onExportSettings,
                                             onImportSettings = onImportSettings,
                                             onExportDiagnostics = onExportDiagnostics,
+                                            onExportEncrypted = onExportEncrypted,
+                                            connectionProfiles = connectionProfiles,
+                                            onSaveProfile = viewModel::saveConnectionProfile,
+                                            onApplyProfile = viewModel::applyConnectionProfile,
+                                            onDeleteProfile = viewModel::deleteConnectionProfile,
                                         )
                                     }
                                 }
@@ -837,6 +865,23 @@ private fun DpiMobileAppRoot(
                             showSettingsBadge = availableUpdate != null,
                         )
                     }
+                }
+
+                if (showOnboarding) {
+                    AlertDialog(
+                        onDismissRequest = {
+                            showOnboarding = false
+                            context.getSharedPreferences("dpimobile_ui", Context.MODE_PRIVATE).edit().putBoolean("onboarding_seen", true).apply()
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showOnboarding = false
+                                context.getSharedPreferences("dpimobile_ui", Context.MODE_PRIVATE).edit().putBoolean("onboarding_seen", true).apply()
+                            }) { Text(strings.actionGotIt) }
+                        },
+                        title = { Text(strings.onboardingTitle) },
+                        text = { Text(strings.onboardingBody) },
+                    )
                 }
 
                 // Z20b: Floating Snackbar Host (stays visible above keyboard when IME is open).
