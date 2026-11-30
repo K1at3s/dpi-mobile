@@ -20,6 +20,7 @@ import com.k1at3s.dpimobile.data.ReleaseUpdateInfo
 import com.k1at3s.dpimobile.data.SettingsImportException
 import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.data.SplitTunnelMode
+import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.UpdateChecker
 import com.k1at3s.dpimobile.data.DpiMobileSettings
@@ -874,9 +875,9 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         repo.setTheme(theme)
     }
 
-    fun setGlassEnabled(enabled: Boolean) = viewModelScope.launch {
-        if (repo.current().glassEnabled == enabled) return@launch
-        repo.setGlassEnabled(enabled)
+    fun setGlassMode(mode: GlassMode) = viewModelScope.launch {
+        if (repo.current().glassMode == mode) return@launch
+        repo.setGlassMode(mode)
     }
 
     fun setLanguage(language: AppLanguage) = viewModelScope.launch {

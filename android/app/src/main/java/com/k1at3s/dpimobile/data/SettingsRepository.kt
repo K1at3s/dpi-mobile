@@ -65,6 +65,23 @@ enum class ThemePreference(val wireName: String, val label: String) {
     }
 }
 
+enum class GlassMode(val wireName: String) {
+    OFF("off"),
+    FROSTED("frosted"),
+    SOFT("soft"),
+    LIQUID("liquid");
+
+    companion object {
+        fun fromWire(raw: String?): GlassMode = when (raw?.trim()?.lowercase()) {
+            "off", "false", "0" -> OFF
+            "frosted" -> FROSTED
+            "liquid" -> LIQUID
+            "soft", "true", "1", null -> SOFT
+            else -> SOFT
+        }
+    }
+}
+
 data class AppLanguage(val code: String) {
     val name: String get() = code.uppercase(Locale.ROOT)
 
@@ -129,7 +146,7 @@ data class DpiMobileSettings(
     val splitPackages: Set<String> = emptySet(),
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
-    val glassEnabled: Boolean = true,
+    val glassMode: GlassMode = GlassMode.SOFT,
 ) {
     fun toNativeConfig(): NativeEngineConfig {
         val cleanedDns = dnsAddr.trim().ifEmpty { "1.1.1.1" }
@@ -165,7 +182,8 @@ private data class SettingsBackupPayload(
     @SerialName("split_packages") val splitPackages: List<String> = emptyList(),
     val theme: String = ThemePreference.SYSTEM.wireName,
     val language: String = AppLanguage.SYSTEM.code,
-    @SerialName("glass_enabled") val glassEnabled: Boolean = true,
+    @SerialName("glass_mode") val glassMode: String = GlassMode.SOFT.wireName,
+    @SerialName("glass_enabled") val glassEnabled: Boolean? = null,
 )
 
 private const val BACKUP_SCHEMA_VERSION = 1
@@ -183,6 +201,7 @@ private val KNOWN_BACKUP_KEYS = setOf(
     "split_packages",
     "theme",
     "language",
+    "glass_mode",
     "glass_enabled",
 )
 
@@ -221,6 +240,7 @@ class SettingsRepository(private val context: Context) {
         val SPLIT_PACKAGES = stringSetPreferencesKey("split_packages")
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
+        val GLASS_MODE = stringPreferencesKey("glass_mode")
         val GLASS_ENABLED = booleanPreferencesKey("glass_enabled")
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
         val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
@@ -258,7 +278,9 @@ class SettingsRepository(private val context: Context) {
                 splitPackages = prefs[Keys.SPLIT_PACKAGES] ?: emptySet(),
                 theme = theme,
                 language = language,
-                glassEnabled = prefs[Keys.GLASS_ENABLED] ?: true,
+                glassMode = prefs[Keys.GLASS_MODE]?.let { GlassMode.fromWire(it) }
+                    ?: prefs[Keys.GLASS_ENABLED]?.let { if (it) GlassMode.SOFT else GlassMode.OFF }
+                    ?: GlassMode.SOFT,
             )
         }
 
@@ -345,8 +367,11 @@ class SettingsRepository(private val context: Context) {
         context.vdpiDataStore.edit { it[Keys.LANGUAGE] = language.code }
     }
 
-    suspend fun setGlassEnabled(enabled: Boolean) {
-        context.vdpiDataStore.edit { it[Keys.GLASS_ENABLED] = enabled }
+    suspend fun setGlassMode(mode: GlassMode) {
+        context.vdpiDataStore.edit {
+            it[Keys.GLASS_MODE] = mode.wireName
+            it[Keys.GLASS_ENABLED] = mode != GlassMode.OFF
+        }
     }
 
     suspend fun applySettings(settings: DpiMobileSettings) {
@@ -370,7 +395,8 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.SPLIT_PACKAGES] = settings.splitPackages
             prefs[Keys.THEME] = settings.theme.wireName
             prefs[Keys.LANGUAGE] = settings.language.code
-            prefs[Keys.GLASS_ENABLED] = settings.glassEnabled
+            prefs[Keys.GLASS_MODE] = settings.glassMode.wireName
+            prefs[Keys.GLASS_ENABLED] = settings.glassMode != GlassMode.OFF
         }
     }
 
@@ -532,7 +558,8 @@ class SettingsRepository(private val context: Context) {
                 splitPackages = cleanedPackages,
                 theme = settings.theme.wireName,
                 language = settings.language.code,
-                glassEnabled = settings.glassEnabled,
+                glassMode = settings.glassMode.wireName,
+                glassEnabled = settings.glassMode != GlassMode.OFF,
             )
             return backupJson.encodeToString(SettingsBackupPayload.serializer(), payload)
         }
@@ -625,7 +652,9 @@ class SettingsRepository(private val context: Context) {
                 splitPackages = sanitizedPackages,
                 theme = theme,
                 language = language,
-                glassEnabled = payload.glassEnabled,
+                glassMode = GlassMode.fromWire(payload.glassMode).let { m ->
+                    if (payload.glassEnabled == false && payload.glassMode == GlassMode.SOFT.wireName) GlassMode.OFF else m
+                },
             )
         }
     }

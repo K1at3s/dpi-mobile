@@ -98,6 +98,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.k1at3s.dpimobile.data.AppLanguage
+import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.DpiMobileSettings
 import com.k1at3s.dpimobile.engine.DesyncMode
@@ -154,7 +155,7 @@ fun SettingsScreen(
     onClearCache: () -> Unit,
     modifier: Modifier = Modifier,
     onSetLanguage: (AppLanguage) -> Unit = {},
-    onSetGlassEnabled: (Boolean) -> Unit = {},
+    onSetGlassMode: (GlassMode) -> Unit = {},
     availableUpdate: UpdateBannerInfo? = null,
     isCheckingUpdate: Boolean = false,
     updateStatusMessage: String? = null,
@@ -235,9 +236,9 @@ fun SettingsScreen(
 
             AppearanceSettingsSection(
                 theme = settings.theme,
-                glassEnabled = settings.glassEnabled,
+                glassMode = settings.glassMode,
                 onSetTheme = onSetTheme,
-                onSetGlassEnabled = onSetGlassEnabled,
+                onSetGlassMode = onSetGlassMode,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -603,9 +604,9 @@ private fun BypassDomainsSection(
 @Composable
 private fun AppearanceSettingsSection(
     theme: ThemePreference,
-    glassEnabled: Boolean,
+    glassMode: GlassMode,
     onSetTheme: (ThemePreference) -> Unit,
-    onSetGlassEnabled: (Boolean) -> Unit,
+    onSetGlassMode: (GlassMode) -> Unit,
 ) {
     val strings = LocalDpiMobileStrings.current
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -617,18 +618,16 @@ private fun AppearanceSettingsSection(
             onSelect = onSetTheme,
         )
         Spacer(Modifier.height(12.dp))
-        InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(strings.labelGlassUi, style = DpiMobileTextStyles.rowTitle, color = DpiMobileThemeTokens.palette.inkPrimary)
-                    Text(strings.subtitleGlassUi, style = DpiMobileTextStyles.caption, color = DpiMobileThemeTokens.palette.inkSecondary)
-                }
-                Switch(checked = glassEnabled, onCheckedChange = onSetGlassEnabled)
-            }
-        }
+        Text(strings.labelGlassUi, style = DpiMobileTextStyles.rowTitle, color = DpiMobileThemeTokens.palette.inkPrimary)
+        Spacer(Modifier.height(4.dp))
+        Text(strings.subtitleGlassUi, style = DpiMobileTextStyles.caption, color = DpiMobileThemeTokens.palette.inkSecondary)
+        Spacer(Modifier.height(8.dp))
+        SegmentedControl(
+            options = GlassMode.entries,
+            selected = glassMode,
+            labelFor = { strings.glassModeLabel(it) },
+            onSelect = onSetGlassMode,
+        )
     }
 }
 

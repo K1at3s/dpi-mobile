@@ -6,6 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.k1at3s.dpimobile.data.AppLanguage
 import com.k1at3s.dpimobile.data.SettingsImportException
 import com.k1at3s.dpimobile.data.SplitTunnelMode
+import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.vpn.TunnelPhase
@@ -199,6 +200,10 @@ data class DpiMobileStrings(
     val themeLight: String,
     val labelGlassUi: String,
     val subtitleGlassUi: String,
+    val glassModeOff: String = "Off",
+    val glassModeFrosted: String = "Frosted",
+    val glassModeSoft: String = "Soft",
+    val glassModeLiquid: String = "Liquid",
 
     val sectionLanguage: String,
     val languageSystem: String,
@@ -309,6 +314,13 @@ data class DpiMobileStrings(
         ThemePreference.SYSTEM -> themeSystem
         ThemePreference.DARK -> themeDark
         ThemePreference.LIGHT -> themeLight
+    }
+
+    fun glassModeLabel(mode: GlassMode): String = when (mode) {
+        GlassMode.OFF -> glassModeOff
+        GlassMode.FROSTED -> glassModeFrosted
+        GlassMode.SOFT -> glassModeSoft
+        GlassMode.LIQUID -> glassModeLiquid
     }
 
     fun languageOptionLabel(language: AppLanguage): String = when {

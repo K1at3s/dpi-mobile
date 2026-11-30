@@ -97,6 +97,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.k1at3s.dpimobile.ui.components.LocalIncreaseContrast
+import com.k1at3s.dpimobile.data.GlassMode
+import com.k1at3s.dpimobile.ui.components.LocalGlassMode
 import com.k1at3s.dpimobile.ui.components.LocalReduceMotion
 import com.k1at3s.dpimobile.ui.components.MinimalTabIcon
 import com.k1at3s.dpimobile.ui.components.TabIconKind
@@ -679,15 +681,21 @@ internal fun FloatingLiquidGlassTabBar(
     val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
 
     val strongLensBorder = increaseContrast || reduceTransparency
+    val glassMode = LocalGlassMode.current
+    val lensAlpha = when (glassMode) {
+        GlassMode.FROSTED -> if (palette.isDark) 0.18f to 0.10f else 0.72f to 0.56f
+        GlassMode.LIQUID -> if (palette.isDark) 0.08f to 0.03f else 0.40f to 0.24f
+        else -> if (palette.isDark) 0.10f to 0.04f else 0.55f to 0.35f
+    }
     val lensTopColor = when {
         reduceTransparency -> palette.surfaceRaised
-        palette.isDark -> Color.White.copy(alpha = 0.10f)
-        else -> Color.White.copy(alpha = 0.55f)
+        palette.isDark -> Color.White.copy(alpha = lensAlpha.first)
+        else -> Color.White.copy(alpha = lensAlpha.first)
     }
     val lensBottomColor = when {
         reduceTransparency -> palette.surfaceRaised
-        palette.isDark -> Color.White.copy(alpha = 0.04f)
-        else -> Color.White.copy(alpha = 0.35f)
+        palette.isDark -> Color.White.copy(alpha = lensAlpha.second)
+        else -> Color.White.copy(alpha = lensAlpha.second)
     }
     val lensBorderWidth = if (strongLensBorder) 1.dp else 0.5.dp
     val lensRimColor = when {

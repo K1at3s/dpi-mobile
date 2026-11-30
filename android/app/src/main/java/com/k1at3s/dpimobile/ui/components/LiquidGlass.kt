@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
 import kotlin.math.roundToInt
 
@@ -69,6 +70,7 @@ val LocalGlassBackdropLayer = compositionLocalOf<GraphicsLayer?> { null }
 val LocalReduceTransparency = compositionLocalOf { false }
 val LocalIncreaseContrast = compositionLocalOf { false }
 val LocalReduceMotion = compositionLocalOf { false }
+val LocalGlassMode = compositionLocalOf { GlassMode.SOFT }
 
 object DpiMobileMotion {
     val tabLensSpring = spring<Dp>(dampingRatio = 0.78f, stiffness = 360f)
@@ -116,6 +118,7 @@ fun Modifier.liquidGlass(
     val palette = DpiMobileThemeTokens.palette
     val reduceTransparency = LocalReduceTransparency.current
     val increaseContrast = LocalIncreaseContrast.current
+    val glassMode = LocalGlassMode.current
 
     if (reduceTransparency) {
         val solidFill = if (palette.isDark) Color(0xEB1C1C1E) else Color(0xF2FFFFFF)
@@ -130,8 +133,13 @@ fun Modifier.liquidGlass(
     val density = LocalDensity.current
     val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null
     val blurLayer = if (useRealBlur) rememberGraphicsLayer() else null
-    val blurRadiusPx = remember(density) {
-        with(density) { 16.dp.toPx() }
+    val blurDp = when (glassMode) {
+        GlassMode.FROSTED -> 24.dp
+        GlassMode.LIQUID -> 12.dp
+        else -> 16.dp
+    }
+    val blurRadiusPx = remember(density, blurDp) {
+        with(density) { blurDp.toPx() }
     }
     val cachedBlurEffect = remember(useRealBlur, blurRadiusPx) {
         if (useRealBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -143,10 +151,15 @@ fun Modifier.liquidGlass(
     var boundsInRoot by remember { mutableStateOf(Rect.Zero) }
 
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
+    val modeFillBoost = when (glassMode) {
+        GlassMode.FROSTED -> 0.14f
+        GlassMode.LIQUID -> -0.08f
+        else -> 0f
+    }
     val baseFill = if (useRealBlur || fillTint != null) {
-        rawFill
+        rawFill.copy(alpha = (rawFill.alpha + modeFillBoost).coerceIn(0.04f, 0.96f))
     } else {
-        rawFill.copy(alpha = (rawFill.alpha + 0.16f).coerceAtMost(0.92f))
+        rawFill.copy(alpha = (rawFill.alpha + 0.16f + modeFillBoost).coerceIn(0.04f, 0.96f))
     }
     val topFill = baseFill.copy(
         alpha = (baseFill.alpha * if (palette.isDark) 1.03f else 1.04f).coerceAtMost(0.95f),
@@ -159,8 +172,11 @@ fun Modifier.liquidGlass(
     }
 
     // Subtle top specular + gentle bottom inner light bounce without clouding dark-mode active pill.
-    val sheenTopAlpha = if (palette.isDark) 0.045f else 0.24f
-    val sheenBottomAlpha = if (palette.isDark) 0.025f else 0.12f
+    val (sheenTopAlpha, sheenBottomAlpha) = when (glassMode) {
+        GlassMode.FROSTED -> if (palette.isDark) 0.03f to 0.015f else 0.14f to 0.08f
+        GlassMode.LIQUID -> if (palette.isDark) 0.08f to 0.04f else 0.34f to 0.18f
+        else -> if (palette.isDark) 0.045f to 0.025f else 0.24f to 0.12f
+    }
     val sheenBrush = remember(sheenTopAlpha, sheenBottomAlpha) {
         Brush.verticalGradient(
             0.00f to Color.White.copy(alpha = sheenTopAlpha),

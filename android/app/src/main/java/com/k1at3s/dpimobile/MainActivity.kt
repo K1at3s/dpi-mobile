@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.ui.UpdateStatus
 import com.k1at3s.dpimobile.ui.DpiMobileViewModel
@@ -86,6 +87,7 @@ import com.k1at3s.dpimobile.ui.chrome.TopReconnectGlassPopup
 import com.k1at3s.dpimobile.ui.chrome.rememberChromeAccessibilityState
 import com.k1at3s.dpimobile.ui.components.LocalBottomChromePadding
 import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
+import com.k1at3s.dpimobile.ui.components.LocalGlassMode
 import com.k1at3s.dpimobile.ui.components.LocalIncreaseContrast
 import com.k1at3s.dpimobile.ui.components.LocalReduceMotion
 import com.k1at3s.dpimobile.ui.components.LocalReduceTransparency
@@ -556,7 +558,7 @@ private fun DpiMobileAppRoot(
             snackbarDockClearance
         }
 
-        val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !chromeA11y.reduceTransparency && settings.glassEnabled
+        val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !chromeA11y.reduceTransparency && settings.glassMode != GlassMode.OFF
         val sharedBackdropLayer = if (useBackdropBlur) {
             rememberGraphicsLayer()
         } else {
@@ -569,8 +571,9 @@ private fun DpiMobileAppRoot(
             LocalBottomChromePadding provides bottomChromePadding,
             LocalTopOverlayPadding provides topOverlayPadding,
             LocalReduceMotion provides chromeA11y.reduceMotion,
-            LocalReduceTransparency provides (chromeA11y.reduceTransparency || !settings.glassEnabled),
+            LocalReduceTransparency provides (chromeA11y.reduceTransparency || settings.glassMode == GlassMode.OFF),
             LocalIncreaseContrast provides chromeA11y.increaseContrast,
+            LocalGlassMode provides settings.glassMode,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // Z0: Full-bleed content layer on canvas (recorded into backdropLayer on API 31+).
@@ -670,7 +673,7 @@ private fun DpiMobileAppRoot(
                                             },
                                             onSetTheme = viewModel::setTheme,
                                             onSetLanguage = viewModel::setLanguage,
-                                            onSetGlassEnabled = viewModel::setGlassEnabled,
+                                            onSetGlassMode = viewModel::setGlassMode,
                                             onOpenAlwaysOnVpn = {
                                                 if (!onOpenAlwaysOnVpn()) {
                                                     showNotice(strings.feedbackSystemVpnUnavailable)
