@@ -120,6 +120,7 @@ fun AppsScreen(
     onSetSplitMode: (SplitTunnelMode) -> Unit,
     onTogglePackage: (String) -> Unit,
     onClearPackages: () -> Unit,
+    onSetSplitPackages: (Set<String>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -173,6 +174,7 @@ fun AppsScreen(
                 isLandscape = isLandscape,
                 splitTunnelMode = settings.splitTunnelMode,
                 selectedCount = selectedCount,
+                visibleCount = filtered.size,
                 query = query,
                 activeFilter = activeFilter,
                 showSystem = showSystem,
@@ -183,6 +185,8 @@ fun AppsScreen(
                 onClearSearch = onClearSearch,
                 onSelectFilter = { activeFilter = it },
                 onToggleSystem = { showSystem = !showSystem },
+                onSelectVisible = { onSetSplitPackages(settings.splitPackages + filtered.map { it.packageName }) },
+                onDeselectVisible = { onSetSplitPackages(settings.splitPackages - filtered.map { it.packageName }.toSet()) },
             )
 
             when {
@@ -222,6 +226,7 @@ private fun AppsHeader(
     isLandscape: Boolean,
     splitTunnelMode: SplitTunnelMode,
     selectedCount: Int,
+    visibleCount: Int,
     query: String,
     activeFilter: AppFilter,
     showSystem: Boolean,
@@ -232,6 +237,8 @@ private fun AppsHeader(
     onClearSearch: () -> Unit,
     onSelectFilter: (AppFilter) -> Unit,
     onToggleSystem: () -> Unit,
+    onSelectVisible: () -> Unit,
+    onDeselectVisible: () -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
@@ -261,9 +268,12 @@ private fun AppsHeader(
         AppsFilterChipRow(
             activeFilter = activeFilter,
             selectedCount = selectedCount,
+            visibleCount = visibleCount,
             showSystem = showSystem,
             onSelectFilter = onSelectFilter,
             onToggleSystem = onToggleSystem,
+            onSelectVisible = onSelectVisible,
+            onDeselectVisible = onDeselectVisible,
             modifier = slotModifier,
         )
     }
@@ -394,9 +404,12 @@ private fun AppsModeSegmentedControl(
 private fun AppsFilterChipRow(
     activeFilter: AppFilter,
     selectedCount: Int,
+    visibleCount: Int,
     showSystem: Boolean,
     onSelectFilter: (AppFilter) -> Unit,
     onToggleSystem: () -> Unit,
+    onSelectVisible: () -> Unit,
+    onDeselectVisible: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val strings = LocalDpiMobileStrings.current
@@ -421,6 +434,18 @@ private fun AppsFilterChipRow(
             onClick = onToggleSystem,
             isToggle = true,
         )
+        if (visibleCount > 0) {
+            TonalFilterChip(
+                label = strings.filterSelectVisible,
+                selected = false,
+                onClick = onSelectVisible,
+            )
+            TonalFilterChip(
+                label = strings.filterDeselectVisible,
+                selected = false,
+                onClick = onDeselectVisible,
+            )
+        }
     }
 }
 

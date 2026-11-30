@@ -666,6 +666,7 @@ private fun DpiMobileAppRoot(
                                                     }
                                                 }
                                             },
+                                            onSetSplitPackages = viewModel::restoreSplitPackages,
                                         )
 
                                         MainTab.SETTINGS -> SettingsScreen(
