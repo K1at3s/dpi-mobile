@@ -358,8 +358,12 @@ data class DpiMobileStrings(
     fun tileStage(stageNumber: Int): String =
         "$stageWord ${stageNumber.coerceAtLeast(1)}"
 
-    fun notificationConnectedSubtitle(stageNumber: Int, rxText: String, txText: String): String =
-        "$stageWord ${stageNumber.coerceAtLeast(1)} \u00B7 \u2193 $rxText  \u2191 $txText"
+    fun notificationConnectedSubtitle(stageNumber: Int, rxText: String, txText: String, activeConnections: Int = 0): String =
+        buildString {
+            append("$stageWord ${stageNumber.coerceAtLeast(1)}")
+            if (activeConnections > 0) append(" \u00B7 $activeConnections conn")
+            append(" \u00B7 \u2193 $rxText  \u2191 $txText")
+        }
 
     fun localizeChangeSummary(rawSummary: String): String {
         if (rawSummary.isBlank()) return ""

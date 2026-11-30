@@ -1099,6 +1099,7 @@ class DpiMobileVpnService : VpnService() {
             stageNumber = snap.stageNumber,
             rxText = formatBytes(snap.bytesRx),
             txText = formatBytes(snap.bytesTx),
+            activeConnections = snap.activeConnections,
         )
     }
 

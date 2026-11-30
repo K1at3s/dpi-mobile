@@ -78,7 +78,8 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
         }
 
         private fun buildRemoteViews(context: Context): RemoteViews {
-            val phase = TunnelRuntimeState.state.value.phase
+            val snap = TunnelRuntimeState.state.value
+            val phase = snap.phase
             val strings = SettingsRepository.resolveStrings(context)
             val dotColor: Int
             val subtitleText: String
@@ -86,7 +87,8 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
             when (phase) {
                 TunnelPhase.CONNECTED -> {
                     dotColor = COLOR_DOT_CONNECTED
-                    subtitleText = strings.widgetStatusConnected
+                    val tel = snap.telemetry
+                    subtitleText = "${strings.widgetStatusConnected} · S${tel.stageNumber} · ↓${com.k1at3s.dpimobile.util.formatBytes(tel.bytesRx)}"
                     actionText = strings.widgetActionDisconnect
                 }
                 TunnelPhase.CONNECTING -> {
@@ -101,7 +103,7 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
                 }
                 TunnelPhase.ERROR -> {
                     dotColor = COLOR_DOT_ERROR
-                    subtitleText = strings.widgetStatusError
+                    subtitleText = snap.errorMessage?.take(40) ?: strings.widgetStatusError
                     actionText = strings.widgetActionConnect
                 }
             }
