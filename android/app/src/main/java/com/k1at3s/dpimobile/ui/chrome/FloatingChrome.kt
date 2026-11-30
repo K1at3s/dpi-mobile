@@ -682,12 +682,12 @@ internal fun FloatingLiquidGlassTabBar(
     val lensTopColor = when {
         reduceTransparency -> palette.surfaceRaised
         palette.isDark -> Color.White.copy(alpha = 0.16f)
-        else -> Color.White.copy(alpha = 0.92f)
+        else -> Color.White.copy(alpha = 0.55f)
     }
     val lensBottomColor = when {
         reduceTransparency -> palette.surfaceRaised
         palette.isDark -> Color.White.copy(alpha = 0.07f)
-        else -> Color.White.copy(alpha = 0.78f)
+        else -> Color.White.copy(alpha = 0.35f)
     }
     val lensBorderWidth = if (strongLensBorder) 1.dp else 0.5.dp
     val lensRimColor = when {
@@ -738,13 +738,13 @@ internal fun FloatingLiquidGlassTabBar(
             }
 
             val dragScaleX by animateFloatAsState(
-                targetValue = if (isDragging && !effectiveReduceMotion) 1.07f else 1f,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                targetValue = if (isDragging && !effectiveReduceMotion) 1.18f else 1f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
                 label = "tabLensDragScaleX",
             )
             val dragScaleY by animateFloatAsState(
-                targetValue = if (isDragging && !effectiveReduceMotion) 1.05f else 1f,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                targetValue = if (isDragging && !effectiveReduceMotion) 1.08f else 1f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
                 label = "tabLensDragScaleY",
             )
 
@@ -761,13 +761,17 @@ internal fun FloatingLiquidGlassTabBar(
                     .fillMaxSize()
                     .pointerInput(tabs.size, tabWidthPx, isRtl) {
                         if (tabWidthPx <= 0f) return@pointerInput
+                        var hoveredIdx = selectedIndex
                         detectHorizontalDragGestures(
                             onDragStart = { startOffset ->
+                                hoveredIdx = selectedIndex
                                 val rawOffset = startOffset.x - tabWidthPx * 0.5f
                                 dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
                                     .coerceIn(0f, maxLensOffsetPx)
                             },
                             onDragEnd = {
+                                val target = tabs[hoveredIdx.coerceIn(0, tabs.lastIndex)]
+                                if (target != currentActiveTab) currentOnSelect(target)
                                 dragLensOffsetPx = Float.NaN
                             },
                             onDragCancel = {
@@ -780,12 +784,7 @@ internal fun FloatingLiquidGlassTabBar(
                                 dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
                                     .coerceIn(0f, maxLensOffsetPx)
                                 val rawIdx = (x / tabWidthPx).toInt().coerceIn(0, tabs.lastIndex)
-                                val hoveredIdx = if (isRtl) tabs.lastIndex - rawIdx else rawIdx
-                                val hoveredTab = tabs[hoveredIdx]
-                                if (hoveredTab != currentActiveTab) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    currentOnSelect(hoveredTab)
-                                }
+                                hoveredIdx = if (isRtl) tabs.lastIndex - rawIdx else rawIdx
                             },
                         )
                     },

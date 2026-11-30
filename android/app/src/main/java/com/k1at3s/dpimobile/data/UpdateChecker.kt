@@ -40,9 +40,9 @@ private data class GitHubLatestRelease(
 
 object UpdateChecker {
     private const val LATEST_RELEASE_API_URL =
-        "https://api.github.com/repos/Vuln-Inc/vdpi/releases/latest"
+        "https://api.github.com/repos/K1at3s/dpi-mobile/releases/latest"
     private const val FALLBACK_RELEASE_PAGE_URL =
-        "https://github.com/Vuln-Inc/vdpi/releases/latest"
+        "https://github.com/K1at3s/dpi-mobile/releases/latest"
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 8_000
     private const val MAX_RESPONSE_BYTES = 512 * 1024
@@ -103,7 +103,7 @@ object UpdateChecker {
                 setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
                 setRequestProperty(
                     "User-Agent",
-                    "vdpi-android/${normalizeVersionTag(currentVersion).ifEmpty { "0.0.0" }}",
+                    "dpi-mobile-android/${normalizeVersionTag(currentVersion).ifEmpty { "0.0.0" }}",
                 )
             }
 

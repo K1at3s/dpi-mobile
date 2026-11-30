@@ -132,8 +132,8 @@ private val DNS_PRESETS = listOf(
     DnsPreset(name = "Quad9", address = "9.9.9.9"),
 )
 
-private const val GITHUB_REPO_URL = "https://github.com/Vuln-Inc/vdpi"
-private const val GITHUB_REPO_LABEL = "github.com/Vuln-Inc/vdpi"
+private const val GITHUB_REPO_URL = "https://github.com/K1at3s/dpi-mobile"
+private const val GITHUB_REPO_LABEL = "github.com/K1at3s/dpi-mobile"
 
 // ── Screen ──
 
@@ -937,7 +937,7 @@ private fun VersionAttributionFooter(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "vdpi $versionLabel · $GITHUB_REPO_LABEL",
+            text = "DPI Mobile $versionLabel · $GITHUB_REPO_LABEL",
             style = DpiMobileTextStyles.caption,
             color = footerColor,
             textAlign = TextAlign.Center,
