@@ -681,12 +681,12 @@ internal fun FloatingLiquidGlassTabBar(
     val strongLensBorder = increaseContrast || reduceTransparency
     val lensTopColor = when {
         reduceTransparency -> palette.surfaceRaised
-        palette.isDark -> Color.White.copy(alpha = 0.16f)
+        palette.isDark -> Color.White.copy(alpha = 0.10f)
         else -> Color.White.copy(alpha = 0.55f)
     }
     val lensBottomColor = when {
         reduceTransparency -> palette.surfaceRaised
-        palette.isDark -> Color.White.copy(alpha = 0.07f)
+        palette.isDark -> Color.White.copy(alpha = 0.04f)
         else -> Color.White.copy(alpha = 0.35f)
     }
     val lensBorderWidth = if (strongLensBorder) 1.dp else 0.5.dp
