@@ -16,12 +16,14 @@
 - [x] Onboarding: ilk açılış bilgilendirme dialogu
 - [x] Kalite: local crash logger, Android CI lint+unit
 
-## Remaining
-- [ ] Kalan i18n çevirilerini tamamla + unstaged json’ları commit et
-- [ ] Şifreli backup import UI (şifre prompt + file picker akışı)
-- [ ] Bağlantı profilleri: düzenle/yeniden adlandır, daha zengin UI
-- [ ] Onboarding/TalkBack tam geçişi (tüm ikonlar/contentDescription/odak sırası)
-- [ ] Log ekranı: metin arama, export
-- [ ] Widget: daha zengin 2x2 durum/aksiyonlar
+## Yarın yapılacaklar
+- [ ] Şifreli backup import UI: dosya seç → şifre prompt → `parseEncryptedSettingsJson`
+- [ ] i18n: `python android/scripts/translate_i18n.py` çıktısını kontrol et, unstaged `assets/i18n/*.json`’ları commit/push et
+- [ ] Profiller: yeniden adlandır/düzenle, aktif profil göstergesi
+- [ ] Log sheet: metin arama + “export filtered logs”
+- [ ] TalkBack geçişi: kritik ikon/buton contentDescription, odak sırası, kontrast kontrolü
+- [ ] Widget 2x2: reconnect/pause aksiyonu veya son güncelleme saati
+
+## Sonra
 - [ ] Per-app trafik (VPNService sınırı; uygulanabilir değil)
 - [ ] README/docs, imzalı release workflow, opsiyonel tam vdpi-core rebrand
