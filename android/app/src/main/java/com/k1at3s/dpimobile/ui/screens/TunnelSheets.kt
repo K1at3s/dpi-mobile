@@ -666,15 +666,18 @@ internal fun EngineLogSheetContent(
     var copiedFeedback by remember { mutableStateOf(false) }
     var copyTick by remember { mutableIntStateOf(0) }
     var levelFilter by rememberSaveable { mutableStateOf("all") }
+    var query by rememberSaveable { mutableStateOf("") }
 
-    val filteredEvents = remember(events, levelFilter) {
-        if (levelFilter == "all") events else events.filter { ev ->
-            when (levelFilter) {
+    val filteredEvents = remember(events, levelFilter, query) {
+        val q = query.trim().lowercase(Locale.ROOT)
+        events.filter { ev ->
+            val levelOk = when (levelFilter) {
                 "error" -> ev.level.lowercase(Locale.ROOT) in setOf("error", "err")
                 "warn" -> ev.level.lowercase(Locale.ROOT) in setOf("warn", "warning")
                 "info" -> ev.level.lowercase(Locale.ROOT) !in setOf("error", "err", "warn", "warning")
                 else -> true
             }
+            levelOk && (q.isEmpty() || ev.message.lowercase(Locale.ROOT).contains(q) || ev.tag.lowercase(Locale.ROOT).contains(q))
         }
     }
 
@@ -784,6 +787,14 @@ internal fun EngineLogSheetContent(
                     )
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Filter logs") }
+            )
             Spacer(Modifier.height(8.dp))
 
             Box(

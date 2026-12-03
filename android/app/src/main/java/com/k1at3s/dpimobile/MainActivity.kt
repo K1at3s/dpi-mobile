@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -249,7 +250,8 @@ class MainActivity : ComponentActivity() {
             }
 
             withContext(Dispatchers.Main.immediate) {
-                viewModel.importSettingsJson(rawJson)
+                if (rawJson.contains("\"dpim_enc\"")) viewModel.setPendingEncryptedImport(rawJson)
+                else viewModel.importSettingsJson(rawJson)
             }
         }
     }
@@ -463,6 +465,7 @@ private fun DpiMobileAppRoot(
     val pendingReconnect by viewModel.pendingReconnect.collectAsStateWithLifecycle()
     val reconnectPopupVisible by viewModel.reconnectPopupVisible.collectAsStateWithLifecycle()
     val pendingChangeSummary by viewModel.pendingChangeSummary.collectAsStateWithLifecycle()
+    val pendingEncryptedImport by viewModel.pendingEncryptedImportJson.collectAsStateWithLifecycle()
 
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
@@ -471,6 +474,7 @@ private fun DpiMobileAppRoot(
         DpiMobileStrings.resolve(settings.language, systemLocale, context)
     }
     var showOnboarding by remember { mutableStateOf(false) }
+    var encImportPw by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("dpimobile_ui", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("onboarding_seen", false)) showOnboarding = true
@@ -881,6 +885,26 @@ private fun DpiMobileAppRoot(
                         },
                         title = { Text(strings.onboardingTitle) },
                         text = { Text(strings.onboardingBody) },
+                    )
+                }
+
+                if (pendingEncryptedImport != null) {
+                    AlertDialog(
+                        onDismissRequest = { viewModel.setPendingEncryptedImport(null); encImportPw = "" },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val raw = pendingEncryptedImport ?: return@TextButton
+                                viewModel.importEncryptedSettingsJson(raw, encImportPw)
+                                encImportPw = ""
+                            }) { Text(strings.actionApply) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { viewModel.setPendingEncryptedImport(null); encImportPw = "" }) { Text(strings.actionCancel) }
+                        },
+                        title = { Text(strings.labelExportEncrypted) },
+                        text = {
+                            OutlinedTextField(value = encImportPw, onValueChange = { encImportPw = it }, label = { Text(strings.labelBackupPassword) }, singleLine = true)
+                        }
                     )
                 }
 

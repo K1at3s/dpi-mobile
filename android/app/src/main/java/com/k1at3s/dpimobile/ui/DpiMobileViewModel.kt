@@ -317,6 +317,9 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     private val _pendingChangeSummary = MutableStateFlow("")
     val pendingChangeSummary: StateFlow<String> = _pendingChangeSummary.asStateFlow()
 
+    private val _pendingEncryptedImportJson = MutableStateFlow<String?>(null)
+    val pendingEncryptedImportJson: StateFlow<String?> = _pendingEncryptedImportJson.asStateFlow()
+
     // Never load JNI synchronously on the main thread during ViewModel creation.
     val engineVersion: String = BuildConfig.VERSION_NAME
     val appVersion: String = BuildConfig.VERSION_NAME
@@ -665,10 +668,13 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         SettingsRepository.exportEncryptedSettingsJson(repo.current(), password)
     }
 
+    fun setPendingEncryptedImport(rawJson: String?) { _pendingEncryptedImportJson.value = rawJson }
+
     fun importEncryptedSettingsJson(rawJson: String, password: String) {
         viewModelScope.launch {
             val parsed = withContext(Dispatchers.Default) { SettingsRepository.parseEncryptedSettingsJson(rawJson, password) }
             if (parsed.isFailure) { emitStatusFeedback(currentStrings().feedbackImportReadFailed); return@launch }
+            _pendingEncryptedImportJson.value = null
             applyImportedSettings(parsed.getOrThrow())
         }
     }
