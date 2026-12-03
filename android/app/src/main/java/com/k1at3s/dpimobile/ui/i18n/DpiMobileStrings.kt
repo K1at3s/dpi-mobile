@@ -548,6 +548,19 @@ data class DpiMobileStrings(
         }
     }
 
+    fun friendlyError(raw: String?): String {
+        val msg = raw?.trim().orEmpty()
+        if (msg.isBlank()) return heroTunnelStoppedUnexpectedly
+        val lower = msg.lowercase(Locale.ROOT)
+        return when {
+            "permission" in lower || "prepare" in lower -> feedbackVpnPermissionRequired
+            "dns" in lower -> "DNS error: check DNS/DoH settings"
+            "tun" in lower || "vpn interface" in lower -> "VPN interface error: try reconnect"
+            "network" in lower || "unreachable" in lower -> "Network unavailable: waiting for connection"
+            else -> msg.take(120)
+        }
+    }
+
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
         private val cache = java.util.concurrent.ConcurrentHashMap<String, DpiMobileStrings>()

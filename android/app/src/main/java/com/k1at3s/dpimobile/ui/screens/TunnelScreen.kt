@@ -779,7 +779,7 @@ private fun TunnelHeroCard(
         TunnelPhase.CONNECTED -> "$dnsCompact · ${formatHeroUptime(snap.uptimeSecs)}"
         TunnelPhase.CONNECTING -> strings.heroEstablishingTunnel
         TunnelPhase.DISCONNECTED -> strings.heroTunnelReady
-        TunnelPhase.ERROR -> runtime.errorMessage?.takeIf { it.isNotBlank() } ?: strings.heroTunnelStoppedUnexpectedly
+        TunnelPhase.ERROR -> strings.friendlyError(runtime.errorMessage)
     }
 
     InsetGroupedCard(

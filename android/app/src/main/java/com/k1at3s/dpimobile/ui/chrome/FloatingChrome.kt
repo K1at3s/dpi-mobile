@@ -483,7 +483,7 @@ internal fun FloatingLiveTunnelAccessoryPill(
     val nonConnectedMetric = when (phase) {
         TunnelPhase.CONNECTED -> ""
         TunnelPhase.CONNECTING -> strings.accessoryEstablishingTunnel
-        TunnelPhase.ERROR -> runtime.errorMessage?.takeIf { it.isNotBlank() } ?: strings.accessoryConnectionInterrupted
+        TunnelPhase.ERROR -> strings.friendlyError(runtime.errorMessage)
         TunnelPhase.DISCONNECTED -> strings.accessoryTapToOpen
     }
 
