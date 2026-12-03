@@ -151,6 +151,7 @@ fun SettingsScreen(
     onSetEnableDoh: (Boolean) -> Unit,
     onSetIpv4Only: (Boolean) -> Unit,
     onSetBlockQuic: (Boolean) -> Unit,
+    onSetAutoConnectOnBoot: (Boolean) -> Unit = {},
     onAddBypassDomain: (String) -> Unit,
     onRemoveBypassDomain: (String) -> Unit,
     onSetTheme: (ThemePreference) -> Unit,
@@ -259,6 +260,8 @@ fun SettingsScreen(
             Spacer(Modifier.height(sectionGap))
 
             SystemSettingsSection(
+                autoConnectOnBoot = settings.autoConnectOnBoot,
+                onSetAutoConnectOnBoot = onSetAutoConnectOnBoot,
                 onClearCache = onClearCache,
                 onOpenAlwaysOnVpn = onOpenAlwaysOnVpn,
                 onExportDiagnostics = onExportDiagnostics,
@@ -704,6 +707,8 @@ private fun LanguageSettingsSection(
 
 @Composable
 private fun SystemSettingsSection(
+    autoConnectOnBoot: Boolean,
+    onSetAutoConnectOnBoot: (Boolean) -> Unit,
     onClearCache: () -> Unit,
     onOpenAlwaysOnVpn: () -> Unit,
     onExportDiagnostics: () -> Unit,
@@ -720,6 +725,14 @@ private fun SystemSettingsSection(
                 .sculptedDarkCardBorder(16.dp),
             radius = 16.dp,
         ) {
+            InsetGroupedRow(
+                title = strings.labelAutoConnectBoot,
+                subtitle = strings.subtitleAutoConnectBoot,
+                trailing = { Switch(checked = autoConnectOnBoot, onCheckedChange = onSetAutoConnectOnBoot) },
+            )
+
+            HairlineRule(startIndent = 16.dp)
+
             InsetGroupedRow(
                 title = strings.labelClearCache,
                 subtitle = strings.subtitleClearCache,

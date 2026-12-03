@@ -942,6 +942,11 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         repo.setBlockQuic(enabled)
     }
 
+    fun setAutoConnectOnBoot(enabled: Boolean) = viewModelScope.launch {
+        if (repo.current().autoConnectOnBoot == enabled) return@launch
+        repo.setAutoConnectOnBoot(enabled)
+    }
+
     fun addBypassDomain(raw: String) {
         val cleaned = sanitizeDomainInput(raw)
         if (cleaned.isEmpty()) return

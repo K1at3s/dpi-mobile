@@ -731,6 +731,7 @@ private fun DpiMobileAppRoot(
                                             onSetEnableDoh = viewModel::setEnableDoh,
                                             onSetIpv4Only = viewModel::setIpv4Only,
                                             onSetBlockQuic = viewModel::setBlockQuic,
+                                            onSetAutoConnectOnBoot = viewModel::setAutoConnectOnBoot,
                                             onAddBypassDomain = { domain ->
                                                 viewModel.addBypassDomain(domain)
                                                 showNotice(strings.addedBypassDomain(domain))

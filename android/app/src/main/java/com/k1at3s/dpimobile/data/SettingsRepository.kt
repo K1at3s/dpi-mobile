@@ -148,6 +148,7 @@ data class DpiMobileSettings(
     val enableDoh: Boolean = true,
     val ipv4Only: Boolean = false,
     val blockQuic: Boolean = true,
+    val autoConnectOnBoot: Boolean = false,
     val bypassDomains: List<String> = emptyList(),
     val splitTunnelMode: SplitTunnelMode = SplitTunnelMode.BYPASS_SELECTED,
     val splitPackages: Set<String> = emptySet(),
@@ -184,6 +185,7 @@ data class SettingsBackupPayload(
     @SerialName("enable_doh") val enableDoh: Boolean = true,
     @SerialName("ipv4_only") val ipv4Only: Boolean = false,
     @SerialName("block_quic") val blockQuic: Boolean = true,
+    @SerialName("auto_connect_on_boot") val autoConnectOnBoot: Boolean = false,
     @SerialName("bypass_domains") val bypassDomains: List<String> = emptyList(),
     @SerialName("split_tunnel_mode") val splitTunnelMode: String = SplitTunnelMode.BYPASS_SELECTED.wireName,
     @SerialName("split_packages") val splitPackages: List<String> = emptyList(),
@@ -210,6 +212,7 @@ private val KNOWN_BACKUP_KEYS = setOf(
     "enable_doh",
     "ipv4_only",
     "block_quic",
+    "auto_connect_on_boot",
     "bypass_domains",
     "split_tunnel_mode",
     "split_packages",
@@ -250,6 +253,7 @@ class SettingsRepository(private val context: Context) {
         val ENABLE_DOH = booleanPreferencesKey("enable_doh")
         val IPV4_ONLY = booleanPreferencesKey("ipv4_only")
         val BLOCK_QUIC = booleanPreferencesKey("block_quic")
+        val AUTO_CONNECT_ON_BOOT = booleanPreferencesKey("auto_connect_on_boot")
         val BYPASS_DOMAINS = stringSetPreferencesKey("bypass_domains")
         val SPLIT_MODE = stringPreferencesKey("split_mode")
         val SPLIT_PACKAGES = stringSetPreferencesKey("split_packages")
@@ -289,6 +293,7 @@ class SettingsRepository(private val context: Context) {
                 enableDoh = enableDoh,
                 ipv4Only = prefs[Keys.IPV4_ONLY] ?: false,
                 blockQuic = prefs[Keys.BLOCK_QUIC] ?: true,
+                autoConnectOnBoot = prefs[Keys.AUTO_CONNECT_ON_BOOT] ?: false,
                 bypassDomains = prefs[Keys.BYPASS_DOMAINS]?.sorted() ?: emptyList(),
                 splitTunnelMode = splitMode,
                 splitPackages = prefs[Keys.SPLIT_PACKAGES] ?: emptySet(),
@@ -333,6 +338,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setBlockQuic(enabled: Boolean) {
         context.vdpiDataStore.edit { it[Keys.BLOCK_QUIC] = enabled }
+    }
+
+    suspend fun setAutoConnectOnBoot(enabled: Boolean) {
+        context.vdpiDataStore.edit { it[Keys.AUTO_CONNECT_ON_BOOT] = enabled }
     }
 
     suspend fun addBypassDomain(domain: String) {
@@ -406,6 +415,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.ENABLE_DOH] = normalizedEnableDoh
             prefs[Keys.IPV4_ONLY] = settings.ipv4Only
             prefs[Keys.BLOCK_QUIC] = settings.blockQuic
+            prefs[Keys.AUTO_CONNECT_ON_BOOT] = settings.autoConnectOnBoot
             prefs[Keys.BYPASS_DOMAINS] = cleanedDomains
             prefs[Keys.SPLIT_MODE] = settings.splitTunnelMode.wireName
             prefs[Keys.SPLIT_PACKAGES] = settings.splitPackages
@@ -595,6 +605,7 @@ class SettingsRepository(private val context: Context) {
                 enableDoh = settings.enableDoh || cleanedDns.startsWith("https://", ignoreCase = true),
                 ipv4Only = settings.ipv4Only,
                 blockQuic = settings.blockQuic,
+                autoConnectOnBoot = settings.autoConnectOnBoot,
                 bypassDomains = settings.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitTunnelMode = settings.splitTunnelMode.wireName,
                 splitPackages = settings.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted(),
@@ -617,6 +628,7 @@ class SettingsRepository(private val context: Context) {
                 enableDoh = payload.enableDoh || dns.startsWith("https://", ignoreCase = true),
                 ipv4Only = payload.ipv4Only,
                 blockQuic = payload.blockQuic,
+                autoConnectOnBoot = payload.autoConnectOnBoot,
                 bypassDomains = payload.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitTunnelMode = splitMode,
                 splitPackages = payload.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted().toSet(),
@@ -681,6 +693,7 @@ class SettingsRepository(private val context: Context) {
                 enableDoh = settings.enableDoh || cleanedDns.startsWith("https://", ignoreCase = true),
                 ipv4Only = settings.ipv4Only,
                 blockQuic = settings.blockQuic,
+                autoConnectOnBoot = settings.autoConnectOnBoot,
                 bypassDomains = cleanedDomains,
                 splitTunnelMode = settings.splitTunnelMode.wireName,
                 splitPackages = cleanedPackages,
@@ -776,6 +789,7 @@ class SettingsRepository(private val context: Context) {
                 enableDoh = normalizedEnableDoh,
                 ipv4Only = payload.ipv4Only,
                 blockQuic = payload.blockQuic,
+                autoConnectOnBoot = payload.autoConnectOnBoot,
                 bypassDomains = sanitizedDomains,
                 splitTunnelMode = splitMode,
                 splitPackages = sanitizedPackages,

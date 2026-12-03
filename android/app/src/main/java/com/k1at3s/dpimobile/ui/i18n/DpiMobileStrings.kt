@@ -220,6 +220,8 @@ data class DpiMobileStrings(
     val subtitleClearCache: String,
     val labelSystemVpn: String,
     val subtitleSystemVpn: String,
+    val labelAutoConnectBoot: String = "Auto-connect on boot",
+    val subtitleAutoConnectBoot: String = "Reconnect after device restart if VPN permission is granted",
     val labelExportDiagnostics: String = "Export Diagnostics",
     val subtitleExportDiagnostics: String = "Share logs, config, and device info",
 

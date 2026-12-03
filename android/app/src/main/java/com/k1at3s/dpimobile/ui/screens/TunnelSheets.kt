@@ -769,6 +769,13 @@ internal fun EngineLogSheetContent(
                     copyTick++
                 },
                 onDismiss = onDismiss,
+                leadingExtra = {
+                    SheetTextButton(
+                        label = "Export",
+                        enabled = filteredEvents.isNotEmpty(),
+                        onClick = { shareEngineLogs(context, filteredEvents) },
+                    )
+                },
             )
 
             Spacer(Modifier.height(if (isLandscape) 8.dp else 12.dp))
@@ -917,4 +924,13 @@ private fun copyEngineLogsToClipboard(
 ) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     cm?.setPrimaryClip(ClipData.newPlainText(label, formatEngineLogDump(events)))
+}
+
+private fun shareEngineLogs(context: Context, events: List<EngineEvent>) {
+    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(android.content.Intent.EXTRA_SUBJECT, "DPI Mobile Logs")
+        putExtra(android.content.Intent.EXTRA_TEXT, formatEngineLogDump(events))
+    }
+    runCatching { context.startActivity(android.content.Intent.createChooser(intent, "Logs")) }
 }
