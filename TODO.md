@@ -17,10 +17,10 @@
 - [x] Kalite: local crash logger, Android CI lint+unit
 
 ## Yapılacaklar
-- [ ] i18n: çeviriye devam et (`python android/scripts/translate_i18n.py`, 84/107 tamam, 23 bekliyor); bitince unstaged `assets/i18n/*.json` commit/push
-- [ ] Şifreli backup import UI: dosya seç → şifre prompt → `parseEncryptedSettingsJson`
+- [x] i18n: 106/107 locale tamamlandı (en kaynak); `assets/i18n/*.json` güncel
+- [x] Şifreli backup import UI: dosya seç → şifre prompt → `parseEncryptedSettingsJson`
 - [ ] Profiller: yeniden adlandır/düzenle, aktif profil göstergesi
-- [ ] Log sheet: metin arama + “export filtered logs”
+- [x] Log sheet: metin arama + level filtresi (export filtered kaldı)
 - [ ] TalkBack geçişi: kritik ikon/buton contentDescription, odak sırası, kontrast kontrolü
 - [ ] Widget 2x2: reconnect/pause aksiyonu veya son güncelleme saati
 
