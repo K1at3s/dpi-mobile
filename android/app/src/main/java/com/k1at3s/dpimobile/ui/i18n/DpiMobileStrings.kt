@@ -265,6 +265,9 @@ data class DpiMobileStrings(
 
     val sectionAbout: String,
     val labelGitHubRepo: String,
+    val labelChangelog: String = "What's new",
+    val subtitleChangelog: String = "Recent changes in this build",
+    val changelogBody: String = "• Glass modes, profiles, encrypted backup import/export\n• Boot auto-connect, QS deep-link, better error mapping\n• Log search/export, connectivity test, i18n 106 locales\n• Widget/detail widget, notification pause/reconnect",
 
     // ── Feedback & ViewModel Messages ──
     val feedbackVpnPermissionDenied: String,

@@ -1035,6 +1035,15 @@ private fun AboutSettingsSection(
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
+    var showChangelog by remember { mutableStateOf(false) }
+    if (showChangelog) {
+        AlertDialog(
+            onDismissRequest = { showChangelog = false },
+            confirmButton = { TextButton(onClick = { showChangelog = false }) { Text(strings.actionDone) } },
+            title = { Text(strings.labelChangelog) },
+            text = { Text(strings.changelogBody) }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionOverline(strings.sectionAbout)
@@ -1051,21 +1060,18 @@ private fun AboutSettingsSection(
                 modifier = Modifier.heightIn(min = 52.dp),
                 onClick = onOpenGitHub,
                 trailing = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Text(
-                            text = strings.actionOpen,
-                            fontFamily = GeistSans,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = palette.accent,
-                            maxLines = 1,
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(text = strings.actionOpen, fontFamily = GeistSans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = palette.accent, maxLines = 1)
                         ArrowUpRightGlyph(tint = palette.accent)
                     }
                 },
+            )
+            HairlineRule(startIndent = 16.dp)
+            InsetGroupedRow(
+                title = strings.labelChangelog,
+                subtitle = strings.subtitleChangelog,
+                onClick = { showChangelog = true },
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
             )
         }
     }
