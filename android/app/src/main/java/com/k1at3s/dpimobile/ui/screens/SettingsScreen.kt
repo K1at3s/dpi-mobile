@@ -103,6 +103,7 @@ import com.k1at3s.dpimobile.data.ConnectionProfile
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.DpiMobileSettings
+import com.k1at3s.dpimobile.ui.DoctorUiState
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.ui.components.HairlineRule
 import com.k1at3s.dpimobile.ui.components.InsetGroupedCard
@@ -175,6 +176,8 @@ fun SettingsScreen(
     onApplyProfile: (String) -> Unit = {},
     onDeleteProfile: (String) -> Unit = {},
     onRenameProfile: (String, String) -> Unit = { _, _ -> },
+    doctorState: DoctorUiState = DoctorUiState(),
+    onRunDoctor: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -296,6 +299,9 @@ fun SettingsScreen(
                 onDownloadUpdate = onDownloadUpdate,
                 onOpenReleaseUrl = ::openExternalUrl,
             )
+            Spacer(Modifier.height(sectionGap))
+
+            DoctorSettingsSection(doctorState = doctorState, onRunDoctor = onRunDoctor)
             Spacer(Modifier.height(sectionGap))
 
             AboutSettingsSection(onOpenGitHub = ::openGitHubRepository)
@@ -995,6 +1001,26 @@ private fun UpdatesSettingsSection(
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DoctorSettingsSection(
+    doctorState: DoctorUiState,
+    onRunDoctor: () -> Unit,
+) {
+    val palette = DpiMobileThemeTokens.palette
+    val strings = LocalDpiMobileStrings.current
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionOverline(strings.sectionDiagnostics)
+        InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
+            InsetGroupedRow(
+                title = if (doctorState.running) strings.diagnosticsRunning else strings.actionRunDiagnostics,
+                subtitle = doctorState.report?.let { r -> strings.reportProbesSummary(r.ok, r.checks.size) } ?: strings.diagnosticsRunHint,
+                onClick = if (doctorState.running) null else onRunDoctor,
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
+            )
         }
     }
 }

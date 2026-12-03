@@ -112,6 +112,9 @@ data class DpiMobileStrings(
 
     // ── Diagnostics & Engine Logs Sheets ──
     val diagnosticsTitle: String,
+    val sectionDiagnostics: String = "Diagnostics",
+    val actionRunDiagnostics: String = "Run connectivity test",
+    val diagnosticsRunHint: String = "Check DNS, DoH, and TLS connectivity",
     val diagnosticsChecksHeader: String,
     val diagnosticsRunning: String,
     val diagnosticsEmptyReturned: String,
