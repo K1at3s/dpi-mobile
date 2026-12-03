@@ -769,11 +769,13 @@ private fun DpiMobileAppRoot(
                                             onExportSettings = onExportSettings,
                                             onImportSettings = onImportSettings,
                                             onExportDiagnostics = onExportDiagnostics,
+                                            onClearCrashLog = viewModel::clearCrashLog,
                                             onExportEncrypted = onExportEncrypted,
                                             connectionProfiles = connectionProfiles,
                                             onSaveProfile = viewModel::saveConnectionProfile,
                                             onApplyProfile = viewModel::applyConnectionProfile,
                                             onDeleteProfile = viewModel::deleteConnectionProfile,
+                                            onRenameProfile = viewModel::renameConnectionProfile,
                                         )
                                     }
                                 }

@@ -482,6 +482,15 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun renameConnectionProfile(id: String, name: String) {
+        val trimmed = name.trim().take(40)
+        if (trimmed.isEmpty()) return
+        context.vdpiDataStore.edit { prefs ->
+            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).map { if (it.id == id) it.copy(name = trimmed) else it }
+            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list)
+        }
+    }
+
     suspend fun applyConnectionProfile(id: String): Boolean {
         val profile = decodeProfiles(context.vdpiDataStore.data.first()[Keys.PROFILES_JSON].orEmpty()).firstOrNull { it.id == id } ?: return false
         val settings = payloadToSettings(profile.settings) ?: return false

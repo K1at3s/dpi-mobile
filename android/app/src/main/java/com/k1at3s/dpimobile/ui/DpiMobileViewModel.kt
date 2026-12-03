@@ -673,10 +673,18 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     fun importEncryptedSettingsJson(rawJson: String, password: String) {
         viewModelScope.launch {
             val parsed = withContext(Dispatchers.Default) { SettingsRepository.parseEncryptedSettingsJson(rawJson, password) }
-            if (parsed.isFailure) { emitStatusFeedback(currentStrings().feedbackImportReadFailed); return@launch }
+            if (parsed.isFailure) {
+                emitStatusFeedback(currentStrings().importEncryptedFailed)
+                return@launch
+            }
             _pendingEncryptedImportJson.value = null
             applyImportedSettings(parsed.getOrThrow())
         }
+    }
+
+    fun clearCrashLog() {
+        runCatching { File(getApplication<Application>().cacheDir, "last_crash.txt").delete() }
+        emitStatusFeedback(currentStrings().crashLogCleared)
     }
 
     suspend fun exportDiagnosticsText(): String = withContext(Dispatchers.IO) {
@@ -763,6 +771,10 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun deleteConnectionProfile(id: String) = viewModelScope.launch {
         repo.deleteConnectionProfile(id)
+    }
+
+    fun renameConnectionProfile(id: String, name: String) = viewModelScope.launch {
+        repo.renameConnectionProfile(id, name)
     }
 
     fun applyConnectionProfile(id: String) = viewModelScope.launch {

@@ -168,11 +168,13 @@ fun SettingsScreen(
     onExportSettings: () -> Unit = {},
     onImportSettings: () -> Unit = {},
     onExportDiagnostics: () -> Unit = {},
+    onClearCrashLog: () -> Unit = {},
     onExportEncrypted: (String) -> Unit = {},
     connectionProfiles: List<ConnectionProfile> = emptyList(),
     onSaveProfile: (String) -> Unit = {},
     onApplyProfile: (String) -> Unit = {},
     onDeleteProfile: (String) -> Unit = {},
+    onRenameProfile: (String, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -265,6 +267,7 @@ fun SettingsScreen(
                 onClearCache = onClearCache,
                 onOpenAlwaysOnVpn = onOpenAlwaysOnVpn,
                 onExportDiagnostics = onExportDiagnostics,
+                onClearCrashLog = onClearCrashLog,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -280,6 +283,7 @@ fun SettingsScreen(
                 onSaveProfile = onSaveProfile,
                 onApplyProfile = onApplyProfile,
                 onDeleteProfile = onDeleteProfile,
+                onRenameProfile = onRenameProfile,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -712,6 +716,7 @@ private fun SystemSettingsSection(
     onClearCache: () -> Unit,
     onOpenAlwaysOnVpn: () -> Unit,
     onExportDiagnostics: () -> Unit,
+    onClearCrashLog: () -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
@@ -764,6 +769,17 @@ private fun SystemSettingsSection(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onExportDiagnostics()
+                },
+            )
+
+            HairlineRule(startIndent = 16.dp)
+
+            InsetGroupedRow(
+                title = strings.labelClearCrashLog,
+                subtitle = strings.subtitleClearCrashLog,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClearCrashLog()
                 },
             )
         }
@@ -841,28 +857,29 @@ private fun ProfilesSection(
     onSaveProfile: (String) -> Unit,
     onApplyProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
+    onRenameProfile: (String, String) -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
     val haptic = LocalHapticFeedback.current
     var name by remember { mutableStateOf("") }
+    var renameId by remember { mutableStateOf<String?>(null) }
+    var renameName by remember { mutableStateOf("") }
+    if (renameId != null) {
+        AlertDialog(
+            onDismissRequest = { renameId = null },
+            confirmButton = { TextButton(onClick = { renameId?.let { onRenameProfile(it, renameName) }; renameId = null }) { Text(strings.actionApply) } },
+            dismissButton = { TextButton(onClick = { renameId = null }) { Text(strings.actionCancel) } },
+            title = { Text(strings.labelRenameProfile) },
+            text = { OutlinedTextField(value = renameName, onValueChange = { renameName = it.take(40) }, singleLine = true, label = { Text(strings.profileNameHint) }) }
+        )
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionOverline(strings.sectionProfiles)
         InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(40) },
-                    label = { Text(strings.profileNameHint) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                TextButton(onClick = {
-                    val n = name.trim().ifEmpty { "Profile ${profiles.size + 1}" }
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSaveProfile(n)
-                    name = ""
-                }) { Text(strings.labelSaveProfile) }
+                OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, label = { Text(strings.profileNameHint) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { val n = name.trim().ifEmpty { "Profile ${profiles.size + 1}" }; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSaveProfile(n); name = "" }) { Text(strings.labelSaveProfile) }
             }
             if (profiles.isNotEmpty()) HairlineRule(startIndent = 16.dp)
             profiles.forEachIndexed { idx, p ->
@@ -870,8 +887,9 @@ private fun ProfilesSection(
                     title = p.name,
                     subtitle = p.settings.desyncMode.uppercase(Locale.ROOT),
                     trailing = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = { onApplyProfile(p.id) }) { Text(strings.actionApply) }
+                            TextButton(onClick = { renameId = p.id; renameName = p.name }) { Text(strings.actionRename) }
                             TextButton(onClick = { onDeleteProfile(p.id) }) { Text(strings.actionDelete) }
                         }
                     },
