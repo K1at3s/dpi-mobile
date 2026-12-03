@@ -268,10 +268,12 @@ class MainActivity : ComponentActivity() {
             requestConnect()
         }
 
+        val openSettings = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES
         setContent {
             DpiMobileAppRoot(
                 viewModel = viewModel,
                 uiFeedback = uiFeedbackEvents,
+                initialTab = if (openSettings) MainTab.SETTINGS else MainTab.TUNNEL,
                 onSystemBarStyleChange = ::applySystemBarStyle,
                 onToggleTunnel = ::toggleTunnel,
                 onDisconnectTunnel = ::disconnectTunnel,
@@ -441,6 +443,7 @@ class MainActivity : ComponentActivity() {
 private fun DpiMobileAppRoot(
     viewModel: DpiMobileViewModel,
     uiFeedback: Flow<UiFeedbackEvent>,
+    initialTab: MainTab = MainTab.TUNNEL,
     onSystemBarStyleChange: (isDark: Boolean) -> Unit,
     onToggleTunnel: () -> Unit,
     onDisconnectTunnel: () -> Unit,
@@ -555,7 +558,7 @@ private fun DpiMobileAppRoot(
             }
         }
 
-        var activeTab by rememberSaveable { mutableStateOf(MainTab.TUNNEL) }
+        var activeTab by rememberSaveable { mutableStateOf(initialTab) }
         val saveableStateHolder = rememberSaveableStateHolder()
 
         val showReconnectPopup = reconnectPopupVisible &&
