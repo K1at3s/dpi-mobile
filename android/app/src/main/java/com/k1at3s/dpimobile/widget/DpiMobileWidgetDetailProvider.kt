@@ -15,6 +15,9 @@ import com.k1at3s.dpimobile.vpn.TunnelPhase
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeState
 import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
 import com.k1at3s.dpimobile.util.formatBytes
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -76,6 +79,7 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
                 setTextViewText(R.id.widget_subtitle, subtitle)
                 setTextViewText(R.id.widget_detail, detail)
+                setTextViewText(R.id.widget_updated, updated)
                 setTextViewText(R.id.widget_toggle_button, action)
                 setOnClickPendingIntent(R.id.widget_root, openApp)
                 setOnClickPendingIntent(R.id.widget_toggle_button, togglePi)

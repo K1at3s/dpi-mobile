@@ -465,6 +465,7 @@ private fun DpiMobileAppRoot(
     val doctorState by viewModel.doctorState.collectAsStateWithLifecycle()
     val tunnelPhase by viewModel.tunnelPhase.collectAsStateWithLifecycle()
     val connectionProfiles by viewModel.connectionProfiles.collectAsStateWithLifecycle()
+    val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
     val pendingReconnect by viewModel.pendingReconnect.collectAsStateWithLifecycle()
     val reconnectPopupVisible by viewModel.reconnectPopupVisible.collectAsStateWithLifecycle()
     val pendingChangeSummary by viewModel.pendingChangeSummary.collectAsStateWithLifecycle()
@@ -775,6 +776,7 @@ private fun DpiMobileAppRoot(
                                             onClearCrashLog = viewModel::clearCrashLog,
                                             onExportEncrypted = onExportEncrypted,
                                             connectionProfiles = connectionProfiles,
+                                            activeProfileId = activeProfileId,
                                             onSaveProfile = viewModel::saveConnectionProfile,
                                             onApplyProfile = viewModel::applyConnectionProfile,
                                             onDeleteProfile = viewModel::deleteConnectionProfile,

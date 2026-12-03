@@ -19,10 +19,10 @@
 ## Yapılacaklar
 - [x] i18n: 106/107 locale tamamlandı (en kaynak); `assets/i18n/*.json` güncel
 - [x] Şifreli backup import UI: dosya seç → şifre prompt → `parseEncryptedSettingsJson`
-- [ ] Profiller: yeniden adlandır/düzenle, aktif profil göstergesi
-- [x] Log sheet: metin arama + level filtresi (export filtered kaldı)
+- [x] Profiller: yeniden adlandır/kopyala, aktif profil göstergesi, reconnect-aware uygula
+- [x] Log sheet: metin arama + level filtresi + filtered export/share
 - [ ] TalkBack geçişi: kritik ikon/buton contentDescription, odak sırası, kontrast kontrolü
-- [ ] Widget 2x2: reconnect/pause aksiyonu veya son güncelleme saati
+- [x] Widget 2x2: reconnect/connect aksiyonu + son güncelleme saati
 
 ## Sonra
 - [ ] Per-app trafik (VPNService sınırı; uygulanabilir değil)

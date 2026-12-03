@@ -177,6 +177,7 @@ fun SettingsScreen(
     onDeleteProfile: (String) -> Unit = {},
     onRenameProfile: (String, String) -> Unit = { _, _ -> },
     onDuplicateProfile: (String) -> Unit = {},
+    activeProfileId: String? = null,
     doctorState: DoctorUiState = DoctorUiState(),
     onRunDoctor: () -> Unit = {},
 ) {
@@ -284,6 +285,7 @@ fun SettingsScreen(
 
             ProfilesSection(
                 profiles = connectionProfiles,
+                activeProfileId = activeProfileId,
                 onSaveProfile = onSaveProfile,
                 onApplyProfile = onApplyProfile,
                 onDeleteProfile = onDeleteProfile,
@@ -862,6 +864,7 @@ private fun BackupRestoreSection(
 @Composable
 private fun ProfilesSection(
     profiles: List<ConnectionProfile>,
+    activeProfileId: String?,
     onSaveProfile: (String) -> Unit,
     onApplyProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
@@ -892,8 +895,9 @@ private fun ProfilesSection(
             }
             if (profiles.isNotEmpty()) HairlineRule(startIndent = 16.dp)
             profiles.forEachIndexed { idx, p ->
+                val isActive = p.id == activeProfileId
                 InsetGroupedRow(
-                    title = p.name,
+                    title = if (isActive) "${p.name} • ${strings.profileActive}" else p.name,
                     subtitle = p.settings.desyncMode.uppercase(Locale.ROOT),
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

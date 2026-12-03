@@ -292,6 +292,11 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         initialValue = emptyList(),
     )
 
+    val activeProfileId: StateFlow<String?> = combine(settings, connectionProfiles) { s, ps ->
+        val p = SettingsRepository.settingsToPayload(s)
+        ps.firstOrNull { it.settings == p }?.id
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val tunnelState: StateFlow<TunnelRuntimeSnapshot> = TunnelRuntimeState.state
 
     val tunnelPhase: StateFlow<TunnelPhase> = tunnelState
