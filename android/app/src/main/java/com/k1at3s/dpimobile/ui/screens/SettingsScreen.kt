@@ -176,6 +176,7 @@ fun SettingsScreen(
     onApplyProfile: (String) -> Unit = {},
     onDeleteProfile: (String) -> Unit = {},
     onRenameProfile: (String, String) -> Unit = { _, _ -> },
+    onDuplicateProfile: (String) -> Unit = {},
     doctorState: DoctorUiState = DoctorUiState(),
     onRunDoctor: () -> Unit = {},
 ) {
@@ -287,6 +288,7 @@ fun SettingsScreen(
                 onApplyProfile = onApplyProfile,
                 onDeleteProfile = onDeleteProfile,
                 onRenameProfile = onRenameProfile,
+                onDuplicateProfile = onDuplicateProfile,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -864,6 +866,7 @@ private fun ProfilesSection(
     onApplyProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     onRenameProfile: (String, String) -> Unit,
+    onDuplicateProfile: (String) -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
@@ -896,6 +899,7 @@ private fun ProfilesSection(
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = { onApplyProfile(p.id) }) { Text(strings.actionApply) }
                             TextButton(onClick = { renameId = p.id; renameName = p.name }) { Text(strings.actionRename) }
+                            TextButton(onClick = { onDuplicateProfile(p.id) }) { Text(strings.actionDuplicate) }
                             TextButton(onClick = { onDeleteProfile(p.id) }) { Text(strings.actionDelete) }
                         }
                     },

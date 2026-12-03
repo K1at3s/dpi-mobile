@@ -491,9 +491,22 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun duplicateConnectionProfile(id: String) {
+        context.vdpiDataStore.edit { prefs ->
+            val src = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty())
+            val p = src.firstOrNull { it.id == id } ?: return@edit
+            val copy = p.copy(id = java.util.UUID.randomUUID().toString(), name = (p.name + " copy").take(40))
+            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), (listOf(copy) + src).take(12))
+        }
+    }
+
+    suspend fun getConnectionProfileSettings(id: String): DpiMobileSettings? {
+        val profile = decodeProfiles(context.vdpiDataStore.data.first()[Keys.PROFILES_JSON].orEmpty()).firstOrNull { it.id == id } ?: return null
+        return payloadToSettings(profile.settings)
+    }
+
     suspend fun applyConnectionProfile(id: String): Boolean {
-        val profile = decodeProfiles(context.vdpiDataStore.data.first()[Keys.PROFILES_JSON].orEmpty()).firstOrNull { it.id == id } ?: return false
-        val settings = payloadToSettings(profile.settings) ?: return false
+        val settings = getConnectionProfileSettings(id) ?: return false
         applySettings(settings)
         return true
     }

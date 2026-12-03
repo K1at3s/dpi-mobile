@@ -777,14 +777,14 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         repo.renameConnectionProfile(id, name)
     }
 
+    fun duplicateConnectionProfile(id: String) = viewModelScope.launch {
+        repo.duplicateConnectionProfile(id)
+    }
+
     fun applyConnectionProfile(id: String) = viewModelScope.launch {
-        val ok = repo.applyConnectionProfile(id)
-        if (ok) {
-            val imported = repo.current()
-            syncApplicationLocales(imported.language)
-            DpiMobileVpnService.refreshLocalizedSurfaces(getApplication())
-            emitStatusFeedback(currentStrings().profileApplied)
-        }
+        val imported = repo.getConnectionProfileSettings(id) ?: return@launch
+        applyImportedSettings(imported)
+        emitStatusFeedback(currentStrings().profileApplied)
     }
 
     fun formatDiagnosticsReport(): String = buildDiagnosticsReport(

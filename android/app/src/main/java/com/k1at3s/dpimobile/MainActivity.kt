@@ -779,6 +779,7 @@ private fun DpiMobileAppRoot(
                                             onApplyProfile = viewModel::applyConnectionProfile,
                                             onDeleteProfile = viewModel::deleteConnectionProfile,
                                             onRenameProfile = viewModel::renameConnectionProfile,
+                                            onDuplicateProfile = viewModel::duplicateConnectionProfile,
                                             doctorState = doctorState,
                                             onRunDoctor = viewModel::runDiagnostics,
                                         )

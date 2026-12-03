@@ -247,6 +247,7 @@ data class DpiMobileStrings(
     val profileNameHint: String = "Profile name",
     val actionDelete: String = "Delete",
     val actionRename: String = "Rename",
+    val actionDuplicate: String = "Copy",
     val labelRenameProfile: String = "Rename profile",
     val footerBackupRestore: String,
 
