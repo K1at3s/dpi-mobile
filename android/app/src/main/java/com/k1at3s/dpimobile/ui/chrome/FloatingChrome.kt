@@ -896,13 +896,13 @@ private fun RowScope.FloatingTabBarItem(
     val tabLabel = tab.label(strings)
     val interactionSource = remember { MutableInteractionSource() }
     val tint by animateColorAsState(
-        targetValue = if (selected) palette.accent else palette.inkSecondary,
+        targetValue = if (selected) palette.accent else palette.inkMuted,
         animationSpec = tween(if (reduceMotion) 150 else 180),
         label = "tabTint",
     )
     val iconScale by animateFloatAsState(
-        targetValue = if (selected && !reduceMotion) 1.04f else 1f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f),
+        targetValue = if (selected && !reduceMotion) 1.08f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
         label = "tabIconScale",
     )
 
