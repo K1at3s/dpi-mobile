@@ -98,6 +98,7 @@ import com.k1at3s.dpimobile.ui.components.InsetGroupedCard
 import com.k1at3s.dpimobile.ui.components.InsetGroupedRow
 import com.k1at3s.dpimobile.ui.components.LocalBottomChromePadding
 import com.k1at3s.dpimobile.ui.components.LocalReduceMotion
+import com.k1at3s.dpimobile.ui.components.LocalReduceTransparency
 import com.k1at3s.dpimobile.ui.components.LocalTopOverlayPadding
 import com.k1at3s.dpimobile.ui.components.SectionOverline
 import com.k1at3s.dpimobile.ui.components.sculptedDarkCardBorder
@@ -288,16 +289,22 @@ fun TunnelScreen(
         )
     }
 
-    val sheetContainerColor = if (palette.isDark) palette.surface else palette.canvas
+    val reduceTransparency = LocalReduceTransparency.current
+    val sheetContainerColor = when {
+        reduceTransparency -> if (palette.isDark) palette.surface else palette.canvas
+        palette.isDark -> palette.surface.copy(alpha = 0.94f)
+        else -> palette.canvas.copy(alpha = 0.96f)
+    }
 
     if (showDoctorSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { showDoctorSheet = false },
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = sheetContainerColor,
             contentColor = palette.inkPrimary,
+            tonalElevation = 0.dp,
             dragHandle = { SheetGrabber(compact = isLandscape) },
         ) {
             SyncModalSheetSystemBars(isDark = palette.isDark)
@@ -316,9 +323,10 @@ fun TunnelScreen(
         ModalBottomSheet(
             onDismissRequest = { showLogSheet = false },
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = sheetContainerColor,
             contentColor = palette.inkPrimary,
+            tonalElevation = 0.dp,
             dragHandle = { SheetGrabber(compact = isLandscape) },
         ) {
             SyncModalSheetSystemBars(isDark = palette.isDark)

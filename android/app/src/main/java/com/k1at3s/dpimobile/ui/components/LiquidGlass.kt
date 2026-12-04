@@ -34,6 +34,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -420,21 +421,31 @@ fun InsetGroupedCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val increaseContrast = LocalIncreaseContrast.current
+    val palette = DpiMobileThemeTokens.palette
     val shape = remember(radius) { RoundedCornerShape(radius) }
-    val contrastBorder = if (increaseContrast) {
-        Modifier.border(
-            width = 1.dp,
-            color = DpiMobileThemeTokens.palette.borderStrong,
-            shape = shape,
-        )
-    } else {
-        Modifier
+    val borderColor = when {
+        increaseContrast -> palette.borderStrong
+        palette.isDark -> Color.White.copy(alpha = 0.10f)
+        else -> Color.Black.copy(alpha = 0.06f)
     }
     Column(
         modifier = modifier
             .clip(shape)
             .background(backgroundColor)
-            .then(contrastBorder),
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (palette.isDark) 0.07f else 0.35f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.45f,
+                    ),
+                )
+            }
+            .border(width = if (increaseContrast) 1.dp else 0.5.dp, color = borderColor, shape = shape),
         content = content,
     )
 }
