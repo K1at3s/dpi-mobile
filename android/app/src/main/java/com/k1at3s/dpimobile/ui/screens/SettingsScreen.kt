@@ -55,6 +55,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -743,7 +744,18 @@ private fun SystemSettingsSection(
             InsetGroupedRow(
                 title = strings.labelAutoConnectBoot,
                 subtitle = strings.subtitleAutoConnectBoot,
-                trailing = { Switch(checked = autoConnectOnBoot, onCheckedChange = onSetAutoConnectOnBoot) },
+                trailing = {
+                    Switch(
+                        checked = autoConnectOnBoot,
+                        onCheckedChange = onSetAutoConnectOnBoot,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = DpiMobileThemeTokens.palette.accent,
+                            checkedThumbColor = Color.White,
+                            uncheckedTrackColor = DpiMobileThemeTokens.palette.borderStrong,
+                            uncheckedThumbColor = Color.White,
+                        ),
+                    )
+                },
             )
 
             HairlineRule(startIndent = 16.dp)

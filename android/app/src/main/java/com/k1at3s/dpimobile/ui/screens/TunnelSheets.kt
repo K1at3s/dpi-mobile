@@ -124,16 +124,16 @@ internal fun SheetGrabber(compact: Boolean = false) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                top = if (compact) 6.dp else 10.dp,
-                bottom = if (compact) 4.dp else 6.dp,
+                top = if (compact) 8.dp else 12.dp,
+                bottom = if (compact) 2.dp else 4.dp,
             ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(width = 36.dp, height = 5.dp)
+                .size(width = 40.dp, height = 5.dp)
                 .clip(CircleShape)
-                .background(palette.inkMuted.copy(alpha = 0.45f)),
+                .background(palette.inkMuted.copy(alpha = if (palette.isDark) 0.40f else 0.28f)),
         )
     }
 }
