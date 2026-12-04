@@ -483,6 +483,7 @@ private fun DpiMobileAppRoot(
         val prefs = context.getSharedPreferences("dpimobile_ui", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("onboarding_seen", false)) showOnboarding = true
     }
+    LaunchedEffect(pendingEncryptedImport) { if (pendingEncryptedImport == null) encImportPw = "" }
 
     val localizedUpdateStatus = when (val status = updateStatus) {
         UpdateStatus.UpToDate -> strings.updateUpToDate
@@ -906,7 +907,6 @@ private fun DpiMobileAppRoot(
                             TextButton(onClick = {
                                 val raw = pendingEncryptedImport ?: return@TextButton
                                 viewModel.importEncryptedSettingsJson(raw, encImportPw)
-                                encImportPw = ""
                             }) { Text(strings.actionApply) }
                         },
                         dismissButton = {

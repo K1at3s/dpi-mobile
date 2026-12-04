@@ -15,6 +15,9 @@ import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.vpn.TunnelPhase
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeState
 import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class DpiMobileWidgetProvider : AppWidgetProvider() {
 
@@ -30,6 +33,7 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_TOGGLE_WIDGET = "com.k1at3s.dpimobile.action.TOGGLE_WIDGET"
+        const val ACTION_PAUSE_WIDGET = "com.k1at3s.dpimobile.action.PAUSE_WIDGET"
 
         private const val REQ_OPEN_APP = 100
         private const val REQ_TOGGLE_WIDGET = 101
@@ -167,8 +171,13 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
 
 class DpiMobileWidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == DpiMobileWidgetProvider.ACTION_TOGGLE_WIDGET) {
-            DpiMobileWidgetProvider.handleToggle(context.applicationContext ?: context)
+        val app = context.applicationContext ?: context
+        when (intent.action) {
+            DpiMobileWidgetProvider.ACTION_TOGGLE_WIDGET -> DpiMobileWidgetProvider.handleToggle(app)
+            DpiMobileWidgetProvider.ACTION_PAUSE_WIDGET -> {
+                val i = Intent(app, DpiMobileVpnService::class.java).apply { action = DpiMobileVpnService.ACTION_PAUSE_5M }
+                runCatching { app.startService(i) }
+            }
         }
     }
 }

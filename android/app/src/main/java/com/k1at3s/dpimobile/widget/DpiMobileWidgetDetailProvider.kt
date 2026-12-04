@@ -29,6 +29,7 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
         private const val REQ_OPEN_APP = 200
         private const val REQ_TOGGLE_WIDGET = 201
         private const val REQ_CONNECT_ACTIVITY = 202
+        private const val REQ_PAUSE_WIDGET = 203
 
         fun requestUpdate(context: Context) {
             val app = context.applicationContext ?: context
@@ -74,6 +75,10 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             }
 
+            val pausePi = PendingIntent.getBroadcast(context, REQ_PAUSE_WIDGET, Intent(context, DpiMobileWidgetActionReceiver::class.java).apply {
+                action = DpiMobileWidgetProvider.ACTION_PAUSE_WIDGET
+            }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
             return RemoteViews(context.packageName, R.layout.widget_dpi_mobile_detail).apply {
                 setInt(R.id.widget_status_dot, "setColorFilter", dot)
                 setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
@@ -81,8 +86,11 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_detail, detail)
                 setTextViewText(R.id.widget_updated, updated)
                 setTextViewText(R.id.widget_toggle_button, action)
+                setTextViewText(R.id.widget_pause_button, pauseLabel.ifEmpty { "—" })
+                setViewVisibility(R.id.widget_pause_button, if (snap.phase == TunnelPhase.CONNECTED) android.view.View.VISIBLE else android.view.View.GONE)
                 setOnClickPendingIntent(R.id.widget_root, openApp)
                 setOnClickPendingIntent(R.id.widget_toggle_button, togglePi)
+                setOnClickPendingIntent(R.id.widget_pause_button, pausePi)
             }
         }
     }
