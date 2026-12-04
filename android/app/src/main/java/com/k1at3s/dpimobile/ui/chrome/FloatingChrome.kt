@@ -977,6 +977,11 @@ private fun RowScope.FloatingTabBarItem(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
+                modifier = Modifier.graphicsLayer {
+                    val s = if (selected) 1f else 0.98f
+                    scaleX = s
+                    scaleY = s
+                }
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     MinimalTabIcon(
