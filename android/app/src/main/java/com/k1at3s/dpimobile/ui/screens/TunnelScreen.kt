@@ -416,14 +416,17 @@ private fun LandscapeTunnelLayout(
             ) {
                 // Left pane: Compact Hero Card
                 Box(modifier = Modifier.weight(0.46f)) {
-                    TunnelHeroCard(
-                        runtime = runtime,
-                        settings = settings,
-                        appliedSettings = appliedSettings,
-                        reduceMotion = reduceMotion,
-                        compact = true,
-                        onToggleTunnel = onToggleTunnel,
-                    )
+                    Column {
+                        TunnelHeroCard(
+                            runtime = runtime,
+                            settings = settings,
+                            appliedSettings = appliedSettings,
+                            reduceMotion = reduceMotion,
+                            compact = true,
+                            onToggleTunnel = onToggleTunnel,
+                        )
+                        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, modifier = Modifier.padding(top = 12.dp))
+                    }
                 }
 
                 // Right pane: Live Telemetry or Standby Profile beside the Hero Card
@@ -467,6 +470,7 @@ private fun PortraitTunnelLayout(
     onReconnect: () -> Unit,
     onDownloadUpdate: (String) -> Unit,
     onDismissUpdate: () -> Unit,
+    doctorState: DoctorUiState = DoctorUiState(),
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -499,6 +503,8 @@ private fun PortraitTunnelLayout(
             reduceMotion = reduceMotion,
             onToggleTunnel = onToggleTunnel,
         )
+
+        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, modifier = Modifier.padding(top = 12.dp))
 
         // Persistent inline reconnect row when settings changed during an active tunnel
         PendingReconnectSection(
@@ -720,6 +726,48 @@ private fun TunnelDetailsSection(
 }
 
 // ── Hero Card ──
+
+@Composable
+private fun ConnectionDiagnosisCard(
+    runtime: TunnelRuntimeSnapshot,
+    doctorState: DoctorUiState,
+    modifier: Modifier = Modifier,
+) {
+    val strings = LocalDpiMobileStrings.current
+    val palette = DpiMobileThemeTokens.palette
+    val report = doctorState.report
+    val (title, body) = when {
+        runtime.phase == TunnelPhase.ERROR -> {
+            val msg = strings.friendlyError(runtime.errorMessage)
+            val hint = when {
+                "DNS" in msg || "DNS" in (runtime.errorMessage ?: "") -> if (strings.isTurkish) "DNS/DoH ayarını değiştirip tekrar dene." else "Try another DNS/DoH and reconnect."
+                "VPN interface" in msg || "tun" in (runtime.errorMessage ?: "").lowercase() -> if (strings.isTurkish) "VPN iznini ve Always-on VPN ayarını kontrol et." else "Check VPN permission and Always-on VPN."
+                "Network unavailable" in msg || "Ağ yok" in msg -> if (strings.isTurkish) "İnternet gelince tekrar bağlan." else "Reconnect when internet is available."
+                else -> if (strings.isTurkish) "Tekrar bağlanmayı veya tanılamayı çalıştır." else "Try reconnecting or run diagnostics."
+            }
+            (if (strings.isTurkish) "Bağlantı sorunu" else "Connection issue") to "$msg\n$hint"
+        }
+        report != null && !report.ok -> {
+            val failed = report.checks.firstOrNull { !it.passed }?.name ?: "check"
+            val hint = if (strings.isTurkish) "DNS/DoH ayarını değiştir veya ağı kontrol et." else "Change DNS/DoH or check your network."
+            (if (strings.isTurkish) "Tanı uyarısı" else "Diagnosis") to "${strings.reportProbesSummary(false, report.checks.size)} ($failed)\n$hint"
+        }
+        report != null && report.ok && runtime.phase == TunnelPhase.CONNECTED -> {
+            (if (strings.isTurkish) "Ağ sağlıklı" else "Network healthy") to strings.reportProbesSummary(true, report.checks.size)
+        }
+        else -> return
+    }
+
+    InsetGroupedCard(
+        modifier = modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp),
+        radius = 16.dp,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(text = title, style = DpiMobileTextStyles.cardTitle, color = if (runtime.phase == TunnelPhase.ERROR || (report != null && !report.ok)) palette.warning else palette.signal)
+            Text(text = body, style = DpiMobileTextStyles.body, color = palette.inkSecondary)
+        }
+    }
+}
 
 @Composable
 private fun TunnelHeroCard(
