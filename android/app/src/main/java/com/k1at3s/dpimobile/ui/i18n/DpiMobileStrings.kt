@@ -562,9 +562,10 @@ data class DpiMobileStrings(
         val lower = msg.lowercase(Locale.ROOT)
         return when {
             "permission" in lower || "prepare" in lower -> feedbackVpnPermissionRequired
-            "dns" in lower -> "DNS error: check DNS/DoH settings"
-            "tun" in lower || "vpn interface" in lower -> "VPN interface error: try reconnect"
-            "network" in lower || "unreachable" in lower -> "Network unavailable: waiting for connection"
+            "dns" in lower -> if (isTurkish) "DNS hatası: DNS/DoH ayarını kontrol et" else "DNS error: check DNS/DoH settings"
+            "tun" in lower || "vpn interface" in lower -> if (isTurkish) "VPN arayüzü hatası: yeniden bağlanmayı dene" else "VPN interface error: try reconnect"
+            "network" in lower || "unreachable" in lower || "no route" in lower -> if (isTurkish) "Ağ yok: bağlantı gelince tekrar dene" else "Network unavailable: waiting for connection"
+            "timeout" in lower -> if (isTurkish) "Zaman aşımı: ağı veya DNS'i kontrol et" else "Timeout: check network or DNS"
             else -> msg.take(120)
         }
     }
