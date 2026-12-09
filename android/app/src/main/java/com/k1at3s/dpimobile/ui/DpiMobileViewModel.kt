@@ -279,6 +279,10 @@ data class DnsLatencyResult(
     val latencyMs: Long?,
 )
 
+data class RatePoint(val tsMs: Long, val bytesPerSec: Long)
+
+data class SpeedHistory(val avg1m: Long, val avg5m: Long, val avg15m: Long)
+
 class DpiMobileViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = SettingsRepository(application.applicationContext)
@@ -305,6 +309,18 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val p = SettingsRepository.settingsToPayload(s)
         ps.firstOrNull { it.settings == p }?.id
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _rateHistory = MutableStateFlow<List<RatePoint>>(emptyList())
+
+    val speedHistory: StateFlow<SpeedHistory> = _rateHistory.map { points ->
+        fun avg(windowMs: Long): Long {
+            val cutoff = System.currentTimeMillis() - windowMs
+            val inWindow = points.filter { it.tsMs >= cutoff }
+            if (inWindow.isEmpty()) return 0L
+            return inWindow.sumOf { it.bytesPerSec } / inWindow.size
+        }
+        SpeedHistory(avg(60_000L), avg(300_000L), avg(900_000L))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SpeedHistory(0, 0, 0))
 
     private val _dnsLatencies = MutableStateFlow<List<DnsLatencyResult>>(emptyList())
     val dnsLatencies: StateFlow<List<DnsLatencyResult>> = _dnsLatencies.asStateFlow()
@@ -526,6 +542,10 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                 prevTotalBytes = totalBytes
                 prevElapsedMs = nowMs
 
+                _rateHistory.update { hist ->
+                    val next = hist + RatePoint(System.currentTimeMillis(), rateBytesPerSec)
+                    if (next.size > 3600) next.takeLast(3600) else next
+                }
                 _uiState.update { state ->
                     state.copy(
                         throughputSamples = appendThroughputSample(

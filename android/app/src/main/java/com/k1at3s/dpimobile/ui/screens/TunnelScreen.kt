@@ -92,6 +92,7 @@ import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.DpiMobileSettings
 import com.k1at3s.dpimobile.engine.TelemetrySnapshot
 import com.k1at3s.dpimobile.ui.DoctorUiState
+import com.k1at3s.dpimobile.ui.SpeedHistory
 import com.k1at3s.dpimobile.ui.components.FloatingGlassIconButton
 import com.k1at3s.dpimobile.ui.components.HairlineRule
 import com.k1at3s.dpimobile.ui.components.InsetGroupedCard
@@ -144,6 +145,7 @@ fun TunnelScreen(
     tunnelState: StateFlow<TunnelRuntimeSnapshot>,
     throughputSamples: StateFlow<List<Long>>,
     currentRateBytesPerSec: StateFlow<Long>,
+    speedHistory: StateFlow<SpeedHistory> = kotlinx.coroutines.flow.MutableStateFlow(SpeedHistory(0, 0, 0)),
     settings: DpiMobileSettings,
     doctorState: DoctorUiState,
     pendingReconnect: Boolean,
@@ -160,6 +162,7 @@ fun TunnelScreen(
     val appliedSettings by TunnelRuntimeState.appliedSettings.collectAsStateWithLifecycle()
     val samples by throughputSamples.collectAsStateWithLifecycle()
     val currentRate by currentRateBytesPerSec.collectAsStateWithLifecycle()
+    val speedHistoryState by speedHistory.collectAsStateWithLifecycle()
     val palette = DpiMobileThemeTokens.palette
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -348,6 +351,7 @@ private fun LandscapeTunnelLayout(
     appliedSettings: DpiMobileSettings?,
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
+    speedHistory: SpeedHistory,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -436,6 +440,7 @@ private fun LandscapeTunnelLayout(
                         telemetry = runtime.telemetry,
                         throughputSamples = throughputSamples,
                         currentRateBytesPerSec = currentRateBytesPerSec,
+                        speedHistory = speedHistory,
                         settings = settings,
                         appliedSettings = appliedSettings,
                         reduceMotion = reduceMotion,
@@ -456,6 +461,7 @@ private fun PortraitTunnelLayout(
     appliedSettings: DpiMobileSettings?,
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
+    speedHistory: SpeedHistory,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -531,6 +537,7 @@ private fun PortraitTunnelLayout(
             telemetry = runtime.telemetry,
             throughputSamples = throughputSamples,
             currentRateBytesPerSec = currentRateBytesPerSec,
+            speedHistory = speedHistory,
             settings = settings,
             appliedSettings = appliedSettings,
             reduceMotion = reduceMotion,
@@ -696,6 +703,7 @@ private fun TunnelDetailsSection(
     telemetry: TelemetrySnapshot,
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
+    speedHistory: SpeedHistory,
     settings: DpiMobileSettings,
     appliedSettings: DpiMobileSettings?,
     reduceMotion: Boolean,
@@ -713,6 +721,7 @@ private fun TunnelDetailsSection(
                 telemetry = telemetry,
                 throughputSamples = throughputSamples,
                 currentRateBytesPerSec = currentRateBytesPerSec,
+                speedHistory = speedHistory,
                 settings = settings,
                 appliedSettings = appliedSettings,
                 reduceMotion = reduceMotion,
@@ -1238,6 +1247,7 @@ private fun LiveTelemetrySection(
     telemetry: TelemetrySnapshot,
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
+    speedHistory: SpeedHistory,
     settings: DpiMobileSettings,
     appliedSettings: DpiMobileSettings?,
     reduceMotion: Boolean,
@@ -1282,6 +1292,15 @@ private fun LiveTelemetrySection(
                         reduceMotion = reduceMotion,
                     )
                 },
+            )
+            HairlineRule(startIndent = 16.dp)
+            InsetGroupedRow(
+                title = strings.labelSpeedHistory,
+                subtitle = strings.speedHistoryValues(
+                    formatBytes(speedHistory.avg1m),
+                    formatBytes(speedHistory.avg5m),
+                    formatBytes(speedHistory.avg15m),
+                ),
             )
             HairlineRule(startIndent = 16.dp)
             ThroughputSparkline(

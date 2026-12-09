@@ -705,6 +705,7 @@ private fun DpiMobileAppRoot(
                                             tunnelState = viewModel.tunnelState,
                                             throughputSamples = viewModel.throughputSamples,
                                             currentRateBytesPerSec = viewModel.currentRateBytesPerSec,
+                speedHistory = viewModel.speedHistory,
                                             settings = settings,
                                             doctorState = doctorState,
                                             pendingReconnect = pendingReconnect && !showReconnectPopup,
