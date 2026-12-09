@@ -20,38 +20,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: actions/setup-android@v3
-        with:
-          ndk: '27.2.12479018'
-          accept-licenses: 'true'
-
-      - name: Install build tools (explicit)
+      - name: Accept SDK licenses and install packages
         run: |
-          SDK_TOOLS=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager
-          if [ ! -x "$SDK_TOOLS" ]; then
-            SDK_TOOLS=$(which sdkmanager || true)
-          fi
-          if [ -n "$SDK_TOOLS" ]; then
-            "$SDK_TOOLS" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-          else
-            echo "SDK tools not found, checking setup..."
-            ls $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/ 2>/dev/null || echo "No cmdline-tools found"
-          fi
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Build native libs
-        run: chmod +x android/scripts/build-native.sh && ./android/scripts/build-native.sh
 
       - name: Build debug APK
         working-directory: android
