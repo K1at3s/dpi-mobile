@@ -35,6 +35,8 @@
 - [x] README/docs, imzalı release workflow, fastlane metadata
 - [ ] Gerçek Android ekran görüntüleri (docs/screenshots/android-*.png)
 - [x] TalkBack kritik geçişi: grouped row semantics, dekoratif glyph gizleme
+- [x] Aşama geçiş zaman çizelgesi
+- [x] Biyometrik kilit (opt-in, androidx.biometric)
 - [ ] Auto-heal backoff + captive portal (service state machine)
 - [x] 1/5/15 dk hız geçmişi (ortalama)
 - [x] Sürekli ağ durumu: “Ağ bekleniyor” tanı kartı
