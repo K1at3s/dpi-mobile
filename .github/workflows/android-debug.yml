@@ -22,11 +22,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          sdk-manager: true
-          platforms: ["platforms;android-35"]
-          build_tools: ["build-tools;35.0.0"]
-          ndk: ["27.2.12479018"]
 
       - name: Accept SDK licenses
         run: |
