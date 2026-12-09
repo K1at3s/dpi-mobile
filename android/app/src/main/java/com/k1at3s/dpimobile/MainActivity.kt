@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
+import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -335,6 +336,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestConnect() {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        if (cm?.activeNetwork == null && !isConnectedOrConnecting()) {
+            showNotice(localizedStrings().errorNoNetworkWaiting)
+            return
+        }
         viewModel.clearPendingReconnect()
         val prepareIntent = VpnService.prepare(this)
         if (prepareIntent != null) {
@@ -342,6 +348,11 @@ class MainActivity : ComponentActivity() {
         } else {
             startVpnServiceWithPermissions()
         }
+    }
+
+    private fun isConnectedOrConnecting(): Boolean {
+        val phase = viewModel.tunnelPhase.value
+        return phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING
     }
 
     private fun startVpnServiceWithPermissions() {

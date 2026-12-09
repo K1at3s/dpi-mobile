@@ -238,7 +238,7 @@ data class DpiMobileStrings(
     val labelBackupPassword: String = "Backup password",
     val importEncryptedFailed: String = "Encrypted import failed (wrong password or corrupt file)",
     val crashLogCleared: String = "Crash log cleared",
-    val errorNoNetworkWaiting: String = "No network. Waiting for connection…",
+    val errorNoNetworkWaiting: String = if (isTurkish) "Ağ yok. Bağlantı bekleniyor…" else "No network. Waiting for connection…",
     val labelClearCrashLog: String = "Clear crash log",
     val subtitleClearCrashLog: String = "Delete last crash report",
     val sectionProfiles: String = "Profiles",
