@@ -315,6 +315,9 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         ps.firstOrNull { it.settings == p }?.id
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val _captivePortal = MutableStateFlow(false)
+    val captivePortal: StateFlow<Boolean> = _captivePortal.asStateFlow()
+
     private val _networkAvailable = MutableStateFlow(
         runCatching {
             val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
@@ -331,6 +334,9 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
             override fun onAvailable(network: Network) { _networkAvailable.value = true }
             override fun onLost(network: Network) { _networkAvailable.value = false }
             override fun onUnavailable() { _networkAvailable.value = false }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                _captivePortal.value = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+            }
         }
         networkCallback = cb
         runCatching { cm?.registerDefaultNetworkCallback(cb) }

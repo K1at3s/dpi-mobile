@@ -149,6 +149,7 @@ fun TunnelScreen(
     speedHistory: StateFlow<SpeedHistory> = kotlinx.coroutines.flow.MutableStateFlow(SpeedHistory(0, 0, 0)),
     networkAvailable: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     stageTimeline: StateFlow<List<StagePoint>> = kotlinx.coroutines.flow.MutableStateFlow(emptyList()),
+    captivePortal: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false),
     settings: DpiMobileSettings,
     doctorState: DoctorUiState,
     pendingReconnect: Boolean,
@@ -168,6 +169,7 @@ fun TunnelScreen(
     val speedHistoryState by speedHistory.collectAsStateWithLifecycle()
     val networkAvailableState by networkAvailable.collectAsStateWithLifecycle()
     val stageTimelineState by stageTimeline.collectAsStateWithLifecycle()
+    val captivePortalState by captivePortal.collectAsStateWithLifecycle()
     val palette = DpiMobileThemeTokens.palette
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -258,6 +260,7 @@ fun TunnelScreen(
             currentRateBytesPerSec = currentRate,
             speedHistory = speedHistoryState,
             networkAvailable = networkAvailableState,
+            captivePortal = captivePortalState,
             stageTimeline = stageTimelineState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
@@ -284,6 +287,7 @@ fun TunnelScreen(
             currentRateBytesPerSec = currentRate,
             speedHistory = speedHistoryState,
             networkAvailable = networkAvailableState,
+            captivePortal = captivePortalState,
             stageTimeline = stageTimelineState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
@@ -364,6 +368,7 @@ private fun LandscapeTunnelLayout(
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
     networkAvailable: Boolean,
+    captivePortal: Boolean,
     stageTimeline: List<StagePoint>,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
@@ -442,7 +447,7 @@ private fun LandscapeTunnelLayout(
                             compact = true,
                             onToggleTunnel = onToggleTunnel,
                         )
-                        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, networkAvailable = networkAvailable, modifier = Modifier.padding(top = 12.dp))
+                        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, networkAvailable = networkAvailable, captivePortal = captivePortal, modifier = Modifier.padding(top = 12.dp))
                     }
                 }
 
@@ -476,6 +481,7 @@ private fun PortraitTunnelLayout(
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
     networkAvailable: Boolean,
+    captivePortal: Boolean,
     stageTimeline: List<StagePoint>,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
@@ -525,7 +531,7 @@ private fun PortraitTunnelLayout(
             onToggleTunnel = onToggleTunnel,
         )
 
-        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, networkAvailable = networkAvailable, modifier = Modifier.padding(top = 12.dp))
+        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, networkAvailable = networkAvailable, captivePortal = captivePortal, modifier = Modifier.padding(top = 12.dp))
 
         // Persistent inline reconnect row when settings changed during an active tunnel
         PendingReconnectSection(
@@ -759,12 +765,17 @@ private fun ConnectionDiagnosisCard(
     runtime: TunnelRuntimeSnapshot,
     doctorState: DoctorUiState,
     networkAvailable: Boolean = true,
+    captivePortal: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val strings = LocalDpiMobileStrings.current
     val palette = DpiMobileThemeTokens.palette
     val report = doctorState.report
     val (title, body) = when {
+        captivePortal -> {
+            (if (strings.isTurkish) "Wi-Fi girişi gerekli" else "Sign-in required") to
+                (if (strings.isTurkish) "Ağ bir captive portal açtı — tarayıcıdan giriş yapın, bağlantı sonra devam eder." else "The network opened a captive portal — sign in via browser, then the connection resumes.")
+        }
         !networkAvailable && runtime.phase != TunnelPhase.CONNECTED -> {
             (if (strings.isTurkish) "Ağ bekleniyor" else "Waiting for network") to
                 (if (strings.isTurkish) "İnternet bağlantısı gelince bağlantı otomatik/manuel devam eder." else "The connection resumes once internet is available.")

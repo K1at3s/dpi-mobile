@@ -55,6 +55,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 enum class TunnelPhase {
@@ -93,6 +94,8 @@ class DpiMobileVpnService : VpnService() {
     private val notificationLock = Any()
     private val networkStateLock = Any()
     private val sessionGeneration = AtomicLong(0L)
+    private val reconnectAttempts = AtomicInteger(0)
+    private val lastReconnectAtMs = AtomicLong(0L)
     private val telemetryWakeChannel = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var transitionJob: Job? = null
     @Volatile private var pollJob: Job? = null
@@ -225,7 +228,31 @@ class DpiMobileVpnService : VpnService() {
             }
             ACTION_RECONNECT -> {
                 val preferred = synchronized(networkStateLock) { lastObservedPhysicalNetwork }
-                scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
+                val now = android.os.SystemClock.elapsedRealtime()
+                val elapsed = now - lastReconnectAtMs.get()
+                if (elapsed >= RECONNECT_WINDOW_MS) {
+                    reconnectAttempts.set(0)
+                    lastReconnectAtMs.set(now)
+                } else {
+                    reconnectAttempts.incrementAndGet()
+                }
+                val attempts = reconnectAttempts.get()
+                if (attempts > MAX_RECONNECT_ATTEMPTS) {
+                    // Silent backoff ceiling: keep the current notification, no reconnect spam.
+                    return START_NOT_STICKY
+                }
+                val backoffMs = if (attempts <= 0) 0L else
+                    (RECONNECT_BASE_BACKOFF_MS shl (attempts - 1).coerceAtMost(4)).coerceAtMost(RECONNECT_MAX_BACKOFF_MS)
+                if (backoffMs > 0L) {
+                    scope.launch {
+                        delay(backoffMs)
+                        if (serviceActive.get() && sessionGeneration.get() != -1L) {
+                            scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
+                        }
+                    }
+                } else {
+                    scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
+                }
                 return START_NOT_STICKY
             }
             ACTION_PAUSE_5M -> {
@@ -441,6 +468,8 @@ class DpiMobileVpnService : VpnService() {
                         repostJob = null
                         connectedAtWallMs = connectedAt
                         TunnelRuntimeState.setAppliedSettings(settings)
+                        reconnectAttempts.set(0)
+                        lastReconnectAtMs.set(0L)
                         TunnelRuntimeState.update {
                             it.copy(
                                 phase = TunnelPhase.CONNECTED,
@@ -1283,6 +1312,10 @@ class DpiMobileVpnService : VpnService() {
         private const val TELEMETRY_POLL_INTERACTIVE_MS = 1_000L
         private const val TELEMETRY_POLL_IDLE_MS = 15_000L
         private const val NETWORK_CHANGE_DEBOUNCE_MS = 400L
+private const val RECONNECT_WINDOW_MS = 60_000L
+private const val MAX_RECONNECT_ATTEMPTS = 5
+private const val RECONNECT_BASE_BACKOFF_MS = 500L
+private const val RECONNECT_MAX_BACKOFF_MS = 8_000L
 
         // LAN, loopback, link-local, CGNAT, DS-Lite/464XLAT, multicast, and reserved IPv4 ranges excluded on API 33+.
         private val EXCLUDED_IPV4_ROUTES: List<Pair<String, Int>> = listOf(
