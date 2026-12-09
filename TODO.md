@@ -15,6 +15,12 @@
 - [x] Backup: şifreli export (AES-GCM/PBKDF2), şifreli backup tespiti
 - [x] Onboarding: ilk açılış bilgilendirme dialogu
 - [x] Kalite: local crash logger, Android CI lint+unit
+- [x] iOS-like UI: glass tab bar/lens, cam kartlar, iOS sheet/switch/grabber
+- [x] QS: profil döngüsü tile + ayarlara deep-link
+- [x] DNS gecikme testi + en hızlı öneri
+- [x] Ağ yokken bağlantı uyarısı (bekleme mesajı)
+- [x] Bağlantı teşhis kartı + aksiyonlu hata mesajları
+- [x] Repo Android-only: desktop/iOS silindi, README/CHANGELOG/SECURITY/fastlane metadata
 
 ## Yapılacaklar
 - [x] i18n: 106/107 locale tamamlandı (en kaynak); `assets/i18n/*.json` güncel
@@ -26,4 +32,9 @@
 
 ## Sonra
 - [ ] Per-app trafik (VPNService sınırı; uygulanabilir değil)
-- [ ] README/docs, imzalı release workflow, opsiyonel tam vdpi-core rebrand
+- [x] README/docs, imzalı release workflow, fastlane metadata
+- [ ] Gerçek Android ekran görüntüleri (docs/screenshots/android-*.png)
+- [ ] Tam TalkBack/odak/kontrast geçişi
+- [ ] Auto-heal backoff + captive portal (service state machine)
+- [ ] 1/5/15 dk hız geçmişi + stage timeline
+- [ ] Profil başına split/domain (data model migration)
