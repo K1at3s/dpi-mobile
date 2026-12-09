@@ -34,7 +34,8 @@
 - [ ] Per-app trafik (VPNService sınırı; uygulanabilir değil)
 - [x] README/docs, imzalı release workflow, fastlane metadata
 - [ ] Gerçek Android ekran görüntüleri (docs/screenshots/android-*.png)
-- [ ] Tam TalkBack/odak/kontrast geçişi
+- [x] TalkBack kritik geçişi: grouped row semantics, dekoratif glyph gizleme
 - [ ] Auto-heal backoff + captive portal (service state machine)
-- [ ] 1/5/15 dk hız geçmişi + stage timeline
+- [x] 1/5/15 dk hız geçmişi (ortalama)
+- [x] Sürekli ağ durumu: “Ağ bekleniyor” tanı kartı
 - [ ] Profil başına split/domain (data model migration)
