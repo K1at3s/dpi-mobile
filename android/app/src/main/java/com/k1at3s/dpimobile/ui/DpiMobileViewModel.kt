@@ -1088,6 +1088,11 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         repo.setAutoConnectOnBoot(enabled)
     }
 
+    fun setBiometricLock(enabled: Boolean) = viewModelScope.launch {
+        if (repo.current().biometricLock == enabled) return@launch
+        repo.setBiometricLock(enabled)
+    }
+
     fun addBypassDomain(raw: String) {
         val cleaned = sanitizeDomainInput(raw)
         if (cleaned.isEmpty()) return

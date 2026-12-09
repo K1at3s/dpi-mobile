@@ -11,11 +11,14 @@ import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.net.ConnectivityManager
 import android.net.VpnService
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -134,12 +137,55 @@ private data class UiFeedbackEvent(
     val onAction: (() -> Unit)? = null,
 )
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val viewModel: DpiMobileViewModel by viewModels()
     private val uiFeedback = Channel<UiFeedbackEvent>(Channel.BUFFERED)
     private val uiFeedbackEvents: Flow<UiFeedbackEvent> = uiFeedback.receiveAsFlow()
     private var notificationPermissionRequestedThisSession = false
+    private val isUnlocked = kotlinx.coroutines.flow.MutableStateFlow(true)
+
+    override fun onResume() {
+        super.onResume()
+        maybePromptBiometric()
+    }
+
+    private fun maybePromptBiometric() {
+        if (!viewModel.settings.value.biometricLock) {
+            isUnlocked.value = true
+            return
+        }
+        val manager = BiometricManager.from(this)
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            isUnlocked.value = true
+            return
+        }
+        isUnlocked.value = false
+        val strings = localizedStrings()
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    isUnlocked.value = true
+                }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
+                        errorCode == BiometricPrompt.ERROR_CANCELED
+                    ) isUnlocked.value = true
+                }
+            },
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(strings.biometricPromptTitle)
+            .setSubtitle(strings.biometricPromptSubtitle)
+            .setAllowedAuthenticators(authenticators)
+            .setConfirmationRequired(false)
+            .build()
+        prompt.authenticate(info)
+    }
 
     private fun localizedStrings(): DpiMobileStrings = SettingsRepository.resolveStrings(this)
 
@@ -275,6 +321,7 @@ class MainActivity : ComponentActivity() {
             DpiMobileAppRoot(
                 viewModel = viewModel,
                 uiFeedback = uiFeedbackEvents,
+                unlocked = isUnlocked,
                 initialTab = if (openSettings) MainTab.SETTINGS else MainTab.TUNNEL,
                 onSystemBarStyleChange = ::applySystemBarStyle,
                 onToggleTunnel = ::toggleTunnel,
@@ -456,6 +503,7 @@ class MainActivity : ComponentActivity() {
 private fun DpiMobileAppRoot(
     viewModel: DpiMobileViewModel,
     uiFeedback: Flow<UiFeedbackEvent>,
+    unlocked: Flow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     initialTab: MainTab = MainTab.TUNNEL,
     onSystemBarStyleChange: (isDark: Boolean) -> Unit,
     onToggleTunnel: () -> Unit,
@@ -754,6 +802,7 @@ private fun DpiMobileAppRoot(
                                             onSetIpv4Only = viewModel::setIpv4Only,
                                             onSetBlockQuic = viewModel::setBlockQuic,
                                             onSetAutoConnectOnBoot = viewModel::setAutoConnectOnBoot,
+                                            onSetBiometricLock = viewModel::setBiometricLock,
                                             onAddBypassDomain = { domain ->
                                                 viewModel.addBypassDomain(domain)
                                                 showNotice(strings.addedBypassDomain(domain))
@@ -987,6 +1036,19 @@ private fun DpiMobileAppRoot(
                             onReconnect = onTriggerReconnect,
                             onDismiss = viewModel::dismissReconnectPopup,
                         )
+                    }
+
+                    val isUnlockedState by unlocked.collectAsStateWithLifecycle()
+                    if (!isUnlockedState) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(palette.canvas.copy(alpha = 0.96f))
+                                .clickable(enabled = false, onClick = {}),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(text = strings.lockedMessage, style = DpiMobileTextStyles.body, color = palette.inkSecondary)
+                        }
                     }
                 }
             }

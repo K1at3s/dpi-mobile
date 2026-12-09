@@ -156,6 +156,7 @@ fun SettingsScreen(
     onSetIpv4Only: (Boolean) -> Unit,
     onSetBlockQuic: (Boolean) -> Unit,
     onSetAutoConnectOnBoot: (Boolean) -> Unit = {},
+    onSetBiometricLock: (Boolean) -> Unit = {},
     onAddBypassDomain: (String) -> Unit,
     onRemoveBypassDomain: (String) -> Unit,
     onSetTheme: (ThemePreference) -> Unit,
@@ -273,7 +274,9 @@ fun SettingsScreen(
 
             SystemSettingsSection(
                 autoConnectOnBoot = settings.autoConnectOnBoot,
+                biometricLock = settings.biometricLock,
                 onSetAutoConnectOnBoot = onSetAutoConnectOnBoot,
+                onSetBiometricLock = onSetBiometricLock,
                 onClearCache = onClearCache,
                 onOpenAlwaysOnVpn = onOpenAlwaysOnVpn,
                 onExportDiagnostics = onExportDiagnostics,
@@ -742,7 +745,9 @@ private fun LanguageSettingsSection(
 @Composable
 private fun SystemSettingsSection(
     autoConnectOnBoot: Boolean,
+    biometricLock: Boolean,
     onSetAutoConnectOnBoot: (Boolean) -> Unit,
+    onSetBiometricLock: (Boolean) -> Unit,
     onClearCache: () -> Unit,
     onOpenAlwaysOnVpn: () -> Unit,
     onExportDiagnostics: () -> Unit,
@@ -771,6 +776,25 @@ private fun SystemSettingsSection(
                             checkedTrackColor = DpiMobileThemeTokens.palette.accent,
                             checkedThumbColor = Color.White,
                             uncheckedTrackColor = DpiMobileThemeTokens.palette.borderStrong,
+                            uncheckedThumbColor = Color.White,
+                        ),
+                    )
+                },
+            )
+
+            HairlineRule(startIndent = 16.dp)
+
+            InsetGroupedRow(
+                title = strings.labelBiometricLock,
+                subtitle = strings.subtitleBiometricLock,
+                trailing = {
+                    Switch(
+                        checked = biometricLock,
+                        onCheckedChange = onSetBiometricLock,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = palette.accent,
+                            checkedThumbColor = Color.White,
+                            uncheckedTrackColor = palette.borderStrong,
                             uncheckedThumbColor = Color.White,
                         ),
                     )
