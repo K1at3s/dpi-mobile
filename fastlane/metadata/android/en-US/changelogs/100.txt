@@ -1,0 +1,1 @@
+Glass modes, profiles, encrypted backup import/export, boot auto-connect, log search/export, connectivity test, 106 locales.

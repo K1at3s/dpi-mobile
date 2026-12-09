@@ -1,0 +1,10 @@
+DPI Mobile bypasses DPI blocking locally on your device, without a remote VPN server.
+
+Features:
+- Local VPN tunnel
+- Desync modes, DNS/DoH controls
+- Split tunnel by app
+- Connection profiles
+- Encrypted backups
+- Widgets and Quick Settings tile
+- 100+ languages
