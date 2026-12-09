@@ -150,12 +150,20 @@ fun InsetGroupedRow(
     )
 
     val clickModifier = if (onClick != null) {
-        Modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            role = Role.Button,
-            onClick = onClick,
-        )
+        Modifier
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .then(
+                if (trailing == null) {
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = listOfNotNull(title, subtitle).joinToString(", ")
+                    }
+                } else Modifier,
+            )
     } else {
         Modifier
     }

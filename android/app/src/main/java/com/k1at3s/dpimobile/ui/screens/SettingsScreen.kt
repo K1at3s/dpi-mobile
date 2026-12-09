@@ -89,6 +89,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -1584,7 +1585,7 @@ private fun SelectionCheckmark(visible: Boolean) {
     )
 
     Box(
-        modifier = Modifier.size(20.dp),
+        modifier = Modifier.size(20.dp).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         if (progress > 0.01f) {
@@ -1620,6 +1621,7 @@ private fun ChevronRightGlyph(tint: Color) {
     Canvas(
         modifier = Modifier
             .size(13.dp)
+            .clearAndSetSemantics {}
             .graphicsLayer { if (isRtl) scaleX = -1f },
     ) {
         val stroke = Stroke(
