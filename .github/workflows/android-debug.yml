@@ -21,17 +21,23 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: actions/setup-android@v3
+        with:
+          ndk: '27.2.12479018'
+          accept-licenses: 'true'
 
-      - name: Accept SDK licenses
+      - name: Install build tools (explicit)
         run: |
-          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-
-      - name: Install SDK packages
-        run: |
-          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          SDK_TOOLS=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager
+          if [ ! -x "$SDK_TOOLS" ]; then
+            SDK_TOOLS=$(which sdkmanager || true)
+          fi
+          if [ -n "$SDK_TOOLS" ]; then
+            "$SDK_TOOLS" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          else
+            echo "SDK tools not found, checking setup..."
+            ls $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/ 2>/dev/null || echo "No cmdline-tools found"
+          fi
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable

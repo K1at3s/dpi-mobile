@@ -13,15 +13,26 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-android@v3
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Accept SDK licenses
+          # SDK otomatik kurulur, platform-tools + gerekli platformlar
+          ndk: '27.2.12479018'
+          # License'ları otomatik kabul
+          accept-licenses: 'true'
+      - name: Install build tools (explicit)
         run: |
-          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-      - name: Install SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          # sdkmanager yolunu belirle
+          SDK_TOOLS=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager
+          # Eğer yoksa fallback
+          if [ ! -x "$SDK_TOOLS" ]; then
+            SDK_TOOLS=$(which sdkmanager || true)
+          fi
+          # Build tools ve platformları yükle
+          if [ -n "$SDK_TOOLS" ]; then
+            "$SDK_TOOLS" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "SDK tools not found, checking setup..."
+            ls $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/ 2>/dev/null || echo "No cmdline-tools found"
+          fi
       - name: Gradle lint + unit tests
         run: ./gradlew :app:lintDebug :app:testDebugUnitTest --stacktrace
