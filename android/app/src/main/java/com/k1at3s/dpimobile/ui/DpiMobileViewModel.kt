@@ -286,6 +286,8 @@ data class RatePoint(val tsMs: Long, val bytesPerSec: Long)
 
 data class SpeedHistory(val avg1m: Long, val avg5m: Long, val avg15m: Long)
 
+data class StagePoint(val tsMs: Long, val number: Int, val label: String)
+
 class DpiMobileViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = SettingsRepository(application.applicationContext)
@@ -339,6 +341,33 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         networkCallback?.let { cb -> runCatching { cm?.unregisterNetworkCallback(cb) } }
         networkCallback = null
         super.onCleared()
+    }
+
+    private val _stageTimeline = MutableStateFlow<List<StagePoint>>(emptyList())
+    val stageTimeline: StateFlow<List<StagePoint>> = _stageTimeline.asStateFlow()
+
+    private fun observeStageTimeline() {
+        viewModelScope.launch {
+            var lastNumber = -1
+            tunnelState.collect { snapshot ->
+                if (snapshot.phase != TunnelPhase.CONNECTED) {
+                    if (lastNumber != -1) {
+                        lastNumber = -1
+                        _stageTimeline.value = emptyList()
+                    }
+                    return@collect
+                }
+                val number = snapshot.telemetry.stageNumber
+                if (number != lastNumber) {
+                    lastNumber = number
+                    val point = StagePoint(System.currentTimeMillis(), number, snapshot.telemetry.stageLabel)
+                    _stageTimeline.update { history ->
+                        val next = history + point
+                        if (next.size > 24) next.takeLast(24) else next
+                    }
+                }
+            }
+        }
     }
 
     private val _rateHistory = MutableStateFlow<List<RatePoint>>(emptyList())
@@ -462,6 +491,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         }
         loadInstalledApps()
         observeThroughput()
+    observeStageTimeline()
         checkForUpdates(manual = false)
         viewModelScope.launch {
             var prevPhase: TunnelPhase? = null

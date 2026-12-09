@@ -244,6 +244,7 @@ data class DpiMobileStrings(
     fun fastestDns(name: String, ms: Long): String = if (isTurkish) "En hızlı: $name ($ms ms)" else "Fastest: $name ($ms ms)",
     val labelSpeedHistory: String = if (isTurkish) "Hız geçmişi (1/5/15 dk)" else "Speed history (1/5/15 min)",
     fun speedHistoryValues(one: String, five: String, fifteen: String): String = if (isTurkish) "1dk $one  •  5dk $five  •  15dk $fifteen" else "1m $one  •  5m $five  •  15m $fifteen",
+    val labelStageTimeline: String = if (isTurkish) "Aşama geçişleri" else "Stage timeline",
     val labelClearCrashLog: String = "Clear crash log",
     val subtitleClearCrashLog: String = "Delete last crash report",
     val sectionProfiles: String = "Profiles",

@@ -707,6 +707,7 @@ private fun DpiMobileAppRoot(
                                             currentRateBytesPerSec = viewModel.currentRateBytesPerSec,
                 speedHistory = viewModel.speedHistory,
                 networkAvailable = viewModel.networkAvailable,
+                stageTimeline = viewModel.stageTimeline,
                                             settings = settings,
                                             doctorState = doctorState,
                                             pendingReconnect = pendingReconnect && !showReconnectPopup,

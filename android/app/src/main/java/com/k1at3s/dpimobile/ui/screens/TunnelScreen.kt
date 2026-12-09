@@ -93,6 +93,7 @@ import com.k1at3s.dpimobile.data.DpiMobileSettings
 import com.k1at3s.dpimobile.engine.TelemetrySnapshot
 import com.k1at3s.dpimobile.ui.DoctorUiState
 import com.k1at3s.dpimobile.ui.SpeedHistory
+import com.k1at3s.dpimobile.ui.StagePoint
 import com.k1at3s.dpimobile.ui.components.FloatingGlassIconButton
 import com.k1at3s.dpimobile.ui.components.HairlineRule
 import com.k1at3s.dpimobile.ui.components.InsetGroupedCard
@@ -147,6 +148,7 @@ fun TunnelScreen(
     currentRateBytesPerSec: StateFlow<Long>,
     speedHistory: StateFlow<SpeedHistory> = kotlinx.coroutines.flow.MutableStateFlow(SpeedHistory(0, 0, 0)),
     networkAvailable: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
+    stageTimeline: StateFlow<List<StagePoint>> = kotlinx.coroutines.flow.MutableStateFlow(emptyList()),
     settings: DpiMobileSettings,
     doctorState: DoctorUiState,
     pendingReconnect: Boolean,
@@ -165,6 +167,7 @@ fun TunnelScreen(
     val currentRate by currentRateBytesPerSec.collectAsStateWithLifecycle()
     val speedHistoryState by speedHistory.collectAsStateWithLifecycle()
     val networkAvailableState by networkAvailable.collectAsStateWithLifecycle()
+    val stageTimelineState by stageTimeline.collectAsStateWithLifecycle()
     val palette = DpiMobileThemeTokens.palette
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -255,6 +258,7 @@ fun TunnelScreen(
             currentRateBytesPerSec = currentRate,
             speedHistory = speedHistoryState,
             networkAvailable = networkAvailableState,
+            stageTimeline = stageTimelineState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
             pendingReconnect = pendingReconnect,
@@ -280,6 +284,7 @@ fun TunnelScreen(
             currentRateBytesPerSec = currentRate,
             speedHistory = speedHistoryState,
             networkAvailable = networkAvailableState,
+            stageTimeline = stageTimelineState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
             pendingReconnect = pendingReconnect,
@@ -359,6 +364,7 @@ private fun LandscapeTunnelLayout(
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
     networkAvailable: Boolean,
+    stageTimeline: List<StagePoint>,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -470,6 +476,7 @@ private fun PortraitTunnelLayout(
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
     networkAvailable: Boolean,
+    stageTimeline: List<StagePoint>,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -546,6 +553,7 @@ private fun PortraitTunnelLayout(
             throughputSamples = throughputSamples,
             currentRateBytesPerSec = currentRateBytesPerSec,
             speedHistory = speedHistory,
+            stageTimeline = stageTimeline,
             settings = settings,
             appliedSettings = appliedSettings,
             reduceMotion = reduceMotion,
@@ -712,6 +720,7 @@ private fun TunnelDetailsSection(
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
+    stageTimeline: List<StagePoint>,
     settings: DpiMobileSettings,
     appliedSettings: DpiMobileSettings?,
     reduceMotion: Boolean,
@@ -730,6 +739,7 @@ private fun TunnelDetailsSection(
                 throughputSamples = throughputSamples,
                 currentRateBytesPerSec = currentRateBytesPerSec,
                 speedHistory = speedHistory,
+                stageTimeline = stageTimeline,
                 settings = settings,
                 appliedSettings = appliedSettings,
                 reduceMotion = reduceMotion,
@@ -1261,6 +1271,7 @@ private fun LiveTelemetrySection(
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
+    stageTimeline: List<StagePoint>,
     settings: DpiMobileSettings,
     appliedSettings: DpiMobileSettings?,
     reduceMotion: Boolean,
@@ -1326,6 +1337,15 @@ private fun LiveTelemetrySection(
                 title = strings.metricStrategy,
                 trailing = { TabularRowValue(text = formatStageLabel(telemetry.stageLabel, strings)) },
             )
+            if (stageTimeline.size > 1) {
+                HairlineRule(startIndent = 16.dp)
+                InsetGroupedRow(
+                    title = strings.labelStageTimeline,
+                    subtitle = stageTimeline.joinToString(" → ") { p ->
+                        "S${p.number} " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(p.tsMs))
+                    },
+                )
+            }
             HairlineRule(startIndent = 16.dp)
             InsetGroupedRow(
                 title = strings.metricDns,
