@@ -5,6 +5,9 @@ import android.app.LocaleManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.LocaleList
 import android.os.SystemClock
@@ -309,6 +312,34 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val p = SettingsRepository.settingsToPayload(s)
         ps.firstOrNull { it.settings == p }?.id
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _networkAvailable = MutableStateFlow(
+        runCatching {
+            val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
+            cm?.activeNetwork != null
+        }.getOrDefault(true),
+    )
+    val networkAvailable: StateFlow<Boolean> = _networkAvailable.asStateFlow()
+
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    init {
+        val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { _networkAvailable.value = true }
+            override fun onLost(network: Network) { _networkAvailable.value = false }
+            override fun onUnavailable() { _networkAvailable.value = false }
+        }
+        networkCallback = cb
+        runCatching { cm?.registerDefaultNetworkCallback(cb) }
+    }
+
+    override fun onCleared() {
+        val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
+        networkCallback?.let { cb -> runCatching { cm?.unregisterNetworkCallback(cb) } }
+        networkCallback = null
+        super.onCleared()
+    }
 
     private val _rateHistory = MutableStateFlow<List<RatePoint>>(emptyList())
 

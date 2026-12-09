@@ -146,6 +146,7 @@ fun TunnelScreen(
     throughputSamples: StateFlow<List<Long>>,
     currentRateBytesPerSec: StateFlow<Long>,
     speedHistory: StateFlow<SpeedHistory> = kotlinx.coroutines.flow.MutableStateFlow(SpeedHistory(0, 0, 0)),
+    networkAvailable: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     settings: DpiMobileSettings,
     doctorState: DoctorUiState,
     pendingReconnect: Boolean,
@@ -163,6 +164,7 @@ fun TunnelScreen(
     val samples by throughputSamples.collectAsStateWithLifecycle()
     val currentRate by currentRateBytesPerSec.collectAsStateWithLifecycle()
     val speedHistoryState by speedHistory.collectAsStateWithLifecycle()
+    val networkAvailableState by networkAvailable.collectAsStateWithLifecycle()
     val palette = DpiMobileThemeTokens.palette
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -251,6 +253,8 @@ fun TunnelScreen(
             appliedSettings = appliedSettings,
             throughputSamples = samples,
             currentRateBytesPerSec = currentRate,
+            speedHistory = speedHistoryState,
+            networkAvailable = networkAvailableState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
             pendingReconnect = pendingReconnect,
@@ -274,6 +278,8 @@ fun TunnelScreen(
             appliedSettings = appliedSettings,
             throughputSamples = samples,
             currentRateBytesPerSec = currentRate,
+            speedHistory = speedHistoryState,
+            networkAvailable = networkAvailableState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
             pendingReconnect = pendingReconnect,
@@ -352,6 +358,7 @@ private fun LandscapeTunnelLayout(
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
+    networkAvailable: Boolean,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -429,7 +436,7 @@ private fun LandscapeTunnelLayout(
                             compact = true,
                             onToggleTunnel = onToggleTunnel,
                         )
-                        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, modifier = Modifier.padding(top = 12.dp))
+                        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, networkAvailable = networkAvailable, modifier = Modifier.padding(top = 12.dp))
                     }
                 }
 
@@ -462,6 +469,7 @@ private fun PortraitTunnelLayout(
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
+    networkAvailable: Boolean,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -510,7 +518,7 @@ private fun PortraitTunnelLayout(
             onToggleTunnel = onToggleTunnel,
         )
 
-        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, modifier = Modifier.padding(top = 12.dp))
+        ConnectionDiagnosisCard(runtime = runtime, doctorState = doctorState, networkAvailable = networkAvailable, modifier = Modifier.padding(top = 12.dp))
 
         // Persistent inline reconnect row when settings changed during an active tunnel
         PendingReconnectSection(
@@ -740,12 +748,17 @@ private fun TunnelDetailsSection(
 private fun ConnectionDiagnosisCard(
     runtime: TunnelRuntimeSnapshot,
     doctorState: DoctorUiState,
+    networkAvailable: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val strings = LocalDpiMobileStrings.current
     val palette = DpiMobileThemeTokens.palette
     val report = doctorState.report
     val (title, body) = when {
+        !networkAvailable && runtime.phase != TunnelPhase.CONNECTED -> {
+            (if (strings.isTurkish) "Ağ bekleniyor" else "Waiting for network") to
+                (if (strings.isTurkish) "İnternet bağlantısı gelince bağlantı otomatik/manuel devam eder." else "The connection resumes once internet is available.")
+        }
         runtime.phase == TunnelPhase.ERROR -> {
             val msg = strings.friendlyError(runtime.errorMessage)
             val hint = when {
