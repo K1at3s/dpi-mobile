@@ -790,6 +790,7 @@ private fun DpiMobileAppRoot(
                                             settings = settings,
                                             engineVersion = appVersion,
                                             onSetDesyncMode = viewModel::setDesyncMode,
+                                            onToggleSplitTunnel = viewModel::toggleSplitTunnel,
                                             onSetChunkSize = viewModel::setChunkSize,
                                             onSetDnsAddr = { addr ->
                                                 viewModel.setDnsAddr(addr)

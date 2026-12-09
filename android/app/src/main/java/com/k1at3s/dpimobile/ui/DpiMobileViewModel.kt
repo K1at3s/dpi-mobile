@@ -1119,6 +1119,18 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         repo.setSplitTunnelMode(mode)
     }
 
+    fun toggleSplitTunnel() = mutateRuntimeSetting(
+        isNoOp = { },
+    ) {
+        val currentMode = repo.current().splitTunnelMode
+        val nextMode = when (currentMode) {
+            SplitTunnelMode.BYPASS_SELECTED -> SplitTunnelMode.ONLY_SELECTED
+            SplitTunnelMode.ONLY_SELECTED -> SplitTunnelMode.BYPASS_SELECTED
+            else -> SplitTunnelMode.BYPASS_SELECTED
+        }
+        repo.setSplitTunnelMode(nextMode)
+    }
+
     fun toggleSplitPackage(pkg: String) = mutateRuntimeSetting(
         isNoOp = { pkg.isBlank() },
     ) {

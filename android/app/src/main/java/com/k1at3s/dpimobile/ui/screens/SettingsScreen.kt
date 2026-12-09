@@ -150,6 +150,7 @@ fun SettingsScreen(
     settings: DpiMobileSettings,
     engineVersion: String,
     onSetDesyncMode: (DesyncMode) -> Unit,
+    onToggleSplitTunnel: (Boolean) -> Unit,
     onSetChunkSize: (Int) -> Unit,
     onSetDnsAddr: (String) -> Unit,
     onSetEnableDoh: (Boolean) -> Unit,
@@ -251,6 +252,14 @@ fun SettingsScreen(
                 chunkSize = settings.chunkSize,
                 onSetDesyncMode = onSetDesyncMode,
                 onSetChunkSize = onSetChunkSize,
+            )
+            Spacer(Modifier.height(sectionGap))
+
+            ConnectionModeSelector(
+                desyncMode = settings.desyncMode,
+                onSetDesyncMode = onSetDesyncMode,
+                isSplitTunnelActive = settings.splitPackages.isNotEmpty(),
+                onToggleSplitTunnel = { /* TODO: split tunnel toggle */ },
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -427,6 +436,52 @@ private fun DesyncSettingsSection(
         }
         SectionFooter(strings.footerDesyncEngine)
     }
+}
+
+@Composable
+private fun ConnectionModeSelector(
+    desyncMode: DesyncMode,
+    onSetDesyncMode: (DesyncMode) -> Unit,
+    isSplitTunnelActive: Boolean,
+    onToggleSplitTunnel: (Boolean) -> Unit,
+) {
+    val strings = LocalDpiMobileStrings.current
+    val palette = DpiMobileThemeTokens.palette
+    val haptic = LocalHapticFeedback.current
+
+    // Desync mode pill
+    OutlinedTextField(
+        value = strings.desyncModeLabel(desyncMode),
+        onValueChange = { /* readonly field */ },
+        readOnly = true,
+        modifier = Modifier
+            .width(120.dp)
+            .height(48.dp)
+            .background(palette.surface)
+            .border(1.dp, palette.outline, RoundedCornerShape(8.dp))
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onSetDesyncMode(desyncMode)
+            }
+            .semantics { this.isFocusable = false }
+    )
+
+    // Split tunnel status
+    OutlinedTextField(
+        value = if (isSplitTunnelActive) strings.labelOn else strings.labelOff,
+        onValueChange = { /* readonly field */ },
+        readOnly = true,
+        modifier = Modifier
+            .width(100.dp)
+            .height(48.dp)
+            .background(palette.surface)
+            .border(1.dp, palette.outline, RoundedCornerShape(8.dp))
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleSplitTunnel(!isSplitTunnelActive)
+            }
+            .semantics { this.isFocusable = false }
+    )
 }
 
 private fun isSameDnsEndpoint(a: String, b: String): Boolean {
