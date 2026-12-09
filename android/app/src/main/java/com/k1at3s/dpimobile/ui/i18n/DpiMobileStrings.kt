@@ -229,6 +229,8 @@ data class DpiMobileStrings(
     val biometricPromptSubtitle: String = if (isTurkish) "Uygulamayı açmak için kimliğini doğrula" else "Authenticate to open the app",
     val biometricFallback: String = if (isTurkish) "Kilit ekranı PIN’i" else "Use screen lock PIN",
     val lockedMessage: String = if (isTurkish) "Uygulama kilitli — kimlik doğrula" else "App locked — authenticate",
+    val labelSplitTunnel: String = if (isTurkish) "Split tunnel" else "Split tunnel",
+    val labelSplitDomains: String = if (isTurkish) "Split domains" else "Split domains",
     val labelAutoConnectBoot: String = "Auto-connect on boot",
     val subtitleAutoConnectBoot: String = "Reconnect after device restart if VPN permission is granted",
     val labelExportDiagnostics: String = "Export Diagnostics",

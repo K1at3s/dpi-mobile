@@ -203,6 +203,21 @@ fun SettingsScreen(
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(url)),
             )
+            // Split tunnel per-profile settings
+            val profile = connectionProfiles.firstOrNull { it.id == activeProfileId }
+            if (profile != null) {
+                InsetGroupedRow(
+                    title = strings.labelSplitTunnel,
+                    subtitle = if (profile.splitPackages.isNotEmpty()) "${profile.splitPackages.size} paket" else strings.labelNone,
+                    trailing = { }
+                )
+                InsetGroupedRow(
+                    title = strings.labelSplitDomains,
+                    subtitle = if (profile.splitDomains.isNotEmpty()) "${profile.splitDomains.size} domain" else strings.labelNone,
+                    trailing = { }
+                )
+            }
+
         }
     }
 
@@ -299,6 +314,7 @@ fun SettingsScreen(
                 onDeleteProfile = onDeleteProfile,
                 onRenameProfile = onRenameProfile,
                 onDuplicateProfile = onDuplicateProfile,
+                showSplitTunnel = true,
             )
             Spacer(Modifier.height(sectionGap))
 
