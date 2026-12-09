@@ -59,6 +59,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.URL
 import java.net.URI
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -270,6 +273,12 @@ fun computeSettingsChangeSummary(current: DpiMobileSettings, baseline: DpiMobile
     }
 }
 
+data class DnsLatencyResult(
+    val name: String,
+    val address: String,
+    val latencyMs: Long?,
+)
+
 class DpiMobileViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = SettingsRepository(application.applicationContext)
@@ -296,6 +305,40 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val p = SettingsRepository.settingsToPayload(s)
         ps.firstOrNull { it.settings == p }?.id
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _dnsLatencies = MutableStateFlow<List<DnsLatencyResult>>(emptyList())
+    val dnsLatencies: StateFlow<List<DnsLatencyResult>> = _dnsLatencies.asStateFlow()
+
+    fun testDnsLatency() {
+        if (_dnsLatencies.value.isNotEmpty()) return
+        viewModelScope.launch {
+            val targets = listOf(
+                "Cloudflare" to "1.1.1.1",
+                "Google" to "8.8.8.8",
+                "AdGuard" to "94.140.14.140",
+                "Quad9" to "9.9.9.9",
+                "Cloudflare DoH" to "https://cloudflare-dns.com/dns-query",
+                "Google DoH" to "https://dns.google/dns-query",
+            )
+            val results = withContext(Dispatchers.IO) {
+                targets.map { (name, address) ->
+                    val (host, port) = if (address.startsWith("https://", ignoreCase = true)) {
+                        val url = runCatching { URL(address) }.getOrNull()
+                        (url?.host ?: address) to (url?.port?.takeIf { it > 0 } ?: 443)
+                    } else address to 53
+                    val ms = runCatching {
+                        val start = System.currentTimeMillis()
+                        Socket().use { socket ->
+                            socket.connect(InetSocketAddress(host, port), 1500)
+                        }
+                        System.currentTimeMillis() - start
+                    }.getOrNull()
+                    DnsLatencyResult(name, address, ms)
+                }
+            }
+            _dnsLatencies.value = results
+        }
+    }
 
     val tunnelState: StateFlow<TunnelRuntimeSnapshot> = TunnelRuntimeState.state
 

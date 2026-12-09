@@ -105,6 +105,7 @@ import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.DpiMobileSettings
 import com.k1at3s.dpimobile.ui.DoctorUiState
+import com.k1at3s.dpimobile.ui.DnsLatencyResult
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.ui.components.HairlineRule
 import com.k1at3s.dpimobile.ui.components.InsetGroupedCard
@@ -179,6 +180,8 @@ fun SettingsScreen(
     onRenameProfile: (String, String) -> Unit = { _, _ -> },
     onDuplicateProfile: (String) -> Unit = {},
     activeProfileId: String? = null,
+    dnsLatencies: List<DnsLatencyResult> = emptyList(),
+    onTestDnsLatency: () -> Unit = {},
     doctorState: DoctorUiState = DoctorUiState(),
     onRunDoctor: () -> Unit = {},
 ) {
@@ -421,12 +424,15 @@ private fun DnsSettingsSection(
     enableDoh: Boolean,
     blockQuic: Boolean,
     ipv4Only: Boolean,
+    dnsLatencies: List<DnsLatencyResult> = emptyList(),
+    onTestDnsLatency: () -> Unit = {},
     onSetDnsAddr: (String) -> Unit,
     onSetEnableDoh: (Boolean) -> Unit,
     onSetBlockQuic: (Boolean) -> Unit,
     onSetIpv4Only: (Boolean) -> Unit,
 ) {
     val strings = LocalDpiMobileStrings.current
+    val palette = DpiMobileThemeTokens.palette
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
 
@@ -493,6 +499,18 @@ private fun DnsSettingsSection(
                     },
                 )
             }
+
+            HairlineRule(startIndent = 16.dp)
+
+            InsetGroupedRow(
+                title = strings.actionTestDnsLatency,
+                subtitle = if (dnsLatencies.isEmpty()) strings.subtitleTestDnsLatency else {
+                    val best = dnsLatencies.filter { it.latencyMs != null }.minByOrNull { it.latencyMs!! }
+                    if (best != null) strings.fastestDns(best.name, best.latencyMs!!) else strings.subtitleTestDnsLatency
+                },
+                onClick = onTestDnsLatency,
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
+            )
 
             HairlineRule(startIndent = 16.dp)
 
