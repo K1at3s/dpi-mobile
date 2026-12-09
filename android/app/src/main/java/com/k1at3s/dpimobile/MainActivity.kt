@@ -269,7 +269,8 @@ class MainActivity : ComponentActivity() {
             requestConnect()
         }
 
-        val openSettings = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES
+        val openSettings = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES ||
+            intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
         setContent {
             DpiMobileAppRoot(
                 viewModel = viewModel,
@@ -443,6 +444,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_AUTO_CONNECT = "com.k1at3s.dpimobile.extra.AUTO_CONNECT"
+        const val EXTRA_OPEN_SETTINGS = "com.k1at3s.dpimobile.extra.OPEN_SETTINGS"
         private const val KEY_NOTIF_PERMISSION_REQUESTED = "notif_permission_requested_session"
         private const val SETTINGS_EXPORT_FILENAME = "dpi-mobile-settings.json"
         private const val MAX_IMPORT_BYTES = 256 * 1024
