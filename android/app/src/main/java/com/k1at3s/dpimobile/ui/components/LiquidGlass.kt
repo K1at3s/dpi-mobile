@@ -118,10 +118,10 @@ fun rememberGlassTiltState(enabled: Boolean = true): State<Offset> {
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        val registered = sensor != null &&
+        val registered = manager != null && sensor != null &&
             manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose {
-            if (registered) manager.unregisterListener(listener)
+            if (registered) manager?.unregisterListener(listener)
         }
     }
     return tilt
@@ -177,7 +177,7 @@ half4 main(float2 coord) {
     half3 avg = (s0 + s1 + s2 + s3 + s4) * 0.2;
     float luma = dot(avg, half3(0.299, 0.587, 0.114));
 
-    float themed = mix(0.18, 0.82, uDarkTheme);
+    float themed = mix(0.82, 0.18, uDarkTheme);
     float adapted = clamp(mix(themed, luma, 0.6), 0.0, 1.0);
     half3 tint = mix(half3(0.0), half3(1.0), adapted);
     float tintAlpha = uTintStrength * (0.35 + 0.65 * abs(adapted * 2.0 - 1.0));
