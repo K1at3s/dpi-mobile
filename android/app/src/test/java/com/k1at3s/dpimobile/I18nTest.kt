@@ -100,7 +100,7 @@ class I18nTest {
         assertTrue(legacyParsed.isSuccess)
         assertEquals(AppLanguage.SYSTEM, legacyParsed.getOrThrow().language)
 
-        val invalidLang = """{"desync_mode":"combo","dns_addr":"1.1.1.1","language":"fr"}"""
+        val invalidLang = """{"desync_mode":"combo","dns_addr":"1.1.1.1","language":"xx"}"""
         assertTrue(SettingsRepository.parseSettingsJson(invalidLang).isFailure)
     }
 
@@ -234,9 +234,9 @@ class I18nTest {
                 "Desteklenmeyen tema tercihi: neon",
             ),
             Triple(
-                SettingsImportException.InvalidLanguage("fr"),
-                "Unsupported language preference: fr",
-                "Desteklenmeyen dil tercihi: fr",
+                SettingsImportException.InvalidLanguage("xx"),
+                "Unsupported language preference: xx",
+                "Desteklenmeyen dil tercihi: xx",
             ),
         )
 

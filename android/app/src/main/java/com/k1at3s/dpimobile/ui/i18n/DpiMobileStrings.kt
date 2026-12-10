@@ -10,342 +10,321 @@ import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.vpn.TunnelPhase
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.Locale
 
 @Immutable
-@Serializable
-data class DpiMobileStrings(
-    val languageCode: String,
-
-    // ── Navigation Tabs ──
-    val tabTunnel: String,
-    val tabApps: String,
-    val tabSettings: String,
-
-    // ── Common Actions & Values ──
-    val actionConnect: String,
-    val actionDisconnect: String,
-    val actionReconnect: String,
-    val actionDone: String,
-    val actionCancel: String = "Cancel",
-    val actionDismiss: String,
-    val actionUndo: String,
-    val actionApply: String,
-    val actionGotIt: String = "Got it",
-    val onboardingTitle: String = "Welcome to DPI Mobile",
-    val onboardingBody: String = "Connect uses Android VPN permission. Allow notifications for status, and use Always-on VPN in System settings if you want automatic protection.",
-    val actionAdd: String,
-    val actionOpen: String,
-    val actionDownload: String,
-    val actionCopy: String,
-    val actionCopied: String,
-    val actionRerun: String,
-    val actionClearSearch: String,
-    val valueEnabled: String,
-    val valueOff: String,
-    val labelOn: String = "On",
-    val labelOff: String = "Off",
-    val valueAllowed: String,
-    val valueAllApps: String,
-    val customDohLabel: String,
-
-    // ── Tunnel Status & Hero ──
-    val statusConnected: String,
-    val statusConnecting: String,
-    val statusConnectingEllipsis: String,
-    val statusNotConnected: String,
-    val statusDisconnected: String,
-    val statusConnectionError: String,
-    val statusTunnelError: String,
-    val statusPassed: String,
-    val statusFailed: String,
-    val heroEstablishingTunnel: String,
-    val heroTunnelReady: String,
-    val heroTunnelStoppedUnexpectedly: String,
-
-    // ── Floating Chrome & Reconnect ──
-    val reconnectSettingsChanged: String,
-    val reconnectToApply: String,
-    val reconnectToApplyPrefix: String,
-    val accessoryEstablishingTunnel: String,
-    val accessoryConnectionInterrupted: String,
-    val accessoryTapToOpen: String,
-    val cdReconnectTunnel: String,
-    val cdDisconnectTunnel: String,
-    val changeKeyMode: String,
-    val changeKeyChunk: String,
-    val changeKeyDns: String,
-    val changeKeyDoh: String,
-    val changeKeyIpv4: String,
-    val changeKeyQuic: String,
-    val changeKeyBypass: String,
-    val changeKeyApps: String,
-
-    // ── Tunnel Dashboard Telemetry & Profile ──
-    val sectionConnection: String,
-    val sectionProfile: String,
-    val metricDownload: String,
-    val metricUpload: String,
-    val metricUptime: String,
-    val metricActivity: String,
-    val metricStrategy: String,
-    val metricMode: String,
-    val metricDns: String,
-    val metricQuicBlocked: String,
-    val metricQuicBlocking: String,
-    val metricDroppedPackets: String,
-    val metricSplitTunnel: String,
-    val cdLiveThroughputPrefix: String,
-    val splitNoneProtected: String,
-    val splitBypassedSuffix: String,
-    val splitRoutedSuffix: String,
-
-    // ── Stage Labels ──
-    val stageWord: String,
-    val stageCombo: String,
-    val stageOobSni: String,
-    val stageMultiOob: String,
-    val stageFineFragment: String,
-    val stageDeepStorm: String,
-    val stageSlowSni: String,
-    val stagePassthrough: String,
-
-    // ── Diagnostics & Engine Logs Sheets ──
-    val diagnosticsTitle: String,
-    val sectionDiagnostics: String = "Diagnostics",
-    val actionRunDiagnostics: String = "Run connectivity test",
-    val diagnosticsRunHint: String = "Check DNS, DoH, and TLS connectivity",
-    val diagnosticsChecksHeader: String,
-    val diagnosticsRunning: String,
-    val diagnosticsEmptyReturned: String,
-    val diagnosticsTapToRun: String,
-    val diagnosticsShareSubject: String,
-    val diagnosticsShareChooser: String,
-    val cdShareDiagnostics: String,
-    val logsTitle: String,
-    val logsEmptyTitle: String,
-    val logsEmptySubtitle: String,
-    val logsClipboardLabel: String,
-
-    // ── Diagnostics Report ──
-    val reportHeader: String,
-    val reportAppVersionLabel: String,
-    val reportEngineLabel: String,
-    val reportTunnelStateLabel: String,
-    val reportActiveStageLabel: String,
-    val reportDesyncModeLabel: String,
-    val reportChunkParam: String,
-    val reportIpv4OnlyLabel: String,
-    val reportStateEnabled: String,
-    val reportStateDisabled: String,
-    val reportYes: String,
-    val reportNo: String,
-    val reportBypassDomainsLabel: String,
-    val reportProbesLabel: String,
-    val reportProbesNotRun: String,
-    val reportBadgePass: String,
-    val reportBadgeFail: String,
-
-    // ── Apps (Split Tunneling) ──
-    val appsTitle: String,
-    val splitModeBypassSelected: String,
-    val splitModeOnlySelected: String,
-    val appsBypassSelectedFooter: String,
-    val appsOnlySelectedFooter: String,
-    val cdResetSelectedApps: String,
-    val filterAll: String,
-    val filterSelected: String,
-    val filterSystem: String,
-    val filterSelectVisible: String = "Select visible",
-    val filterDeselectVisible: String = "Deselect visible",
-    val badgeSystem: String,
-    val appsLoading: String,
-    val appsEmptySelectedTitle: String,
-    val appsEmptySearchTitle: String,
-    val appsEmptyAllTitle: String,
-    val appsEmptySelectedSubtitle: String,
-    val appsEmptySearchSubtitle: String,
-    val appsEmptyAllSubtitle: String,
-    val appsSearchPlaceholder: String,
-    val cdClearSearch: String,
-
-    // ── Settings Screen ──
-    val settingsTitle: String,
-    val sectionDesyncEngine: String,
-    val desyncComboLabel: String,
-    val desyncComboSummary: String,
-    val desyncTlsRecordLabel: String,
-    val desyncTlsRecordSummary: String,
-    val desyncFragmentLabel: String,
-    val desyncFragmentSummary: String,
-    val desyncSplitLabel: String,
-    val desyncSplitSummary: String,
-    val labelChunkSize: String,
-    val cdDecreaseChunkSize: String,
-    val cdIncreaseChunkSize: String,
-    val footerDesyncEngine: String,
-
-    val sectionDnsPrivacy: String,
-    val placeholderCustomDns: String,
-    val errorInvalidDns: String,
-    val labelDoh: String,
-    val subtitleDohRequired: String,
-    val subtitleDohDefault: String,
-    val labelBlockQuic: String,
-    val subtitleBlockQuic: String,
-    val labelIpv4Only: String,
-    val subtitleIpv4Only: String,
-    val footerDnsPrivacy: String,
-
-    val sectionBypassDomains: String,
-    val placeholderAddDomain: String,
-    val errorInvalidDomain: String,
-    val footerBypassDomains: String,
-
-    val sectionAppearance: String,
-    val themeSystem: String,
-    val themeDark: String,
-    val themeLight: String,
-    val labelGlassUi: String,
-    val subtitleGlassUi: String,
-    val glassModeOff: String = "Off",
-    val glassModeFrosted: String = "Frosted",
-    val glassModeSoft: String = "Soft",
-    val glassModeLiquid: String = "Liquid",
-
-    // ── Connection Mode ──────────────────────
-    val labelConnectionMode: String = "Connection Mode",
-    val labelDesyncMode: String = "Desync Mode",
-    val labelSplitTunnel: String = "Split Tunnel",
-    val labelNone: String = "None",
-
-    val sectionLanguage: String,
-    val languageSystem: String,
-    val languageEnglish: String,
-    val languageTurkish: String,
-
-    val sectionSystem: String,
-    val labelClearCache: String,
-    val subtitleClearCache: String,
-    val labelSystemVpn: String,
-    val subtitleSystemVpn: String,
-    val labelBiometricLock: String = if (languageCode == "tr") "Biyometrik kilit" else "Biometric lock",
-    val subtitleBiometricLock: String = if (languageCode == "tr") "Uygulamayı açarken parmak izi/yüz doğrulaması iste" else "Require fingerprint/face when opening the app",
-    val biometricPromptTitle: String = if (languageCode == "tr") "DPI Mobile kilidi" else "DPI Mobile lock",
-    val biometricPromptSubtitle: String = if (languageCode == "tr") "Uygulamayı açmak için kimliğini doğrula" else "Authenticate to open the app",
-    val biometricFallback: String = if (languageCode == "tr") "Kilit ekranı PIN’i" else "Use screen lock PIN",
-    val lockedMessage: String = if (languageCode == "tr") "Uygulama kilitli — kimlik doğrula" else "App locked — authenticate",
-    val labelSplitDomains: String = if (languageCode == "tr") "Split domains" else "Split domains",
-    val labelAutoConnectBoot: String = "Auto-connect on boot",
-    val subtitleAutoConnectBoot: String = "Reconnect after device restart if VPN permission is granted",
-    val labelExportDiagnostics: String = "Export Diagnostics",
-    val subtitleExportDiagnostics: String = "Share logs, config, and device info",
-
-    val sectionBackupRestore: String,
-    val labelExportSettings: String,
-    val subtitleExportSettings: String,
-    val labelImportSettings: String,
-    val subtitleImportSettings: String,
-    val labelExportEncrypted: String = "Export encrypted backup",
-    val subtitleExportEncrypted: String = "Password-protected JSON backup",
-    val labelBackupPassword: String = "Backup password",
-    val importEncryptedFailed: String = "Encrypted import failed (wrong password or corrupt file)",
-    val crashLogCleared: String = "Crash log cleared",
-    val errorNoNetworkWaiting: String = if (languageCode == "tr") "Ağ yok. Bağlantı bekleniyor…" else "No network. Waiting for connection…",
-    val actionTestDnsLatency: String = if (languageCode == "tr") "DNS gecikmesini test et" else "Test DNS latency",
-    val subtitleTestDnsLatency: String = if (languageCode == "tr") "En hızlı DNS önerisini al" else "Find the fastest DNS for you",
-    val labelSpeedHistory: String = if (languageCode == "tr") "Hız geçmişi (1/5/15 dk)" else "Speed history (1/5/15 min)",
-    val labelStageTimeline: String = if (languageCode == "tr") "Aşama geçişleri" else "Stage timeline",
-    val labelClearCrashLog: String = "Clear crash log",
-    val subtitleClearCrashLog: String = "Delete last crash report",
-    val sectionProfiles: String = "Profiles",
-    val labelSaveProfile: String = "Save current as profile",
-    val profileSaved: String = "Profile saved",
-    val profileApplied: String = "Profile applied",
-    val profileNameHint: String = "Profile name",
-    val actionDelete: String = "Delete",
-    val actionRename: String = "Rename",
-    val actionDuplicate: String = "Copy",
-    val labelRenameProfile: String = "Rename profile",
-    val profileActive: String = "Active",
-    val footerBackupRestore: String,
-
-    val sectionUpdates: String,
-    val updateAvailable: String,
-    val updateAvailableTitle: String,
-    val subtitleOpenRelease: String,
-    val labelCheckForUpdates: String,
-    val updateUpToDate: String,
-    val updateCheckFailed: String,
-    val updateDownloading: String = "Downloading update…",
-    val updateDownloadFailed: String = "Update download failed",
-    val updateInstallPermission: String = "Allow install from this app to update",
-    val cdDismissUpdate: String,
-
-    val sectionAbout: String,
-    val labelGitHubRepo: String,
-    val labelChangelog: String = "What's new",
-    val subtitleChangelog: String = "Recent changes in this build",
-    val changelogBody: String = "• Glass modes, profiles, encrypted backup import/export\n• Boot auto-connect, QS deep-link, better error mapping\n• Log search/export, connectivity test, i18n 106 locales\n• Widget/detail widget, notification pause/reconnect",
-
-    // ── Feedback & ViewModel Messages ──
-    val feedbackVpnPermissionDenied: String,
-    val feedbackVpnPermissionRequired: String,
-    val feedbackExportSerializeFailed: String,
-    val feedbackSettingsExported: String,
-    val feedbackSettingsExportFailed: String,
-    val feedbackImportFileTooLarge: String,
-    val feedbackImportReadFailed: String,
-    val feedbackImportFileEmpty: String,
-    val feedbackFilePickerUnavailable: String,
-    val feedbackSystemVpnUnavailable: String,
-    val feedbackCacheCleared: String,
-    val feedbackCacheClearFailed: String,
-    val importEmpty: String,
-    val importTooLarge: String,
-    val importInvalidJson: String,
-    val importUnrecognizedFormat: String,
-    val importEncryptedBackup: String = "Encrypted backup: enter password in encrypted import",
-    val importInvalidSchema: String,
-    val importUnsupportedSchemaPrefix: String,
-    val importInvalidDesyncModePrefix: String,
-    val importInvalidDnsPrefix: String,
-    val importInvalidSplitModePrefix: String,
-    val importInvalidThemePrefix: String,
-    val importInvalidLanguagePrefix: String,
-    val importSuccess: String,
-    val importSuccessReconnect: String,
-
-    // ── VPN Service, Notifications, Tile & Widget ──
-    val notificationChannelName: String,
-    val notificationChannelDesc: String,
-    val notificationActionDisconnect: String,
-    val notificationActionReconnect: String,
-    val notificationActionPause5m: String = "Pause 5m",
-    val notificationTitleConnected: String,
-    val notificationTitleConnecting: String,
-    val notificationSubtitleConnecting: String,
-    val notificationPermissionHint: String,
-    val notificationSettingsAction: String,
-    val errorBackgroundStartBlocked: String,
-    val errorNativeEngineLoadFailed: String,
-    val errorVpnInterfaceFailed: String,
-    val errorEngineStartFailed: String,
-    val errorEngineExitedImmediately: String,
-    val errorVpnBackgroundStart: String,
-    val errorVpnReconnect: String,
-    val tileStarting: String,
-    val tileOff: String,
-    val widgetStatusConnected: String,
-    val widgetStatusConnecting: String,
-    val widgetStatusOff: String,
-    val widgetStatusError: String,
-    val widgetActionConnect: String,
-    val widgetActionDisconnect: String,
+@Serializable(with = DpiMobileStringsSerializer::class)
+class DpiMobileStrings internal constructor(
+    internal val values: Map<String, String>,
 ) {
+    val languageCode: String = values["languageCode"] ?: "en"
+    val tabTunnel: String = values["tabTunnel"] ?: ""
+    val tabApps: String = values["tabApps"] ?: ""
+    val tabSettings: String = values["tabSettings"] ?: ""
+    val actionConnect: String = values["actionConnect"] ?: ""
+    val actionDisconnect: String = values["actionDisconnect"] ?: ""
+    val actionReconnect: String = values["actionReconnect"] ?: ""
+    val actionDone: String = values["actionDone"] ?: ""
+    val actionCancel: String = values["actionCancel"] ?: "Cancel"
+    val actionDismiss: String = values["actionDismiss"] ?: ""
+    val actionUndo: String = values["actionUndo"] ?: ""
+    val actionApply: String = values["actionApply"] ?: ""
+    val actionGotIt: String = values["actionGotIt"] ?: "Got it"
+    val onboardingTitle: String = values["onboardingTitle"] ?: "Welcome to DPI Mobile"
+    val onboardingBody: String = values["onboardingBody"] ?: "Connect uses Android VPN permission. Allow notifications for status, and use Always-on VPN in System settings if you want automatic protection."
+    val actionAdd: String = values["actionAdd"] ?: ""
+    val actionOpen: String = values["actionOpen"] ?: ""
+    val actionDownload: String = values["actionDownload"] ?: ""
+    val actionCopy: String = values["actionCopy"] ?: ""
+    val actionCopied: String = values["actionCopied"] ?: ""
+    val actionRerun: String = values["actionRerun"] ?: ""
+    val actionClearSearch: String = values["actionClearSearch"] ?: ""
+    val valueEnabled: String = values["valueEnabled"] ?: ""
+    val valueOff: String = values["valueOff"] ?: ""
+    val labelOn: String = values["labelOn"] ?: "On"
+    val labelOff: String = values["labelOff"] ?: "Off"
+    val valueAllowed: String = values["valueAllowed"] ?: ""
+    val valueAllApps: String = values["valueAllApps"] ?: ""
+    val customDohLabel: String = values["customDohLabel"] ?: ""
+    val statusConnected: String = values["statusConnected"] ?: ""
+    val statusConnecting: String = values["statusConnecting"] ?: ""
+    val statusConnectingEllipsis: String = values["statusConnectingEllipsis"] ?: ""
+    val statusNotConnected: String = values["statusNotConnected"] ?: ""
+    val statusDisconnected: String = values["statusDisconnected"] ?: ""
+    val statusConnectionError: String = values["statusConnectionError"] ?: ""
+    val statusTunnelError: String = values["statusTunnelError"] ?: ""
+    val statusPassed: String = values["statusPassed"] ?: ""
+    val statusFailed: String = values["statusFailed"] ?: ""
+    val heroEstablishingTunnel: String = values["heroEstablishingTunnel"] ?: ""
+    val heroTunnelReady: String = values["heroTunnelReady"] ?: ""
+    val heroTunnelStoppedUnexpectedly: String = values["heroTunnelStoppedUnexpectedly"] ?: ""
+    val reconnectSettingsChanged: String = values["reconnectSettingsChanged"] ?: ""
+    val reconnectToApply: String = values["reconnectToApply"] ?: ""
+    val reconnectToApplyPrefix: String = values["reconnectToApplyPrefix"] ?: ""
+    val accessoryEstablishingTunnel: String = values["accessoryEstablishingTunnel"] ?: ""
+    val accessoryConnectionInterrupted: String = values["accessoryConnectionInterrupted"] ?: ""
+    val accessoryTapToOpen: String = values["accessoryTapToOpen"] ?: ""
+    val cdReconnectTunnel: String = values["cdReconnectTunnel"] ?: ""
+    val cdDisconnectTunnel: String = values["cdDisconnectTunnel"] ?: ""
+    val changeKeyMode: String = values["changeKeyMode"] ?: ""
+    val changeKeyChunk: String = values["changeKeyChunk"] ?: ""
+    val changeKeyDns: String = values["changeKeyDns"] ?: ""
+    val changeKeyDoh: String = values["changeKeyDoh"] ?: ""
+    val changeKeyIpv4: String = values["changeKeyIpv4"] ?: ""
+    val changeKeyQuic: String = values["changeKeyQuic"] ?: ""
+    val changeKeyBypass: String = values["changeKeyBypass"] ?: ""
+    val changeKeyApps: String = values["changeKeyApps"] ?: ""
+    val sectionConnection: String = values["sectionConnection"] ?: ""
+    val sectionProfile: String = values["sectionProfile"] ?: ""
+    val metricDownload: String = values["metricDownload"] ?: ""
+    val metricUpload: String = values["metricUpload"] ?: ""
+    val metricUptime: String = values["metricUptime"] ?: ""
+    val metricActivity: String = values["metricActivity"] ?: ""
+    val metricStrategy: String = values["metricStrategy"] ?: ""
+    val metricMode: String = values["metricMode"] ?: ""
+    val metricDns: String = values["metricDns"] ?: ""
+    val metricQuicBlocked: String = values["metricQuicBlocked"] ?: ""
+    val metricQuicBlocking: String = values["metricQuicBlocking"] ?: ""
+    val metricDroppedPackets: String = values["metricDroppedPackets"] ?: ""
+    val metricSplitTunnel: String = values["metricSplitTunnel"] ?: ""
+    val cdLiveThroughputPrefix: String = values["cdLiveThroughputPrefix"] ?: ""
+    val splitNoneProtected: String = values["splitNoneProtected"] ?: ""
+    val splitBypassedSuffix: String = values["splitBypassedSuffix"] ?: ""
+    val splitRoutedSuffix: String = values["splitRoutedSuffix"] ?: ""
+    val stageWord: String = values["stageWord"] ?: ""
+    val stageCombo: String = values["stageCombo"] ?: ""
+    val stageOobSni: String = values["stageOobSni"] ?: ""
+    val stageMultiOob: String = values["stageMultiOob"] ?: ""
+    val stageFineFragment: String = values["stageFineFragment"] ?: ""
+    val stageDeepStorm: String = values["stageDeepStorm"] ?: ""
+    val stageSlowSni: String = values["stageSlowSni"] ?: ""
+    val stagePassthrough: String = values["stagePassthrough"] ?: ""
+    val diagnosticsTitle: String = values["diagnosticsTitle"] ?: ""
+    val sectionDiagnostics: String = values["sectionDiagnostics"] ?: "Diagnostics"
+    val actionRunDiagnostics: String = values["actionRunDiagnostics"] ?: "Run connectivity test"
+    val diagnosticsRunHint: String = values["diagnosticsRunHint"] ?: "Check DNS, DoH, and TLS connectivity"
+    val diagnosticsChecksHeader: String = values["diagnosticsChecksHeader"] ?: ""
+    val diagnosticsRunning: String = values["diagnosticsRunning"] ?: ""
+    val diagnosticsEmptyReturned: String = values["diagnosticsEmptyReturned"] ?: ""
+    val diagnosticsTapToRun: String = values["diagnosticsTapToRun"] ?: ""
+    val diagnosticsShareSubject: String = values["diagnosticsShareSubject"] ?: ""
+    val diagnosticsShareChooser: String = values["diagnosticsShareChooser"] ?: ""
+    val cdShareDiagnostics: String = values["cdShareDiagnostics"] ?: ""
+    val logsTitle: String = values["logsTitle"] ?: ""
+    val logsEmptyTitle: String = values["logsEmptyTitle"] ?: ""
+    val logsEmptySubtitle: String = values["logsEmptySubtitle"] ?: ""
+    val logsClipboardLabel: String = values["logsClipboardLabel"] ?: ""
+    val reportHeader: String = values["reportHeader"] ?: ""
+    val reportAppVersionLabel: String = values["reportAppVersionLabel"] ?: ""
+    val reportEngineLabel: String = values["reportEngineLabel"] ?: ""
+    val reportTunnelStateLabel: String = values["reportTunnelStateLabel"] ?: ""
+    val reportActiveStageLabel: String = values["reportActiveStageLabel"] ?: ""
+    val reportDesyncModeLabel: String = values["reportDesyncModeLabel"] ?: ""
+    val reportChunkParam: String = values["reportChunkParam"] ?: ""
+    val reportIpv4OnlyLabel: String = values["reportIpv4OnlyLabel"] ?: ""
+    val reportStateEnabled: String = values["reportStateEnabled"] ?: ""
+    val reportStateDisabled: String = values["reportStateDisabled"] ?: ""
+    val reportYes: String = values["reportYes"] ?: ""
+    val reportNo: String = values["reportNo"] ?: ""
+    val reportBypassDomainsLabel: String = values["reportBypassDomainsLabel"] ?: ""
+    val reportProbesLabel: String = values["reportProbesLabel"] ?: ""
+    val reportProbesNotRun: String = values["reportProbesNotRun"] ?: ""
+    val reportBadgePass: String = values["reportBadgePass"] ?: ""
+    val reportBadgeFail: String = values["reportBadgeFail"] ?: ""
+    val appsTitle: String = values["appsTitle"] ?: ""
+    val splitModeBypassSelected: String = values["splitModeBypassSelected"] ?: ""
+    val splitModeOnlySelected: String = values["splitModeOnlySelected"] ?: ""
+    val appsBypassSelectedFooter: String = values["appsBypassSelectedFooter"] ?: ""
+    val appsOnlySelectedFooter: String = values["appsOnlySelectedFooter"] ?: ""
+    val cdResetSelectedApps: String = values["cdResetSelectedApps"] ?: ""
+    val filterAll: String = values["filterAll"] ?: ""
+    val filterSelected: String = values["filterSelected"] ?: ""
+    val filterSystem: String = values["filterSystem"] ?: ""
+    val filterSelectVisible: String = values["filterSelectVisible"] ?: "Select visible"
+    val filterDeselectVisible: String = values["filterDeselectVisible"] ?: "Deselect visible"
+    val badgeSystem: String = values["badgeSystem"] ?: ""
+    val appsLoading: String = values["appsLoading"] ?: ""
+    val appsEmptySelectedTitle: String = values["appsEmptySelectedTitle"] ?: ""
+    val appsEmptySearchTitle: String = values["appsEmptySearchTitle"] ?: ""
+    val appsEmptyAllTitle: String = values["appsEmptyAllTitle"] ?: ""
+    val appsEmptySelectedSubtitle: String = values["appsEmptySelectedSubtitle"] ?: ""
+    val appsEmptySearchSubtitle: String = values["appsEmptySearchSubtitle"] ?: ""
+    val appsEmptyAllSubtitle: String = values["appsEmptyAllSubtitle"] ?: ""
+    val appsSearchPlaceholder: String = values["appsSearchPlaceholder"] ?: ""
+    val cdClearSearch: String = values["cdClearSearch"] ?: ""
+    val settingsTitle: String = values["settingsTitle"] ?: ""
+    val sectionDesyncEngine: String = values["sectionDesyncEngine"] ?: ""
+    val desyncComboLabel: String = values["desyncComboLabel"] ?: ""
+    val desyncComboSummary: String = values["desyncComboSummary"] ?: ""
+    val desyncTlsRecordLabel: String = values["desyncTlsRecordLabel"] ?: ""
+    val desyncTlsRecordSummary: String = values["desyncTlsRecordSummary"] ?: ""
+    val desyncFragmentLabel: String = values["desyncFragmentLabel"] ?: ""
+    val desyncFragmentSummary: String = values["desyncFragmentSummary"] ?: ""
+    val desyncSplitLabel: String = values["desyncSplitLabel"] ?: ""
+    val desyncSplitSummary: String = values["desyncSplitSummary"] ?: ""
+    val labelChunkSize: String = values["labelChunkSize"] ?: ""
+    val cdDecreaseChunkSize: String = values["cdDecreaseChunkSize"] ?: ""
+    val cdIncreaseChunkSize: String = values["cdIncreaseChunkSize"] ?: ""
+    val footerDesyncEngine: String = values["footerDesyncEngine"] ?: ""
+    val sectionDnsPrivacy: String = values["sectionDnsPrivacy"] ?: ""
+    val placeholderCustomDns: String = values["placeholderCustomDns"] ?: ""
+    val errorInvalidDns: String = values["errorInvalidDns"] ?: ""
+    val labelDoh: String = values["labelDoh"] ?: ""
+    val subtitleDohRequired: String = values["subtitleDohRequired"] ?: ""
+    val subtitleDohDefault: String = values["subtitleDohDefault"] ?: ""
+    val labelBlockQuic: String = values["labelBlockQuic"] ?: ""
+    val subtitleBlockQuic: String = values["subtitleBlockQuic"] ?: ""
+    val labelIpv4Only: String = values["labelIpv4Only"] ?: ""
+    val subtitleIpv4Only: String = values["subtitleIpv4Only"] ?: ""
+    val footerDnsPrivacy: String = values["footerDnsPrivacy"] ?: ""
+    val sectionBypassDomains: String = values["sectionBypassDomains"] ?: ""
+    val placeholderAddDomain: String = values["placeholderAddDomain"] ?: ""
+    val errorInvalidDomain: String = values["errorInvalidDomain"] ?: ""
+    val footerBypassDomains: String = values["footerBypassDomains"] ?: ""
+    val sectionAppearance: String = values["sectionAppearance"] ?: ""
+    val themeSystem: String = values["themeSystem"] ?: ""
+    val themeDark: String = values["themeDark"] ?: ""
+    val themeLight: String = values["themeLight"] ?: ""
+    val labelGlassUi: String = values["labelGlassUi"] ?: ""
+    val subtitleGlassUi: String = values["subtitleGlassUi"] ?: ""
+    val glassModeOff: String = values["glassModeOff"] ?: "Off"
+    val glassModeFrosted: String = values["glassModeFrosted"] ?: "Frosted"
+    val glassModeSoft: String = values["glassModeSoft"] ?: "Soft"
+    val glassModeLiquid: String = values["glassModeLiquid"] ?: "Liquid"
+    val labelConnectionMode: String = values["labelConnectionMode"] ?: "Connection Mode"
+    val labelDesyncMode: String = values["labelDesyncMode"] ?: "Desync Mode"
+    val labelSplitTunnel: String = values["labelSplitTunnel"] ?: "Split Tunnel"
+    val labelNone: String = values["labelNone"] ?: "None"
+    val sectionLanguage: String = values["sectionLanguage"] ?: ""
+    val languageSystem: String = values["languageSystem"] ?: ""
+    val languageEnglish: String = values["languageEnglish"] ?: ""
+    val languageTurkish: String = values["languageTurkish"] ?: ""
+    val sectionSystem: String = values["sectionSystem"] ?: ""
+    val labelClearCache: String = values["labelClearCache"] ?: ""
+    val subtitleClearCache: String = values["subtitleClearCache"] ?: ""
+    val labelSystemVpn: String = values["labelSystemVpn"] ?: ""
+    val subtitleSystemVpn: String = values["subtitleSystemVpn"] ?: ""
+    val labelBiometricLock: String = values["labelBiometricLock"] ?: if (languageCode == "tr") "Biyometrik kilit" else "Biometric lock"
+    val subtitleBiometricLock: String = values["subtitleBiometricLock"] ?: if (languageCode == "tr") "Uygulamayı açarken parmak izi/yüz doğrulaması iste" else "Require fingerprint/face when opening the app"
+    val biometricPromptTitle: String = values["biometricPromptTitle"] ?: if (languageCode == "tr") "DPI Mobile kilidi" else "DPI Mobile lock"
+    val biometricPromptSubtitle: String = values["biometricPromptSubtitle"] ?: if (languageCode == "tr") "Uygulamayı açmak için kimliğini doğrula" else "Authenticate to open the app"
+    val biometricFallback: String = values["biometricFallback"] ?: if (languageCode == "tr") "Kilit ekranı PIN’i" else "Use screen lock PIN"
+    val lockedMessage: String = values["lockedMessage"] ?: if (languageCode == "tr") "Uygulama kilitli - kimlik doğrula" else "App locked - authenticate"
+    val labelSplitDomains: String = values["labelSplitDomains"] ?: if (languageCode == "tr") "Split domains" else "Split domains"
+    val labelAutoConnectBoot: String = values["labelAutoConnectBoot"] ?: "Auto-connect on boot"
+    val subtitleAutoConnectBoot: String = values["subtitleAutoConnectBoot"] ?: "Reconnect after device restart if VPN permission is granted"
+    val labelExportDiagnostics: String = values["labelExportDiagnostics"] ?: "Export Diagnostics"
+    val subtitleExportDiagnostics: String = values["subtitleExportDiagnostics"] ?: "Share logs, config, and device info"
+    val sectionBackupRestore: String = values["sectionBackupRestore"] ?: ""
+    val labelExportSettings: String = values["labelExportSettings"] ?: ""
+    val subtitleExportSettings: String = values["subtitleExportSettings"] ?: ""
+    val labelImportSettings: String = values["labelImportSettings"] ?: ""
+    val subtitleImportSettings: String = values["subtitleImportSettings"] ?: ""
+    val labelExportEncrypted: String = values["labelExportEncrypted"] ?: "Export encrypted backup"
+    val subtitleExportEncrypted: String = values["subtitleExportEncrypted"] ?: "Password-protected JSON backup"
+    val labelBackupPassword: String = values["labelBackupPassword"] ?: "Backup password"
+    val importEncryptedFailed: String = values["importEncryptedFailed"] ?: "Encrypted import failed (wrong password or corrupt file)"
+    val crashLogCleared: String = values["crashLogCleared"] ?: "Crash log cleared"
+    val errorNoNetworkWaiting: String = values["errorNoNetworkWaiting"] ?: if (languageCode == "tr") "Ağ yok. Bağlantı bekleniyor…" else "No network. Waiting for connection…"
+    val actionTestDnsLatency: String = values["actionTestDnsLatency"] ?: if (languageCode == "tr") "DNS gecikmesini test et" else "Test DNS latency"
+    val subtitleTestDnsLatency: String = values["subtitleTestDnsLatency"] ?: if (languageCode == "tr") "En hızlı DNS önerisini al" else "Find the fastest DNS for you"
+    val labelSpeedHistory: String = values["labelSpeedHistory"] ?: if (languageCode == "tr") "Hız geçmişi (1/5/15 dk)" else "Speed history (1/5/15 min)"
+    val labelStageTimeline: String = values["labelStageTimeline"] ?: if (languageCode == "tr") "Aşama geçişleri" else "Stage timeline"
+    val labelClearCrashLog: String = values["labelClearCrashLog"] ?: "Clear crash log"
+    val subtitleClearCrashLog: String = values["subtitleClearCrashLog"] ?: "Delete last crash report"
+    val sectionProfiles: String = values["sectionProfiles"] ?: "Profiles"
+    val labelSaveProfile: String = values["labelSaveProfile"] ?: "Save current as profile"
+    val profileSaved: String = values["profileSaved"] ?: "Profile saved"
+    val profileApplied: String = values["profileApplied"] ?: "Profile applied"
+    val profileNameHint: String = values["profileNameHint"] ?: "Profile name"
+    val actionDelete: String = values["actionDelete"] ?: "Delete"
+    val actionRename: String = values["actionRename"] ?: "Rename"
+    val actionDuplicate: String = values["actionDuplicate"] ?: "Copy"
+    val labelRenameProfile: String = values["labelRenameProfile"] ?: "Rename profile"
+    val profileActive: String = values["profileActive"] ?: "Active"
+    val footerBackupRestore: String = values["footerBackupRestore"] ?: ""
+    val sectionUpdates: String = values["sectionUpdates"] ?: ""
+    val updateAvailable: String = values["updateAvailable"] ?: ""
+    val updateAvailableTitle: String = values["updateAvailableTitle"] ?: ""
+    val subtitleOpenRelease: String = values["subtitleOpenRelease"] ?: ""
+    val labelCheckForUpdates: String = values["labelCheckForUpdates"] ?: ""
+    val updateUpToDate: String = values["updateUpToDate"] ?: ""
+    val updateCheckFailed: String = values["updateCheckFailed"] ?: ""
+    val updateDownloading: String = values["updateDownloading"] ?: "Downloading update…"
+    val updateDownloadFailed: String = values["updateDownloadFailed"] ?: "Update download failed"
+    val updateInstallPermission: String = values["updateInstallPermission"] ?: "Allow install from this app to update"
+    val cdDismissUpdate: String = values["cdDismissUpdate"] ?: ""
+    val sectionAbout: String = values["sectionAbout"] ?: ""
+    val labelGitHubRepo: String = values["labelGitHubRepo"] ?: ""
+    val labelChangelog: String = values["labelChangelog"] ?: "What's new"
+    val subtitleChangelog: String = values["subtitleChangelog"] ?: "Recent changes in this build"
+    val changelogBody: String = values["changelogBody"] ?: "• Glass modes, profiles, encrypted backup import/export\n• Boot auto-connect, QS deep-link, better error mapping\n• Log search/export, connectivity test, i18n 106 locales\n• Widget/detail widget, notification pause/reconnect"
+    val feedbackVpnPermissionDenied: String = values["feedbackVpnPermissionDenied"] ?: ""
+    val feedbackVpnPermissionRequired: String = values["feedbackVpnPermissionRequired"] ?: ""
+    val feedbackExportSerializeFailed: String = values["feedbackExportSerializeFailed"] ?: ""
+    val feedbackSettingsExported: String = values["feedbackSettingsExported"] ?: ""
+    val feedbackSettingsExportFailed: String = values["feedbackSettingsExportFailed"] ?: ""
+    val feedbackImportFileTooLarge: String = values["feedbackImportFileTooLarge"] ?: ""
+    val feedbackImportReadFailed: String = values["feedbackImportReadFailed"] ?: ""
+    val feedbackImportFileEmpty: String = values["feedbackImportFileEmpty"] ?: ""
+    val feedbackFilePickerUnavailable: String = values["feedbackFilePickerUnavailable"] ?: ""
+    val feedbackSystemVpnUnavailable: String = values["feedbackSystemVpnUnavailable"] ?: ""
+    val feedbackCacheCleared: String = values["feedbackCacheCleared"] ?: ""
+    val feedbackCacheClearFailed: String = values["feedbackCacheClearFailed"] ?: ""
+    val importEmpty: String = values["importEmpty"] ?: ""
+    val importTooLarge: String = values["importTooLarge"] ?: ""
+    val importInvalidJson: String = values["importInvalidJson"] ?: ""
+    val importUnrecognizedFormat: String = values["importUnrecognizedFormat"] ?: ""
+    val importEncryptedBackup: String = values["importEncryptedBackup"] ?: "Encrypted backup: enter password in encrypted import"
+    val importInvalidSchema: String = values["importInvalidSchema"] ?: ""
+    val importUnsupportedSchemaPrefix: String = values["importUnsupportedSchemaPrefix"] ?: ""
+    val importInvalidDesyncModePrefix: String = values["importInvalidDesyncModePrefix"] ?: ""
+    val importInvalidDnsPrefix: String = values["importInvalidDnsPrefix"] ?: ""
+    val importInvalidSplitModePrefix: String = values["importInvalidSplitModePrefix"] ?: ""
+    val importInvalidThemePrefix: String = values["importInvalidThemePrefix"] ?: ""
+    val importInvalidLanguagePrefix: String = values["importInvalidLanguagePrefix"] ?: ""
+    val importSuccess: String = values["importSuccess"] ?: ""
+    val importSuccessReconnect: String = values["importSuccessReconnect"] ?: ""
+    val notificationChannelName: String = values["notificationChannelName"] ?: ""
+    val notificationChannelDesc: String = values["notificationChannelDesc"] ?: ""
+    val notificationActionDisconnect: String = values["notificationActionDisconnect"] ?: ""
+    val notificationActionReconnect: String = values["notificationActionReconnect"] ?: ""
+    val notificationActionPause5m: String = values["notificationActionPause5m"] ?: "Pause 5m"
+    val notificationTitleConnected: String = values["notificationTitleConnected"] ?: ""
+    val notificationTitleConnecting: String = values["notificationTitleConnecting"] ?: ""
+    val notificationSubtitleConnecting: String = values["notificationSubtitleConnecting"] ?: ""
+    val notificationPermissionHint: String = values["notificationPermissionHint"] ?: ""
+    val notificationSettingsAction: String = values["notificationSettingsAction"] ?: ""
+    val errorBackgroundStartBlocked: String = values["errorBackgroundStartBlocked"] ?: ""
+    val errorNativeEngineLoadFailed: String = values["errorNativeEngineLoadFailed"] ?: ""
+    val errorVpnInterfaceFailed: String = values["errorVpnInterfaceFailed"] ?: ""
+    val errorEngineStartFailed: String = values["errorEngineStartFailed"] ?: ""
+    val errorEngineExitedImmediately: String = values["errorEngineExitedImmediately"] ?: ""
+    val errorVpnBackgroundStart: String = values["errorVpnBackgroundStart"] ?: ""
+    val errorVpnReconnect: String = values["errorVpnReconnect"] ?: ""
+    val tileStarting: String = values["tileStarting"] ?: ""
+    val tileOff: String = values["tileOff"] ?: ""
+    val widgetStatusConnected: String = values["widgetStatusConnected"] ?: ""
+    val widgetStatusConnecting: String = values["widgetStatusConnecting"] ?: ""
+    val widgetStatusOff: String = values["widgetStatusOff"] ?: ""
+    val widgetStatusError: String = values["widgetStatusError"] ?: ""
+    val widgetActionConnect: String = values["widgetActionConnect"] ?: ""
+    val widgetActionDisconnect: String = values["widgetActionDisconnect"] ?: ""
+
     val isTurkish: Boolean
         get() = languageCode == "tr"
 
@@ -615,8 +594,10 @@ data class DpiMobileStrings(
                     context.assets.open(path).bufferedReader().use { it.readText() }
                 }.getOrNull() ?: continue
                 val parsed = runCatching { json.decodeFromString<DpiMobileStrings>(loaded) }.getOrNull() ?: continue
-                cache[normalized] = parsed
-                return parsed
+                // Locale assets can lag behind newly added strings; fall back to English for missing keys.
+                val merged = DpiMobileStrings(EnglishStrings.values + parsed.values)
+                cache[normalized] = merged
+                return merged
             }
             return null
         }
@@ -647,538 +628,523 @@ data class DpiMobileStrings(
     }
 }
 
+object DpiMobileStringsSerializer : KSerializer<DpiMobileStrings> {
+    override val descriptor: SerialDescriptor =
+        buildClassSerialDescriptor("com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings")
+
+    override fun deserialize(decoder: Decoder): DpiMobileStrings {
+        val jsonDecoder = decoder as? JsonDecoder
+            ?: throw SerializationException("DpiMobileStrings requires a JSON decoder")
+        val obj = jsonDecoder.decodeJsonElement().jsonObject
+        return DpiMobileStrings(obj.mapValues { (_, element) -> element.jsonPrimitive.content })
+    }
+
+    override fun serialize(encoder: Encoder, value: DpiMobileStrings) {
+        val jsonEncoder = encoder as? JsonEncoder
+            ?: throw SerializationException("DpiMobileStrings requires a JSON encoder")
+        jsonEncoder.encodeJsonElement(
+            JsonObject(value.values.mapValues { (_, text) -> JsonPrimitive(text) }),
+        )
+    }
+}
+
 val EnglishStrings = DpiMobileStrings(
-    languageCode = "en",
-
-    tabTunnel = "Tunnel",
-    tabApps = "Apps",
-    tabSettings = "Settings",
-
-    actionConnect = "Connect",
-    actionDisconnect = "Disconnect",
-    actionReconnect = "Reconnect",
-    actionDone = "Done",
-    actionDismiss = "Dismiss",
-    actionUndo = "Undo",
-    actionApply = "Apply",
-    actionAdd = "Add",
-    actionOpen = "Open",
-    actionDownload = "Download",
-    actionCopy = "Copy",
-    actionCopied = "Copied",
-    actionRerun = "Re-run",
-    actionClearSearch = "Clear Search",
-    valueEnabled = "Enabled",
-    valueOff = "Off",
-    valueAllowed = "Allowed",
-    valueAllApps = "All Apps",
-    customDohLabel = "custom DoH",
-
-    statusConnected = "Connected",
-    statusConnecting = "Connecting",
-    statusConnectingEllipsis = "Connecting...",
-    statusNotConnected = "Not Connected",
-    statusDisconnected = "Disconnected",
-    statusConnectionError = "Connection Error",
-    statusTunnelError = "Tunnel Error",
-    statusPassed = "Passed",
-    statusFailed = "Failed",
-    heroEstablishingTunnel = "Establishing local tunnel...",
-    heroTunnelReady = "Local anti-DPI tunnel ready",
-    heroTunnelStoppedUnexpectedly = "Tunnel stopped unexpectedly",
-
-    reconnectSettingsChanged = "Settings Changed",
-    reconnectToApply = "Reconnect to apply",
-    reconnectToApplyPrefix = "Reconnect to apply",
-    accessoryEstablishingTunnel = "Establishing tunnel",
-    accessoryConnectionInterrupted = "Connection interrupted",
-    accessoryTapToOpen = "Tap to open tunnel",
-    cdReconnectTunnel = "Reconnect tunnel",
-    cdDisconnectTunnel = "Disconnect tunnel",
-    changeKeyMode = "Mode",
-    changeKeyChunk = "Chunk",
-    changeKeyDns = "DNS",
-    changeKeyDoh = "DoH",
-    changeKeyIpv4 = "IPv4",
-    changeKeyQuic = "QUIC",
-    changeKeyBypass = "Bypass",
-    changeKeyApps = "Apps",
-
-    sectionConnection = "Connection",
-    sectionProfile = "Profile",
-    metricDownload = "Download",
-    metricUpload = "Upload",
-    metricUptime = "Uptime",
-    metricActivity = "Activity",
-    metricStrategy = "Strategy",
-    metricMode = "Mode",
-    metricDns = "DNS",
-    metricQuicBlocked = "QUIC Blocked",
-    metricQuicBlocking = "QUIC Blocking",
-    metricDroppedPackets = "Dropped Packets",
-    metricSplitTunnel = "Split Tunnel",
-    cdLiveThroughputPrefix = "Live throughput",
-    splitNoneProtected = "0 apps (none protected)",
-    splitBypassedSuffix = "Bypassed",
-    splitRoutedSuffix = "Routed",
-
-    stageWord = "Stage",
-    stageCombo = "Combo",
-    stageOobSni = "OOB SNI",
-    stageMultiOob = "Multi + OOB",
-    stageFineFragment = "Fine Fragment",
-    stageDeepStorm = "Deep Storm",
-    stageSlowSni = "Slow SNI",
-    stagePassthrough = "Passthrough",
-
-    diagnosticsTitle = "Diagnostics",
-    diagnosticsChecksHeader = "Checks",
-    diagnosticsRunning = "Verifying DNS, DoH, and TLS connectivity...",
-    diagnosticsEmptyReturned = "No diagnostic checks were returned. Tap Re-run to try again.",
-    diagnosticsTapToRun = "Tap Re-run to verify DNS, DoH, and TLS endpoints.",
-    diagnosticsShareSubject = "vdpi Diagnostics Report",
-    diagnosticsShareChooser = "Share Diagnostics",
-    cdShareDiagnostics = "Share diagnostics report",
-    logsTitle = "Engine Logs",
-    logsEmptyTitle = "No Engine Logs Yet",
-    logsEmptySubtitle = "Connect the tunnel to record activity.",
-    logsClipboardLabel = "vdpi engine logs",
-
-    reportHeader = "vdpi Android Diagnostics Report",
-    reportAppVersionLabel = "App Version",
-    reportEngineLabel = "Engine",
-    reportTunnelStateLabel = "Tunnel State",
-    reportActiveStageLabel = "Active Stage",
-    reportDesyncModeLabel = "Desync Mode",
-    reportChunkParam = "chunk",
-    reportIpv4OnlyLabel = "IPv4-only",
-    reportStateEnabled = "enabled",
-    reportStateDisabled = "disabled",
-    reportYes = "yes",
-    reportNo = "no",
-    reportBypassDomainsLabel = "Bypass Domains",
-    reportProbesLabel = "Diagnostic Probes",
-    reportProbesNotRun = "not run yet",
-    reportBadgePass = "PASS",
-    reportBadgeFail = "FAIL",
-
-    appsTitle = "Apps",
-    splitModeBypassSelected = "Bypass Selected",
-    splitModeOnlySelected = "Only Selected",
-    appsBypassSelectedFooter = "Selected apps connect directly without DPI bypass.",
-    appsOnlySelectedFooter = "Only selected apps route through vdpi.",
-    cdResetSelectedApps = "Reset selected apps",
-    filterAll = "All",
-    filterSelected = "Selected",
-    filterSystem = "System",
-    filterSelectVisible = "Select visible",
-    filterDeselectVisible = "Deselect visible",
-    badgeSystem = "System",
-    appsLoading = "Loading installed apps",
-    appsEmptySelectedTitle = "No Apps Selected",
-    appsEmptySearchTitle = "No Matching Apps",
-    appsEmptyAllTitle = "No Apps Available",
-    appsEmptySelectedSubtitle = "Switch to All and toggle any app to include it.",
-    appsEmptySearchSubtitle = "Try another app name or package identifier.",
-    appsEmptyAllSubtitle = "Enable System to inspect system packages.",
-    appsSearchPlaceholder = "Search apps",
-    cdClearSearch = "Clear search",
-
-    settingsTitle = "Settings",
-    sectionDesyncEngine = "Desync Engine",
-    desyncComboLabel = "Combo",
-    desyncComboSummary = "4-record TLS split + adaptive 7-stage auto-heal",
-    desyncTlsRecordLabel = "TLS Record",
-    desyncTlsRecordSummary = "Split ClientHello across two RFC TLS records",
-    desyncFragmentLabel = "Fragment",
-    desyncFragmentSummary = "Single outer TLS record sliced at SNI boundaries",
-    desyncSplitLabel = "Split",
-    desyncSplitSummary = "Initial chunk-byte TCP split on first flight",
-    labelChunkSize = "Chunk Size",
-    cdDecreaseChunkSize = "Decrease chunk size",
-    cdIncreaseChunkSize = "Increase chunk size",
-    footerDesyncEngine = "Splits initial TLS ClientHello packets to evade DPI inspection. Chunk size sets the first fragment length (1-64 bytes).",
-
-    sectionDnsPrivacy = "DNS & Privacy",
-    placeholderCustomDns = "Custom DNS (IP or https://...)",
-    errorInvalidDns = "Enter a valid IPv4, IPv6, or https:// DoH URL",
-    labelDoh = "DNS over HTTPS",
-    subtitleDohRequired = "Required for HTTPS DoH URL",
-    subtitleDohDefault = "Encrypt DNS queries with automatic failover",
-    labelBlockQuic = "Block QUIC",
-    subtitleBlockQuic = "Drop UDP/443 so apps fall back to TCP TLS",
-    labelIpv4Only = "IPv4 Only",
-    subtitleIpv4Only = "Skip AAAA lookups and IPv6 tunnel routes",
-    footerDnsPrivacy = "Blocking QUIC forces HTTP/3 traffic onto TCP where DPI desync applies.",
-
-    sectionBypassDomains = "Bypass Domains",
-    placeholderAddDomain = "Add domain (e.g. example.com)",
-    errorInvalidDomain = "Enter a valid domain (e.g. example.com or *.example.com)",
-    footerBypassDomains = "Matching domains and subdomains connect directly without DPI desync. Local networks are bypassed automatically.",
-
-    sectionAppearance = "Appearance",
-    themeSystem = "System",
-    themeDark = "Dark",
-    themeLight = "Light",
-    labelGlassUi = "Glass UI",
-    subtitleGlassUi = "Enable frosted glass effects",
-
-    sectionLanguage = "Language",
-    languageSystem = "System",
-    languageEnglish = "English",
-    languageTurkish = "Türkçe",
-
-    sectionSystem = "System",
-    labelClearCache = "Clear Engine Cache",
-    subtitleClearCache = "Reset learned TLS stages and DNS entries",
-    labelSystemVpn = "System VPN Settings",
-    subtitleSystemVpn = "Configure Always-on VPN & block-without-VPN in Android settings",
-    labelExportDiagnostics = "Export Diagnostics",
-    subtitleExportDiagnostics = "Share logs, config, and device info",
-
-    sectionBackupRestore = "Backup & Restore",
-    sectionProfiles = "Profiles",
-    labelSaveProfile = "Save current as profile",
-    profileSaved = "Profile saved",
-    profileApplied = "Profile applied",
-    profileNameHint = "Profile name",
-    actionDelete = "Delete",
-    labelExportSettings = "Export Settings",
-    subtitleExportSettings = "Save configuration as JSON",
-    labelImportSettings = "Import Settings",
-    subtitleImportSettings = "Restore configuration from JSON",
-    footerBackupRestore = "Exports desync, DNS, bypass domains, split tunnel, theme, and language preferences.",
-
-    sectionUpdates = "Updates",
-    updateAvailable = "Update available",
-    updateAvailableTitle = "Update Available",
-    subtitleOpenRelease = "Open release on GitHub",
-    labelCheckForUpdates = "Check for Updates",
-    updateUpToDate = "Up to date",
-    updateCheckFailed = "Unable to check for updates",
-    cdDismissUpdate = "Dismiss update notice",
-
-    sectionAbout = "About",
-    labelGitHubRepo = "GitHub Repository",
-
-    feedbackVpnPermissionDenied = "VPN permission was denied",
-    feedbackVpnPermissionRequired = "VPN permission required",
-    feedbackExportSerializeFailed = "Failed to serialize settings",
-    feedbackSettingsExported = "Settings exported",
-    feedbackSettingsExportFailed = "Failed to export settings",
-    feedbackImportFileTooLarge = "Settings file too large (max 256 KB)",
-    feedbackImportReadFailed = "Could not read settings file",
-    feedbackImportFileEmpty = "Settings file is empty",
-    feedbackFilePickerUnavailable = "File picker unavailable",
-    feedbackSystemVpnUnavailable = "System VPN settings unavailable on this device",
-    feedbackCacheCleared = "Adaptive cache cleared",
-    feedbackCacheClearFailed = "Failed to clear adaptive cache",
-    importEmpty = "Settings JSON is empty",
-    importTooLarge = "Settings JSON exceeds maximum size",
-    importInvalidJson = "Invalid settings JSON",
-    importUnrecognizedFormat = "Unrecognized settings backup format",
-    importInvalidSchema = "Invalid backup schema version",
-    importUnsupportedSchemaPrefix = "Unsupported backup schema version",
-    importInvalidDesyncModePrefix = "Unsupported desync mode",
-    importInvalidDnsPrefix = "Invalid DNS address",
-    importInvalidSplitModePrefix = "Unsupported split tunnel mode",
-    importInvalidThemePrefix = "Unsupported theme preference",
-    importInvalidLanguagePrefix = "Unsupported language preference",
-    importSuccess = "Settings imported",
-    importSuccessReconnect = "Settings imported \u00B7 reconnect to apply",
-
-    notificationChannelName = "Tunnel Status",
-    notificationChannelDesc = "Shows tunnel status while vdpi is connected",
-    notificationActionDisconnect = "Disconnect",
-    notificationActionReconnect = "Reconnect",
-    notificationActionPause5m = "Pause 5m",
-    notificationTitleConnected = "vdpi Connected",
-    notificationTitleConnecting = "Connecting to vdpi",
-    notificationSubtitleConnecting = "Starting local tunnel",
-    notificationPermissionHint = "Allow notifications to keep vdpi visible while connected",
-    notificationSettingsAction = "Settings",
-    errorBackgroundStartBlocked = "Background start blocked by system",
-    errorNativeEngineLoadFailed = "Failed to load native engine",
-    errorVpnInterfaceFailed = "VPN permission revoked or interface could not be created",
-    errorEngineStartFailed = "Engine failed to start",
-    errorEngineExitedImmediately = "Engine exited immediately after start",
-    errorVpnBackgroundStart = "Unable to start VPN service in background",
-    errorVpnReconnect = "Unable to reconnect VPN service",
-    tileStarting = "Starting",
-    tileOff = "Off",
-    widgetStatusConnected = "Protected",
-    widgetStatusConnecting = "Connecting...",
-    widgetStatusOff = "Off",
-    widgetStatusError = "Needs attention",
-    widgetActionConnect = "Connect",
-    widgetActionDisconnect = "Disconnect",
+    mapOf(
+        "languageCode" to "en",
+        "tabTunnel" to "Tunnel",
+        "tabApps" to "Apps",
+        "tabSettings" to "Settings",
+        "actionConnect" to "Connect",
+        "actionDisconnect" to "Disconnect",
+        "actionReconnect" to "Reconnect",
+        "actionDone" to "Done",
+        "actionDismiss" to "Dismiss",
+        "actionUndo" to "Undo",
+        "actionApply" to "Apply",
+        "actionAdd" to "Add",
+        "actionOpen" to "Open",
+        "actionDownload" to "Download",
+        "actionCopy" to "Copy",
+        "actionCopied" to "Copied",
+        "actionRerun" to "Re-run",
+        "actionClearSearch" to "Clear Search",
+        "valueEnabled" to "Enabled",
+        "valueOff" to "Off",
+        "valueAllowed" to "Allowed",
+        "valueAllApps" to "All Apps",
+        "customDohLabel" to "custom DoH",
+        "statusConnected" to "Connected",
+        "statusConnecting" to "Connecting",
+        "statusConnectingEllipsis" to "Connecting...",
+        "statusNotConnected" to "Not Connected",
+        "statusDisconnected" to "Disconnected",
+        "statusConnectionError" to "Connection Error",
+        "statusTunnelError" to "Tunnel Error",
+        "statusPassed" to "Passed",
+        "statusFailed" to "Failed",
+        "heroEstablishingTunnel" to "Establishing local tunnel...",
+        "heroTunnelReady" to "Local anti-DPI tunnel ready",
+        "heroTunnelStoppedUnexpectedly" to "Tunnel stopped unexpectedly",
+        "reconnectSettingsChanged" to "Settings Changed",
+        "reconnectToApply" to "Reconnect to apply",
+        "reconnectToApplyPrefix" to "Reconnect to apply",
+        "accessoryEstablishingTunnel" to "Establishing tunnel",
+        "accessoryConnectionInterrupted" to "Connection interrupted",
+        "accessoryTapToOpen" to "Tap to open tunnel",
+        "cdReconnectTunnel" to "Reconnect tunnel",
+        "cdDisconnectTunnel" to "Disconnect tunnel",
+        "changeKeyMode" to "Mode",
+        "changeKeyChunk" to "Chunk",
+        "changeKeyDns" to "DNS",
+        "changeKeyDoh" to "DoH",
+        "changeKeyIpv4" to "IPv4",
+        "changeKeyQuic" to "QUIC",
+        "changeKeyBypass" to "Bypass",
+        "changeKeyApps" to "Apps",
+        "sectionConnection" to "Connection",
+        "sectionProfile" to "Profile",
+        "metricDownload" to "Download",
+        "metricUpload" to "Upload",
+        "metricUptime" to "Uptime",
+        "metricActivity" to "Activity",
+        "metricStrategy" to "Strategy",
+        "metricMode" to "Mode",
+        "metricDns" to "DNS",
+        "metricQuicBlocked" to "QUIC Blocked",
+        "metricQuicBlocking" to "QUIC Blocking",
+        "metricDroppedPackets" to "Dropped Packets",
+        "metricSplitTunnel" to "Split Tunnel",
+        "cdLiveThroughputPrefix" to "Live throughput",
+        "splitNoneProtected" to "0 apps (none protected)",
+        "splitBypassedSuffix" to "Bypassed",
+        "splitRoutedSuffix" to "Routed",
+        "stageWord" to "Stage",
+        "stageCombo" to "Combo",
+        "stageOobSni" to "OOB SNI",
+        "stageMultiOob" to "Multi + OOB",
+        "stageFineFragment" to "Fine Fragment",
+        "stageDeepStorm" to "Deep Storm",
+        "stageSlowSni" to "Slow SNI",
+        "stagePassthrough" to "Passthrough",
+        "diagnosticsTitle" to "Diagnostics",
+        "diagnosticsChecksHeader" to "Checks",
+        "diagnosticsRunning" to "Verifying DNS, DoH, and TLS connectivity...",
+        "diagnosticsEmptyReturned" to "No diagnostic checks were returned. Tap Re-run to try again.",
+        "diagnosticsTapToRun" to "Tap Re-run to verify DNS, DoH, and TLS endpoints.",
+        "diagnosticsShareSubject" to "vdpi Diagnostics Report",
+        "diagnosticsShareChooser" to "Share Diagnostics",
+        "cdShareDiagnostics" to "Share diagnostics report",
+        "logsTitle" to "Engine Logs",
+        "logsEmptyTitle" to "No Engine Logs Yet",
+        "logsEmptySubtitle" to "Connect the tunnel to record activity.",
+        "logsClipboardLabel" to "vdpi engine logs",
+        "reportHeader" to "vdpi Android Diagnostics Report",
+        "reportAppVersionLabel" to "App Version",
+        "reportEngineLabel" to "Engine",
+        "reportTunnelStateLabel" to "Tunnel State",
+        "reportActiveStageLabel" to "Active Stage",
+        "reportDesyncModeLabel" to "Desync Mode",
+        "reportChunkParam" to "chunk",
+        "reportIpv4OnlyLabel" to "IPv4-only",
+        "reportStateEnabled" to "enabled",
+        "reportStateDisabled" to "disabled",
+        "reportYes" to "yes",
+        "reportNo" to "no",
+        "reportBypassDomainsLabel" to "Bypass Domains",
+        "reportProbesLabel" to "Diagnostic Probes",
+        "reportProbesNotRun" to "not run yet",
+        "reportBadgePass" to "PASS",
+        "reportBadgeFail" to "FAIL",
+        "appsTitle" to "Apps",
+        "splitModeBypassSelected" to "Bypass Selected",
+        "splitModeOnlySelected" to "Only Selected",
+        "appsBypassSelectedFooter" to "Selected apps connect directly without DPI bypass.",
+        "appsOnlySelectedFooter" to "Only selected apps route through vdpi.",
+        "cdResetSelectedApps" to "Reset selected apps",
+        "filterAll" to "All",
+        "filterSelected" to "Selected",
+        "filterSystem" to "System",
+        "filterSelectVisible" to "Select visible",
+        "filterDeselectVisible" to "Deselect visible",
+        "badgeSystem" to "System",
+        "appsLoading" to "Loading installed apps",
+        "appsEmptySelectedTitle" to "No Apps Selected",
+        "appsEmptySearchTitle" to "No Matching Apps",
+        "appsEmptyAllTitle" to "No Apps Available",
+        "appsEmptySelectedSubtitle" to "Switch to All and toggle any app to include it.",
+        "appsEmptySearchSubtitle" to "Try another app name or package identifier.",
+        "appsEmptyAllSubtitle" to "Enable System to inspect system packages.",
+        "appsSearchPlaceholder" to "Search apps",
+        "cdClearSearch" to "Clear search",
+        "settingsTitle" to "Settings",
+        "sectionDesyncEngine" to "Desync Engine",
+        "desyncComboLabel" to "Combo",
+        "desyncComboSummary" to "4-record TLS split + adaptive 7-stage auto-heal",
+        "desyncTlsRecordLabel" to "TLS Record",
+        "desyncTlsRecordSummary" to "Split ClientHello across two RFC TLS records",
+        "desyncFragmentLabel" to "Fragment",
+        "desyncFragmentSummary" to "Single outer TLS record sliced at SNI boundaries",
+        "desyncSplitLabel" to "Split",
+        "desyncSplitSummary" to "Initial chunk-byte TCP split on first flight",
+        "labelChunkSize" to "Chunk Size",
+        "cdDecreaseChunkSize" to "Decrease chunk size",
+        "cdIncreaseChunkSize" to "Increase chunk size",
+        "footerDesyncEngine" to "Splits initial TLS ClientHello packets to evade DPI inspection. Chunk size sets the first fragment length (1-64 bytes).",
+        "sectionDnsPrivacy" to "DNS & Privacy",
+        "placeholderCustomDns" to "Custom DNS (IP or https://...)",
+        "errorInvalidDns" to "Enter a valid IPv4, IPv6, or https:// DoH URL",
+        "labelDoh" to "DNS over HTTPS",
+        "subtitleDohRequired" to "Required for HTTPS DoH URL",
+        "subtitleDohDefault" to "Encrypt DNS queries with automatic failover",
+        "labelBlockQuic" to "Block QUIC",
+        "subtitleBlockQuic" to "Drop UDP/443 so apps fall back to TCP TLS",
+        "labelIpv4Only" to "IPv4 Only",
+        "subtitleIpv4Only" to "Skip AAAA lookups and IPv6 tunnel routes",
+        "footerDnsPrivacy" to "Blocking QUIC forces HTTP/3 traffic onto TCP where DPI desync applies.",
+        "sectionBypassDomains" to "Bypass Domains",
+        "placeholderAddDomain" to "Add domain (e.g. example.com)",
+        "errorInvalidDomain" to "Enter a valid domain (e.g. example.com or *.example.com)",
+        "footerBypassDomains" to "Matching domains and subdomains connect directly without DPI desync. Local networks are bypassed automatically.",
+        "sectionAppearance" to "Appearance",
+        "themeSystem" to "System",
+        "themeDark" to "Dark",
+        "themeLight" to "Light",
+        "labelGlassUi" to "Glass UI",
+        "subtitleGlassUi" to "Enable frosted glass effects",
+        "sectionLanguage" to "Language",
+        "languageSystem" to "System",
+        "languageEnglish" to "English",
+        "languageTurkish" to "Türkçe",
+        "sectionSystem" to "System",
+        "labelClearCache" to "Clear Engine Cache",
+        "subtitleClearCache" to "Reset learned TLS stages and DNS entries",
+        "labelSystemVpn" to "System VPN Settings",
+        "subtitleSystemVpn" to "Configure Always-on VPN & block-without-VPN in Android settings",
+        "labelExportDiagnostics" to "Export Diagnostics",
+        "subtitleExportDiagnostics" to "Share logs, config, and device info",
+        "sectionBackupRestore" to "Backup & Restore",
+        "sectionProfiles" to "Profiles",
+        "labelSaveProfile" to "Save current as profile",
+        "profileSaved" to "Profile saved",
+        "profileApplied" to "Profile applied",
+        "profileNameHint" to "Profile name",
+        "actionDelete" to "Delete",
+        "labelExportSettings" to "Export Settings",
+        "subtitleExportSettings" to "Save configuration as JSON",
+        "labelImportSettings" to "Import Settings",
+        "subtitleImportSettings" to "Restore configuration from JSON",
+        "footerBackupRestore" to "Exports desync, DNS, bypass domains, split tunnel, theme, and language preferences.",
+        "sectionUpdates" to "Updates",
+        "updateAvailable" to "Update available",
+        "updateAvailableTitle" to "Update Available",
+        "subtitleOpenRelease" to "Open release on GitHub",
+        "labelCheckForUpdates" to "Check for Updates",
+        "updateUpToDate" to "Up to date",
+        "updateCheckFailed" to "Unable to check for updates",
+        "cdDismissUpdate" to "Dismiss update notice",
+        "sectionAbout" to "About",
+        "labelGitHubRepo" to "GitHub Repository",
+        "feedbackVpnPermissionDenied" to "VPN permission was denied",
+        "feedbackVpnPermissionRequired" to "VPN permission required",
+        "feedbackExportSerializeFailed" to "Failed to serialize settings",
+        "feedbackSettingsExported" to "Settings exported",
+        "feedbackSettingsExportFailed" to "Failed to export settings",
+        "feedbackImportFileTooLarge" to "Settings file too large (max 256 KB)",
+        "feedbackImportReadFailed" to "Could not read settings file",
+        "feedbackImportFileEmpty" to "Settings file is empty",
+        "feedbackFilePickerUnavailable" to "File picker unavailable",
+        "feedbackSystemVpnUnavailable" to "System VPN settings unavailable on this device",
+        "feedbackCacheCleared" to "Adaptive cache cleared",
+        "feedbackCacheClearFailed" to "Failed to clear adaptive cache",
+        "importEmpty" to "Settings JSON is empty",
+        "importTooLarge" to "Settings JSON exceeds maximum size",
+        "importInvalidJson" to "Invalid settings JSON",
+        "importUnrecognizedFormat" to "Unrecognized settings backup format",
+        "importInvalidSchema" to "Invalid backup schema version",
+        "importUnsupportedSchemaPrefix" to "Unsupported backup schema version",
+        "importInvalidDesyncModePrefix" to "Unsupported desync mode",
+        "importInvalidDnsPrefix" to "Invalid DNS address",
+        "importInvalidSplitModePrefix" to "Unsupported split tunnel mode",
+        "importInvalidThemePrefix" to "Unsupported theme preference",
+        "importInvalidLanguagePrefix" to "Unsupported language preference",
+        "importSuccess" to "Settings imported",
+        "importSuccessReconnect" to "Settings imported \u00B7 reconnect to apply",
+        "notificationChannelName" to "Tunnel Status",
+        "notificationChannelDesc" to "Shows tunnel status while vdpi is connected",
+        "notificationActionDisconnect" to "Disconnect",
+        "notificationActionReconnect" to "Reconnect",
+        "notificationActionPause5m" to "Pause 5m",
+        "notificationTitleConnected" to "vdpi Connected",
+        "notificationTitleConnecting" to "Connecting to vdpi",
+        "notificationSubtitleConnecting" to "Starting local tunnel",
+        "notificationPermissionHint" to "Allow notifications to keep vdpi visible while connected",
+        "notificationSettingsAction" to "Settings",
+        "errorBackgroundStartBlocked" to "Background start blocked by system",
+        "errorNativeEngineLoadFailed" to "Failed to load native engine",
+        "errorVpnInterfaceFailed" to "VPN permission revoked or interface could not be created",
+        "errorEngineStartFailed" to "Engine failed to start",
+        "errorEngineExitedImmediately" to "Engine exited immediately after start",
+        "errorVpnBackgroundStart" to "Unable to start VPN service in background",
+        "errorVpnReconnect" to "Unable to reconnect VPN service",
+        "tileStarting" to "Starting",
+        "tileOff" to "Off",
+        "widgetStatusConnected" to "Protected",
+        "widgetStatusConnecting" to "Connecting...",
+        "widgetStatusOff" to "Off",
+        "widgetStatusError" to "Needs attention",
+        "widgetActionConnect" to "Connect",
+        "widgetActionDisconnect" to "Disconnect",
+    ),
 )
 
 val TurkishStrings = DpiMobileStrings(
-    languageCode = "tr",
-
-    tabTunnel = "Tünel",
-    tabApps = "Uygulamalar",
-    tabSettings = "Ayarlar",
-
-    actionConnect = "Bağlan",
-    actionDisconnect = "Bağlantıyı Kes",
-    actionReconnect = "Yeniden Bağlan",
-    actionDone = "Bitti",
-    actionDismiss = "Kapat",
-    actionUndo = "Geri Al",
-    actionApply = "Uygula",
-    actionAdd = "Ekle",
-    actionOpen = "Aç",
-    actionDownload = "İndir",
-    actionCopy = "Kopyala",
-    actionCopied = "Kopyalandı",
-    actionRerun = "Tekrar Çalıştır",
-    actionClearSearch = "Aramayı Temizle",
-    valueEnabled = "Açık",
-    valueOff = "Kapalı",
-    valueAllowed = "İzin Verildi",
-    valueAllApps = "Tüm Uygulamalar",
-    customDohLabel = "özel DoH",
-
-    statusConnected = "Bağlı",
-    statusConnecting = "Bağlanıyor",
-    statusConnectingEllipsis = "Bağlanıyor...",
-    statusNotConnected = "Bağlı Değil",
-    statusDisconnected = "Bağlantı Kesildi",
-    statusConnectionError = "Bağlantı Hatası",
-    statusTunnelError = "Tünel Hatası",
-    statusPassed = "Geçti",
-    statusFailed = "Başarısız",
-    heroEstablishingTunnel = "Yerel tünel kuruluyor...",
-    heroTunnelReady = "Yerel anti-DPI tüneli hazır",
-    heroTunnelStoppedUnexpectedly = "Tünel beklenmedik şekilde durdu",
-
-    reconnectSettingsChanged = "Ayarlar Değişti",
-    reconnectToApply = "Uygulamak için yeniden bağlanın",
-    reconnectToApplyPrefix = "Yeniden bağlanın",
-    accessoryEstablishingTunnel = "Tünel kuruluyor",
-    accessoryConnectionInterrupted = "Bağlantı kesildi",
-    accessoryTapToOpen = "Tüneli açmak için dokunun",
-    cdReconnectTunnel = "Tüneli yeniden bağla",
-    cdDisconnectTunnel = "Tünel bağlantısını kes",
-    changeKeyMode = "Mod",
-    changeKeyChunk = "Parça",
-    changeKeyDns = "DNS",
-    changeKeyDoh = "DoH",
-    changeKeyIpv4 = "IPv4",
-    changeKeyQuic = "QUIC",
-    changeKeyBypass = "İstisna",
-    changeKeyApps = "Uygulamalar",
-
-    sectionConnection = "Bağlantı",
-    sectionProfile = "Profil",
-    metricDownload = "İndirme",
-    metricUpload = "Yükleme",
-    metricUptime = "Çalışma Süresi",
-    metricActivity = "Etkinlik",
-    metricStrategy = "Strateji",
-    metricMode = "Mod",
-    metricDns = "DNS",
-    metricQuicBlocked = "Engellenen QUIC",
-    metricQuicBlocking = "QUIC Engelleme",
-    metricDroppedPackets = "Düşen Paketler",
-    metricSplitTunnel = "Bölünmüş Tünel",
-    cdLiveThroughputPrefix = "Anlık hız",
-    splitNoneProtected = "0 uygulama (korumasız)",
-    splitBypassedSuffix = "Hariç",
-    splitRoutedSuffix = "Tünelde",
-
-    stageWord = "Aşama",
-    stageCombo = "Kombo",
-    stageOobSni = "OOB SNI",
-    stageMultiOob = "Çoklu + OOB",
-    stageFineFragment = "İnce Parçalama",
-    stageDeepStorm = "Derin Fırtına",
-    stageSlowSni = "Yavaş SNI",
-    stagePassthrough = "Doğrudan Geçiş",
-
-    diagnosticsTitle = "Tanılama",
-    diagnosticsChecksHeader = "Kontroller",
-    diagnosticsRunning = "DNS, DoH ve TLS bağlantısı doğrulanıyor...",
-    diagnosticsEmptyReturned = "Tanılama sonucu alınamadı. Yeniden denemek için Tekrar Çalıştır'a dokunun.",
-    diagnosticsTapToRun = "DNS, DoH ve TLS uç noktalarını doğrulamak için Tekrar Çalıştır'a dokunun.",
-    diagnosticsShareSubject = "vdpi Tanılama Raporu",
-    diagnosticsShareChooser = "Tanılamayı Paylaş",
-    cdShareDiagnostics = "Tanılama raporunu paylaş",
-    logsTitle = "Motor Günlükleri",
-    logsEmptyTitle = "Henüz Motor Günlüğü Yok",
-    logsEmptySubtitle = "Etkinliği kaydetmek için tüneli bağlayın.",
-    logsClipboardLabel = "vdpi motor günlükleri",
-
-    reportHeader = "vdpi Android Tanılama Raporu",
-    reportAppVersionLabel = "Uygulama Sürümü",
-    reportEngineLabel = "Motor",
-    reportTunnelStateLabel = "Tünel Durumu",
-    reportActiveStageLabel = "Etkin Aşama",
-    reportDesyncModeLabel = "Desync Modu",
-    reportChunkParam = "parça",
-    reportIpv4OnlyLabel = "Yalnızca IPv4",
-    reportStateEnabled = "etkin",
-    reportStateDisabled = "devre dışı",
-    reportYes = "evet",
-    reportNo = "hayır",
-    reportBypassDomainsLabel = "İstisna Alan Adları",
-    reportProbesLabel = "Tanılama Testleri",
-    reportProbesNotRun = "henüz çalıştırılmadı",
-    reportBadgePass = "BAŞARILI",
-    reportBadgeFail = "BAŞARISIZ",
-
-    appsTitle = "Uygulamalar",
-    splitModeBypassSelected = "Seçilileri Atla",
-    splitModeOnlySelected = "Sadece Seçililer",
-    appsBypassSelectedFooter = "Seçili uygulamalar DPI aşımı olmadan doğrudan bağlanır.",
-    appsOnlySelectedFooter = "Yalnızca seçili uygulamalar vdpi üzerinden yönlendirilir.",
-    cdResetSelectedApps = "Seçili uygulamaları sıfırla",
-    filterAll = "Tümü",
-    filterSelected = "Seçili",
-    filterSystem = "Sistem",
-    filterSelectVisible = "Görünenleri seç",
-    filterDeselectVisible = "Görünenleri kaldır",
-    badgeSystem = "Sistem",
-    appsLoading = "Yüklü uygulamalar yükleniyor",
-    appsEmptySelectedTitle = "Seçili Uygulama Yok",
-    appsEmptySearchTitle = "Eşleşen Uygulama Yok",
-    appsEmptyAllTitle = "Uygulama Bulunamadı",
-    appsEmptySelectedSubtitle = "Eklemek için Tümü sekmesine geçip bir uygulamayı seçin.",
-    appsEmptySearchSubtitle = "Başka bir uygulama adı veya paket adı deneyin.",
-    appsEmptyAllSubtitle = "Sistem paketlerini görmek için Sistem filtresini açın.",
-    appsSearchPlaceholder = "Uygulama ara",
-    cdClearSearch = "Aramayı temizle",
-
-    settingsTitle = "Ayarlar",
-    sectionDesyncEngine = "Desync Motoru",
-    desyncComboLabel = "Kombo",
-    desyncComboSummary = "4 kayıtlı TLS bölme + 7 aşamalı otomatik onarım",
-    desyncTlsRecordLabel = "TLS Kaydı",
-    desyncTlsRecordSummary = "ClientHello paketini iki RFC TLS kaydına böler",
-    desyncFragmentLabel = "Parçalama",
-    desyncFragmentSummary = "Tek dış TLS kaydını SNI sınırlarından dilimler",
-    desyncSplitLabel = "Bölme",
-    desyncSplitSummary = "İlk pakette bayt düzeyinde TCP bölme uygular",
-    labelChunkSize = "Parça Boyutu",
-    cdDecreaseChunkSize = "Parça boyutunu azalt",
-    cdIncreaseChunkSize = "Parça boyutunu artır",
-    footerDesyncEngine = "DPI denetimini aşmak için ilk TLS ClientHello paketlerini böler. Parça boyutu ilk dilim uzunluğunu belirler (1-64 bayt).",
-
-    sectionDnsPrivacy = "DNS ve Gizlilik",
-    placeholderCustomDns = "Özel DNS (IP veya https://...)",
-    errorInvalidDns = "Geçerli bir IPv4, IPv6 veya https:// DoH adresi girin",
-    labelDoh = "HTTPS Üzerinden DNS",
-    subtitleDohRequired = "HTTPS DoH adresi için zorunlu",
-    subtitleDohDefault = "DNS sorgularını otomatik yedeklemeyle şifreler",
-    labelBlockQuic = "QUIC Engelle",
-    subtitleBlockQuic = "Uygulamaların TCP TLS'e geçmesi için UDP/443 trafiğini keser",
-    labelIpv4Only = "Yalnızca IPv4",
-    subtitleIpv4Only = "AAAA sorgularını ve IPv6 tünel rotalarını atlar",
-    footerDnsPrivacy = "QUIC engelleme, HTTP/3 trafiğini DPI desync uygulanan TCP'ye yönlendirir.",
-
-    sectionBypassDomains = "İstisna Alan Adları",
-    placeholderAddDomain = "Alan adı ekle (örn. example.com)",
-    errorInvalidDomain = "Geçerli bir alan adı girin (örn. example.com veya *.example.com)",
-    footerBypassDomains = "Eşleşen alan adları ve alt alan adları DPI desync olmadan doğrudan bağlanır. Yerel ağlar otomatik olarak hariç tutulur.",
-
-    sectionAppearance = "Görünüm",
-    themeSystem = "Sistem",
-    themeDark = "Koyu",
-    themeLight = "Açık",
-    labelGlassUi = "Cam Arayüz",
-    subtitleGlassUi = "Buzlu cam efektlerini etkinleştir",
-
-    sectionLanguage = "Dil",
-    languageSystem = "Sistem",
-    languageEnglish = "English",
-    languageTurkish = "Türkçe",
-
-    sectionSystem = "Sistem",
-    labelClearCache = "Motor Önbelleğini Temizle",
-    subtitleClearCache = "Öğrenilen TLS aşamalarını ve DNS kayıtlarını sıfırlar",
-    labelSystemVpn = "Sistem VPN Ayarları",
-    subtitleSystemVpn = "Android ayarlarında Her Zaman Açık VPN'i yapılandırın",
-    labelExportDiagnostics = "Tanılama Dışa Aktar",
-    subtitleExportDiagnostics = "Günlükleri, yapılandırmayı ve cihaz bilgisini paylaş",
-
-    sectionBackupRestore = "Yedekle ve Geri Yükle",
-    sectionProfiles = "Profiller",
-    labelSaveProfile = "Mevcut ayarları profil olarak kaydet",
-    profileSaved = "Profil kaydedildi",
-    profileApplied = "Profil uygulandı",
-    profileNameHint = "Profil adı",
-    actionDelete = "Sil",
-    labelExportSettings = "Ayarları Dışa Aktar",
-    subtitleExportSettings = "Yapılandırmayı JSON olarak kaydet",
-    labelImportSettings = "Ayarları İçe Aktar",
-    subtitleImportSettings = "Yapılandırmayı JSON dosyasından geri yükle",
-    footerBackupRestore = "Desync, DNS, istisna alan adları, bölünmüş tünel, tema ve dil tercihlerini dışa aktarır.",
-
-    sectionUpdates = "Güncellemeler",
-    updateAvailable = "Güncelleme mevcut",
-    updateAvailableTitle = "Güncelleme Mevcut",
-    subtitleOpenRelease = "Sürümü GitHub'da aç",
-    labelCheckForUpdates = "Güncellemeleri Denetle",
-    updateUpToDate = "Güncel",
-    updateCheckFailed = "Güncellemeler denetlenemedi",
-    cdDismissUpdate = "Güncelleme bildirimini kapat",
-
-    sectionAbout = "Hakkında",
-    labelGitHubRepo = "GitHub Deposu",
-
-    feedbackVpnPermissionDenied = "VPN izni reddedildi",
-    feedbackVpnPermissionRequired = "VPN izni gerekli",
-    feedbackExportSerializeFailed = "Ayarlar serileştirilemedi",
-    feedbackSettingsExported = "Ayarlar dışa aktarıldı",
-    feedbackSettingsExportFailed = "Ayarlar dışa aktarılamadı",
-    feedbackImportFileTooLarge = "Ayar dosyası çok büyük (en fazla 256 KB)",
-    feedbackImportReadFailed = "Ayar dosyası okunamadı",
-    feedbackImportFileEmpty = "Ayar dosyası boş",
-    feedbackFilePickerUnavailable = "Dosya seçici kullanılamıyor",
-    feedbackSystemVpnUnavailable = "Bu cihazda sistem VPN ayarları kullanılamıyor",
-    feedbackCacheCleared = "Uyarlamalı önbellek temizlendi",
-    feedbackCacheClearFailed = "Uyarlamalı önbellek temizlenemedi",
-    importEmpty = "Ayar JSON dosyası boş",
-    importTooLarge = "Ayar JSON dosyası en büyük boyutu aşıyor",
-    importInvalidJson = "Geçersiz ayar JSON dosyası",
-    importUnrecognizedFormat = "Tanınmayan ayar yedeği biçimi",
-    importInvalidSchema = "Geçersiz yedek şema sürümü",
-    importUnsupportedSchemaPrefix = "Desteklenmeyen yedek şema sürümü",
-    importInvalidDesyncModePrefix = "Desteklenmeyen desync modu",
-    importInvalidDnsPrefix = "Geçersiz DNS adresi",
-    importInvalidSplitModePrefix = "Desteklenmeyen bölünmüş tünel modu",
-    importInvalidThemePrefix = "Desteklenmeyen tema tercihi",
-    importInvalidLanguagePrefix = "Desteklenmeyen dil tercihi",
-    importSuccess = "Ayarlar içe aktarıldı",
-    importSuccessReconnect = "Ayarlar içe aktarıldı \u00B7 uygulamak için yeniden bağlanın",
-
-    notificationChannelName = "Tünel Durumu",
-    notificationChannelDesc = "vdpi bağlıyken tünel durumunu gösterir",
-    notificationActionDisconnect = "Bağlantıyı Kes",
-    notificationActionReconnect = "Yeniden Bağlan",
-    notificationActionPause5m = "5 dk duraklat",
-    notificationTitleConnected = "vdpi Bağlı",
-    notificationTitleConnecting = "vdpi Bağlanıyor",
-    notificationSubtitleConnecting = "Yerel tünel başlatılıyor",
-    notificationPermissionHint = "Bağlıyken vdpi durumunu görmek için bildirimlere izin verin",
-    notificationSettingsAction = "Ayarlar",
-    errorBackgroundStartBlocked = "Arka plan başlatma sistem tarafından engellendi",
-    errorNativeEngineLoadFailed = "Yerel motor yüklenemedi",
-    errorVpnInterfaceFailed = "VPN izni iptal edildi veya arayüz oluşturulamadı",
-    errorEngineStartFailed = "Motor başlatılamadı",
-    errorEngineExitedImmediately = "Motor başlatıldıktan hemen sonra kapandı",
-    errorVpnBackgroundStart = "VPN servisi arka planda başlatılamadı",
-    errorVpnReconnect = "VPN servisi yeniden bağlanamadı",
-    tileStarting = "Başlatılıyor",
-    tileOff = "Kapalı",
-    widgetStatusConnected = "Korunuyor",
-    widgetStatusConnecting = "Bağlanıyor...",
-    widgetStatusOff = "Kapalı",
-    widgetStatusError = "Dikkat gerekiyor",
-    widgetActionConnect = "Bağlan",
-    widgetActionDisconnect = "Kes",
+    mapOf(
+        "languageCode" to "tr",
+        "tabTunnel" to "Tünel",
+        "tabApps" to "Uygulamalar",
+        "tabSettings" to "Ayarlar",
+        "actionConnect" to "Bağlan",
+        "actionDisconnect" to "Bağlantıyı Kes",
+        "actionReconnect" to "Yeniden Bağlan",
+        "actionDone" to "Bitti",
+        "actionDismiss" to "Kapat",
+        "actionUndo" to "Geri Al",
+        "actionApply" to "Uygula",
+        "actionAdd" to "Ekle",
+        "actionOpen" to "Aç",
+        "actionDownload" to "İndir",
+        "actionCopy" to "Kopyala",
+        "actionCopied" to "Kopyalandı",
+        "actionRerun" to "Tekrar Çalıştır",
+        "actionClearSearch" to "Aramayı Temizle",
+        "valueEnabled" to "Açık",
+        "valueOff" to "Kapalı",
+        "valueAllowed" to "İzin Verildi",
+        "valueAllApps" to "Tüm Uygulamalar",
+        "customDohLabel" to "özel DoH",
+        "statusConnected" to "Bağlı",
+        "statusConnecting" to "Bağlanıyor",
+        "statusConnectingEllipsis" to "Bağlanıyor...",
+        "statusNotConnected" to "Bağlı Değil",
+        "statusDisconnected" to "Bağlantı Kesildi",
+        "statusConnectionError" to "Bağlantı Hatası",
+        "statusTunnelError" to "Tünel Hatası",
+        "statusPassed" to "Geçti",
+        "statusFailed" to "Başarısız",
+        "heroEstablishingTunnel" to "Yerel tünel kuruluyor...",
+        "heroTunnelReady" to "Yerel anti-DPI tüneli hazır",
+        "heroTunnelStoppedUnexpectedly" to "Tünel beklenmedik şekilde durdu",
+        "reconnectSettingsChanged" to "Ayarlar Değişti",
+        "reconnectToApply" to "Uygulamak için yeniden bağlanın",
+        "reconnectToApplyPrefix" to "Yeniden bağlanın",
+        "accessoryEstablishingTunnel" to "Tünel kuruluyor",
+        "accessoryConnectionInterrupted" to "Bağlantı kesildi",
+        "accessoryTapToOpen" to "Tüneli açmak için dokunun",
+        "cdReconnectTunnel" to "Tüneli yeniden bağla",
+        "cdDisconnectTunnel" to "Tünel bağlantısını kes",
+        "changeKeyMode" to "Mod",
+        "changeKeyChunk" to "Parça",
+        "changeKeyDns" to "DNS",
+        "changeKeyDoh" to "DoH",
+        "changeKeyIpv4" to "IPv4",
+        "changeKeyQuic" to "QUIC",
+        "changeKeyBypass" to "İstisna",
+        "changeKeyApps" to "Uygulamalar",
+        "sectionConnection" to "Bağlantı",
+        "sectionProfile" to "Profil",
+        "metricDownload" to "İndirme",
+        "metricUpload" to "Yükleme",
+        "metricUptime" to "Çalışma Süresi",
+        "metricActivity" to "Etkinlik",
+        "metricStrategy" to "Strateji",
+        "metricMode" to "Mod",
+        "metricDns" to "DNS",
+        "metricQuicBlocked" to "Engellenen QUIC",
+        "metricQuicBlocking" to "QUIC Engelleme",
+        "metricDroppedPackets" to "Düşen Paketler",
+        "metricSplitTunnel" to "Bölünmüş Tünel",
+        "cdLiveThroughputPrefix" to "Anlık hız",
+        "splitNoneProtected" to "0 uygulama (korumasız)",
+        "splitBypassedSuffix" to "Hariç",
+        "splitRoutedSuffix" to "Tünelde",
+        "stageWord" to "Aşama",
+        "stageCombo" to "Kombo",
+        "stageOobSni" to "OOB SNI",
+        "stageMultiOob" to "Çoklu + OOB",
+        "stageFineFragment" to "İnce Parçalama",
+        "stageDeepStorm" to "Derin Fırtına",
+        "stageSlowSni" to "Yavaş SNI",
+        "stagePassthrough" to "Doğrudan Geçiş",
+        "diagnosticsTitle" to "Tanılama",
+        "diagnosticsChecksHeader" to "Kontroller",
+        "diagnosticsRunning" to "DNS, DoH ve TLS bağlantısı doğrulanıyor...",
+        "diagnosticsEmptyReturned" to "Tanılama sonucu alınamadı. Yeniden denemek için Tekrar Çalıştır'a dokunun.",
+        "diagnosticsTapToRun" to "DNS, DoH ve TLS uç noktalarını doğrulamak için Tekrar Çalıştır'a dokunun.",
+        "diagnosticsShareSubject" to "vdpi Tanılama Raporu",
+        "diagnosticsShareChooser" to "Tanılamayı Paylaş",
+        "cdShareDiagnostics" to "Tanılama raporunu paylaş",
+        "logsTitle" to "Motor Günlükleri",
+        "logsEmptyTitle" to "Henüz Motor Günlüğü Yok",
+        "logsEmptySubtitle" to "Etkinliği kaydetmek için tüneli bağlayın.",
+        "logsClipboardLabel" to "vdpi motor günlükleri",
+        "reportHeader" to "vdpi Android Tanılama Raporu",
+        "reportAppVersionLabel" to "Uygulama Sürümü",
+        "reportEngineLabel" to "Motor",
+        "reportTunnelStateLabel" to "Tünel Durumu",
+        "reportActiveStageLabel" to "Etkin Aşama",
+        "reportDesyncModeLabel" to "Desync Modu",
+        "reportChunkParam" to "parça",
+        "reportIpv4OnlyLabel" to "Yalnızca IPv4",
+        "reportStateEnabled" to "etkin",
+        "reportStateDisabled" to "devre dışı",
+        "reportYes" to "evet",
+        "reportNo" to "hayır",
+        "reportBypassDomainsLabel" to "İstisna Alan Adları",
+        "reportProbesLabel" to "Tanılama Testleri",
+        "reportProbesNotRun" to "henüz çalıştırılmadı",
+        "reportBadgePass" to "BAŞARILI",
+        "reportBadgeFail" to "BAŞARISIZ",
+        "appsTitle" to "Uygulamalar",
+        "splitModeBypassSelected" to "Seçilileri Atla",
+        "splitModeOnlySelected" to "Sadece Seçililer",
+        "appsBypassSelectedFooter" to "Seçili uygulamalar DPI aşımı olmadan doğrudan bağlanır.",
+        "appsOnlySelectedFooter" to "Yalnızca seçili uygulamalar vdpi üzerinden yönlendirilir.",
+        "cdResetSelectedApps" to "Seçili uygulamaları sıfırla",
+        "filterAll" to "Tümü",
+        "filterSelected" to "Seçili",
+        "filterSystem" to "Sistem",
+        "filterSelectVisible" to "Görünenleri seç",
+        "filterDeselectVisible" to "Görünenleri kaldır",
+        "badgeSystem" to "Sistem",
+        "appsLoading" to "Yüklü uygulamalar yükleniyor",
+        "appsEmptySelectedTitle" to "Seçili Uygulama Yok",
+        "appsEmptySearchTitle" to "Eşleşen Uygulama Yok",
+        "appsEmptyAllTitle" to "Uygulama Bulunamadı",
+        "appsEmptySelectedSubtitle" to "Eklemek için Tümü sekmesine geçip bir uygulamayı seçin.",
+        "appsEmptySearchSubtitle" to "Başka bir uygulama adı veya paket adı deneyin.",
+        "appsEmptyAllSubtitle" to "Sistem paketlerini görmek için Sistem filtresini açın.",
+        "appsSearchPlaceholder" to "Uygulama ara",
+        "cdClearSearch" to "Aramayı temizle",
+        "settingsTitle" to "Ayarlar",
+        "sectionDesyncEngine" to "Desync Motoru",
+        "desyncComboLabel" to "Kombo",
+        "desyncComboSummary" to "4 kayıtlı TLS bölme + 7 aşamalı otomatik onarım",
+        "desyncTlsRecordLabel" to "TLS Kaydı",
+        "desyncTlsRecordSummary" to "ClientHello paketini iki RFC TLS kaydına böler",
+        "desyncFragmentLabel" to "Parçalama",
+        "desyncFragmentSummary" to "Tek dış TLS kaydını SNI sınırlarından dilimler",
+        "desyncSplitLabel" to "Bölme",
+        "desyncSplitSummary" to "İlk pakette bayt düzeyinde TCP bölme uygular",
+        "labelChunkSize" to "Parça Boyutu",
+        "cdDecreaseChunkSize" to "Parça boyutunu azalt",
+        "cdIncreaseChunkSize" to "Parça boyutunu artır",
+        "footerDesyncEngine" to "DPI denetimini aşmak için ilk TLS ClientHello paketlerini böler. Parça boyutu ilk dilim uzunluğunu belirler (1-64 bayt).",
+        "sectionDnsPrivacy" to "DNS ve Gizlilik",
+        "placeholderCustomDns" to "Özel DNS (IP veya https://...)",
+        "errorInvalidDns" to "Geçerli bir IPv4, IPv6 veya https:// DoH adresi girin",
+        "labelDoh" to "HTTPS Üzerinden DNS",
+        "subtitleDohRequired" to "HTTPS DoH adresi için zorunlu",
+        "subtitleDohDefault" to "DNS sorgularını otomatik yedeklemeyle şifreler",
+        "labelBlockQuic" to "QUIC Engelle",
+        "subtitleBlockQuic" to "Uygulamaların TCP TLS'e geçmesi için UDP/443 trafiğini keser",
+        "labelIpv4Only" to "Yalnızca IPv4",
+        "subtitleIpv4Only" to "AAAA sorgularını ve IPv6 tünel rotalarını atlar",
+        "footerDnsPrivacy" to "QUIC engelleme, HTTP/3 trafiğini DPI desync uygulanan TCP'ye yönlendirir.",
+        "sectionBypassDomains" to "İstisna Alan Adları",
+        "placeholderAddDomain" to "Alan adı ekle (örn. example.com)",
+        "errorInvalidDomain" to "Geçerli bir alan adı girin (örn. example.com veya *.example.com)",
+        "footerBypassDomains" to "Eşleşen alan adları ve alt alan adları DPI desync olmadan doğrudan bağlanır. Yerel ağlar otomatik olarak hariç tutulur.",
+        "sectionAppearance" to "Görünüm",
+        "themeSystem" to "Sistem",
+        "themeDark" to "Koyu",
+        "themeLight" to "Açık",
+        "labelGlassUi" to "Cam Arayüz",
+        "subtitleGlassUi" to "Buzlu cam efektlerini etkinleştir",
+        "sectionLanguage" to "Dil",
+        "languageSystem" to "Sistem",
+        "languageEnglish" to "English",
+        "languageTurkish" to "Türkçe",
+        "sectionSystem" to "Sistem",
+        "labelClearCache" to "Motor Önbelleğini Temizle",
+        "subtitleClearCache" to "Öğrenilen TLS aşamalarını ve DNS kayıtlarını sıfırlar",
+        "labelSystemVpn" to "Sistem VPN Ayarları",
+        "subtitleSystemVpn" to "Android ayarlarında Her Zaman Açık VPN'i yapılandırın",
+        "labelExportDiagnostics" to "Tanılama Dışa Aktar",
+        "subtitleExportDiagnostics" to "Günlükleri, yapılandırmayı ve cihaz bilgisini paylaş",
+        "sectionBackupRestore" to "Yedekle ve Geri Yükle",
+        "sectionProfiles" to "Profiller",
+        "labelSaveProfile" to "Mevcut ayarları profil olarak kaydet",
+        "profileSaved" to "Profil kaydedildi",
+        "profileApplied" to "Profil uygulandı",
+        "profileNameHint" to "Profil adı",
+        "actionDelete" to "Sil",
+        "labelExportSettings" to "Ayarları Dışa Aktar",
+        "subtitleExportSettings" to "Yapılandırmayı JSON olarak kaydet",
+        "labelImportSettings" to "Ayarları İçe Aktar",
+        "subtitleImportSettings" to "Yapılandırmayı JSON dosyasından geri yükle",
+        "footerBackupRestore" to "Desync, DNS, istisna alan adları, bölünmüş tünel, tema ve dil tercihlerini dışa aktarır.",
+        "sectionUpdates" to "Güncellemeler",
+        "updateAvailable" to "Güncelleme mevcut",
+        "updateAvailableTitle" to "Güncelleme Mevcut",
+        "subtitleOpenRelease" to "Sürümü GitHub'da aç",
+        "labelCheckForUpdates" to "Güncellemeleri Denetle",
+        "updateUpToDate" to "Güncel",
+        "updateCheckFailed" to "Güncellemeler denetlenemedi",
+        "cdDismissUpdate" to "Güncelleme bildirimini kapat",
+        "sectionAbout" to "Hakkında",
+        "labelGitHubRepo" to "GitHub Deposu",
+        "feedbackVpnPermissionDenied" to "VPN izni reddedildi",
+        "feedbackVpnPermissionRequired" to "VPN izni gerekli",
+        "feedbackExportSerializeFailed" to "Ayarlar serileştirilemedi",
+        "feedbackSettingsExported" to "Ayarlar dışa aktarıldı",
+        "feedbackSettingsExportFailed" to "Ayarlar dışa aktarılamadı",
+        "feedbackImportFileTooLarge" to "Ayar dosyası çok büyük (en fazla 256 KB)",
+        "feedbackImportReadFailed" to "Ayar dosyası okunamadı",
+        "feedbackImportFileEmpty" to "Ayar dosyası boş",
+        "feedbackFilePickerUnavailable" to "Dosya seçici kullanılamıyor",
+        "feedbackSystemVpnUnavailable" to "Bu cihazda sistem VPN ayarları kullanılamıyor",
+        "feedbackCacheCleared" to "Uyarlamalı önbellek temizlendi",
+        "feedbackCacheClearFailed" to "Uyarlamalı önbellek temizlenemedi",
+        "importEmpty" to "Ayar JSON dosyası boş",
+        "importTooLarge" to "Ayar JSON dosyası en büyük boyutu aşıyor",
+        "importInvalidJson" to "Geçersiz ayar JSON dosyası",
+        "importUnrecognizedFormat" to "Tanınmayan ayar yedeği biçimi",
+        "importInvalidSchema" to "Geçersiz yedek şema sürümü",
+        "importUnsupportedSchemaPrefix" to "Desteklenmeyen yedek şema sürümü",
+        "importInvalidDesyncModePrefix" to "Desteklenmeyen desync modu",
+        "importInvalidDnsPrefix" to "Geçersiz DNS adresi",
+        "importInvalidSplitModePrefix" to "Desteklenmeyen bölünmüş tünel modu",
+        "importInvalidThemePrefix" to "Desteklenmeyen tema tercihi",
+        "importInvalidLanguagePrefix" to "Desteklenmeyen dil tercihi",
+        "importSuccess" to "Ayarlar içe aktarıldı",
+        "importSuccessReconnect" to "Ayarlar içe aktarıldı \u00B7 uygulamak için yeniden bağlanın",
+        "notificationChannelName" to "Tünel Durumu",
+        "notificationChannelDesc" to "vdpi bağlıyken tünel durumunu gösterir",
+        "notificationActionDisconnect" to "Bağlantıyı Kes",
+        "notificationActionReconnect" to "Yeniden Bağlan",
+        "notificationActionPause5m" to "5 dk duraklat",
+        "notificationTitleConnected" to "vdpi Bağlı",
+        "notificationTitleConnecting" to "vdpi Bağlanıyor",
+        "notificationSubtitleConnecting" to "Yerel tünel başlatılıyor",
+        "notificationPermissionHint" to "Bağlıyken vdpi durumunu görmek için bildirimlere izin verin",
+        "notificationSettingsAction" to "Ayarlar",
+        "errorBackgroundStartBlocked" to "Arka plan başlatma sistem tarafından engellendi",
+        "errorNativeEngineLoadFailed" to "Yerel motor yüklenemedi",
+        "errorVpnInterfaceFailed" to "VPN izni iptal edildi veya arayüz oluşturulamadı",
+        "errorEngineStartFailed" to "Motor başlatılamadı",
+        "errorEngineExitedImmediately" to "Motor başlatıldıktan hemen sonra kapandı",
+        "errorVpnBackgroundStart" to "VPN servisi arka planda başlatılamadı",
+        "errorVpnReconnect" to "VPN servisi yeniden bağlanamadı",
+        "tileStarting" to "Başlatılıyor",
+        "tileOff" to "Kapalı",
+        "widgetStatusConnected" to "Korunuyor",
+        "widgetStatusConnecting" to "Bağlanıyor...",
+        "widgetStatusOff" to "Kapalı",
+        "widgetStatusError" to "Dikkat gerekiyor",
+        "widgetActionConnect" to "Bağlan",
+        "widgetActionDisconnect" to "Kes",
+    ),
 )
+
 
 val LocalDpiMobileStrings = staticCompositionLocalOf { EnglishStrings }
