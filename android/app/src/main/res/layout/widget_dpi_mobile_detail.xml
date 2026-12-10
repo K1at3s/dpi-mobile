@@ -81,7 +81,7 @@
             android:layout_weight="1"
             android:background="@drawable/widget_dpi_mobile_pill"
             android:minHeight="40dp"
-            android:text="Pause 5m"
+            android:text="@string/widget_action_pause"
             android:textAllCaps="false"
             android:textColor="#FFFFFF" />
     </LinearLayout>

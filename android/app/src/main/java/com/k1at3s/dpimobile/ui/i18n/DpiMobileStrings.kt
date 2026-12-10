@@ -325,6 +325,13 @@ class DpiMobileStrings internal constructor(
     val widgetActionConnect: String = values["widgetActionConnect"] ?: ""
     val widgetActionDisconnect: String = values["widgetActionDisconnect"] ?: ""
 
+    val actionExport: String = values["actionExport"] ?: "Export"
+    val logsFilterHint: String = values["logsFilterHint"] ?: "Filter logs"
+    val logLevelAll: String = values["logLevelAll"] ?: "All"
+    val logLevelError: String = values["logLevelError"] ?: "Error"
+    val logLevelWarn: String = values["logLevelWarn"] ?: "Warn"
+    val logLevelInfo: String = values["logLevelInfo"] ?: "Info"
+
     val isTurkish: Boolean
         get() = languageCode == "tr"
 
@@ -608,16 +615,13 @@ class DpiMobileStrings internal constructor(
             context: Context? = null,
         ): DpiMobileStrings {
             val code = assetCode(language, systemLocale)
+            // English and Turkish are kept complete in code; locale assets only cover the other languages.
+            if (code == "tr") return TurkishStrings
+            if (code == "en") return EnglishStrings
             if (context != null) {
                 loadFromAssets(context, code)?.let { return it }
             }
-            return when {
-                code == "tr" -> TurkishStrings
-                code == "en" -> EnglishStrings
-                language == AppLanguage.EN -> EnglishStrings
-                language == AppLanguage.TR -> TurkishStrings
-                else -> EnglishStrings
-            }
+            return EnglishStrings
         }
 
         fun forLanguage(
@@ -731,14 +735,14 @@ val EnglishStrings = DpiMobileStrings(
         "diagnosticsRunning" to "Verifying DNS, DoH, and TLS connectivity...",
         "diagnosticsEmptyReturned" to "No diagnostic checks were returned. Tap Re-run to try again.",
         "diagnosticsTapToRun" to "Tap Re-run to verify DNS, DoH, and TLS endpoints.",
-        "diagnosticsShareSubject" to "vdpi Diagnostics Report",
+        "diagnosticsShareSubject" to "DPI Mobile Diagnostics Report",
         "diagnosticsShareChooser" to "Share Diagnostics",
         "cdShareDiagnostics" to "Share diagnostics report",
         "logsTitle" to "Engine Logs",
         "logsEmptyTitle" to "No Engine Logs Yet",
         "logsEmptySubtitle" to "Connect the tunnel to record activity.",
-        "logsClipboardLabel" to "vdpi engine logs",
-        "reportHeader" to "vdpi Android Diagnostics Report",
+        "logsClipboardLabel" to "DPI Mobile engine logs",
+        "reportHeader" to "DPI Mobile Android Diagnostics Report",
         "reportAppVersionLabel" to "App Version",
         "reportEngineLabel" to "Engine",
         "reportTunnelStateLabel" to "Tunnel State",
@@ -759,7 +763,7 @@ val EnglishStrings = DpiMobileStrings(
         "splitModeBypassSelected" to "Bypass Selected",
         "splitModeOnlySelected" to "Only Selected",
         "appsBypassSelectedFooter" to "Selected apps connect directly without DPI bypass.",
-        "appsOnlySelectedFooter" to "Only selected apps route through vdpi.",
+        "appsOnlySelectedFooter" to "Only selected apps route through DPI Mobile.",
         "cdResetSelectedApps" to "Reset selected apps",
         "filterAll" to "All",
         "filterSelected" to "Selected",
@@ -870,14 +874,14 @@ val EnglishStrings = DpiMobileStrings(
         "importSuccess" to "Settings imported",
         "importSuccessReconnect" to "Settings imported \u00B7 reconnect to apply",
         "notificationChannelName" to "Tunnel Status",
-        "notificationChannelDesc" to "Shows tunnel status while vdpi is connected",
+        "notificationChannelDesc" to "Shows tunnel status while DPI Mobile is connected",
         "notificationActionDisconnect" to "Disconnect",
         "notificationActionReconnect" to "Reconnect",
         "notificationActionPause5m" to "Pause 5m",
-        "notificationTitleConnected" to "vdpi Connected",
-        "notificationTitleConnecting" to "Connecting to vdpi",
+        "notificationTitleConnected" to "DPI Mobile Connected",
+        "notificationTitleConnecting" to "Connecting to DPI Mobile",
         "notificationSubtitleConnecting" to "Starting local tunnel",
-        "notificationPermissionHint" to "Allow notifications to keep vdpi visible while connected",
+        "notificationPermissionHint" to "Allow notifications to keep DPI Mobile visible while connected",
         "notificationSettingsAction" to "Settings",
         "errorBackgroundStartBlocked" to "Background start blocked by system",
         "errorNativeEngineLoadFailed" to "Failed to load native engine",
@@ -894,6 +898,12 @@ val EnglishStrings = DpiMobileStrings(
         "widgetStatusError" to "Needs attention",
         "widgetActionConnect" to "Connect",
         "widgetActionDisconnect" to "Disconnect",
+        "actionExport" to "Export",
+        "logsFilterHint" to "Filter logs",
+        "logLevelAll" to "All",
+        "logLevelError" to "Error",
+        "logLevelWarn" to "Warn",
+        "logLevelInfo" to "Info",
     ),
 )
 
@@ -980,14 +990,14 @@ val TurkishStrings = DpiMobileStrings(
         "diagnosticsRunning" to "DNS, DoH ve TLS bağlantısı doğrulanıyor...",
         "diagnosticsEmptyReturned" to "Tanılama sonucu alınamadı. Yeniden denemek için Tekrar Çalıştır'a dokunun.",
         "diagnosticsTapToRun" to "DNS, DoH ve TLS uç noktalarını doğrulamak için Tekrar Çalıştır'a dokunun.",
-        "diagnosticsShareSubject" to "vdpi Tanılama Raporu",
+        "diagnosticsShareSubject" to "DPI Mobile Tanılama Raporu",
         "diagnosticsShareChooser" to "Tanılamayı Paylaş",
         "cdShareDiagnostics" to "Tanılama raporunu paylaş",
         "logsTitle" to "Motor Günlükleri",
         "logsEmptyTitle" to "Henüz Motor Günlüğü Yok",
         "logsEmptySubtitle" to "Etkinliği kaydetmek için tüneli bağlayın.",
-        "logsClipboardLabel" to "vdpi motor günlükleri",
-        "reportHeader" to "vdpi Android Tanılama Raporu",
+        "logsClipboardLabel" to "DPI Mobile motor günlükleri",
+        "reportHeader" to "DPI Mobile Android Tanılama Raporu",
         "reportAppVersionLabel" to "Uygulama Sürümü",
         "reportEngineLabel" to "Motor",
         "reportTunnelStateLabel" to "Tünel Durumu",
@@ -1008,7 +1018,7 @@ val TurkishStrings = DpiMobileStrings(
         "splitModeBypassSelected" to "Seçilileri Atla",
         "splitModeOnlySelected" to "Sadece Seçililer",
         "appsBypassSelectedFooter" to "Seçili uygulamalar DPI aşımı olmadan doğrudan bağlanır.",
-        "appsOnlySelectedFooter" to "Yalnızca seçili uygulamalar vdpi üzerinden yönlendirilir.",
+        "appsOnlySelectedFooter" to "Yalnızca seçili uygulamalar DPI Mobile üzerinden yönlendirilir.",
         "cdResetSelectedApps" to "Seçili uygulamaları sıfırla",
         "filterAll" to "Tümü",
         "filterSelected" to "Seçili",
@@ -1119,14 +1129,14 @@ val TurkishStrings = DpiMobileStrings(
         "importSuccess" to "Ayarlar içe aktarıldı",
         "importSuccessReconnect" to "Ayarlar içe aktarıldı \u00B7 uygulamak için yeniden bağlanın",
         "notificationChannelName" to "Tünel Durumu",
-        "notificationChannelDesc" to "vdpi bağlıyken tünel durumunu gösterir",
+        "notificationChannelDesc" to "DPI Mobile bağlıyken tünel durumunu gösterir",
         "notificationActionDisconnect" to "Bağlantıyı Kes",
         "notificationActionReconnect" to "Yeniden Bağlan",
         "notificationActionPause5m" to "5 dk duraklat",
-        "notificationTitleConnected" to "vdpi Bağlı",
-        "notificationTitleConnecting" to "vdpi Bağlanıyor",
+        "notificationTitleConnected" to "DPI Mobile Bağlı",
+        "notificationTitleConnecting" to "DPI Mobile Bağlanıyor",
         "notificationSubtitleConnecting" to "Yerel tünel başlatılıyor",
-        "notificationPermissionHint" to "Bağlıyken vdpi durumunu görmek için bildirimlere izin verin",
+        "notificationPermissionHint" to "Bağlıyken DPI Mobile durumunu görmek için bildirimlere izin verin",
         "notificationSettingsAction" to "Ayarlar",
         "errorBackgroundStartBlocked" to "Arka plan başlatma sistem tarafından engellendi",
         "errorNativeEngineLoadFailed" to "Yerel motor yüklenemedi",
@@ -1143,6 +1153,61 @@ val TurkishStrings = DpiMobileStrings(
         "widgetStatusError" to "Dikkat gerekiyor",
         "widgetActionConnect" to "Bağlan",
         "widgetActionDisconnect" to "Kes",
+        "actionCancel" to "İptal",
+        "actionGotIt" to "Anladım",
+        "onboardingTitle" to "DPI Mobile'a Hoş Geldiniz",
+        "onboardingBody" to "Bağlantı, Android VPN iznini kullanır. Durum bildirimlerine izin verin; otomatik koruma için Sistem ayarlarında Her Zaman Açık VPN'i kullanın.",
+        "labelOn" to "Açık",
+        "labelOff" to "Kapalı",
+        "sectionDiagnostics" to "Tanılama",
+        "actionRunDiagnostics" to "Bağlantı testini çalıştır",
+        "diagnosticsRunHint" to "DNS, DoH ve TLS bağlantısını kontrol et",
+        "glassModeOff" to "Kapalı",
+        "glassModeFrosted" to "Buzlu",
+        "glassModeSoft" to "Yumuşak",
+        "glassModeLiquid" to "Sıvı",
+        "labelConnectionMode" to "Bağlantı Modu",
+        "labelDesyncMode" to "Desync Modu",
+        "labelSplitTunnel" to "Bölünmüş Tünel",
+        "labelNone" to "Yok",
+        "labelBiometricLock" to "Biyometrik kilit",
+        "subtitleBiometricLock" to "Uygulamayı açarken parmak izi/yüz doğrulaması iste",
+        "biometricPromptTitle" to "DPI Mobile kilidi",
+        "biometricPromptSubtitle" to "Uygulamayı açmak için kimliğini doğrula",
+        "biometricFallback" to "Kilit ekranı PIN'i",
+        "lockedMessage" to "Uygulama kilitli - kimlik doğrula",
+        "labelSplitDomains" to "Bölünmüş alan adları",
+        "labelAutoConnectBoot" to "Açılışta otomatik bağlan",
+        "subtitleAutoConnectBoot" to "VPN izni verildiyse cihaz yeniden başlatıldığında bağlan",
+        "labelExportEncrypted" to "Şifreli yedek dışa aktar",
+        "subtitleExportEncrypted" to "Parola korumalı JSON yedeği",
+        "labelBackupPassword" to "Yedek parolası",
+        "importEncryptedFailed" to "Şifreli içe aktarma başarısız (yanlış parola veya bozuk dosya)",
+        "crashLogCleared" to "Çökme günlüğü temizlendi",
+        "errorNoNetworkWaiting" to "Ağ yok. Bağlantı bekleniyor…",
+        "actionTestDnsLatency" to "DNS gecikmesini test et",
+        "subtitleTestDnsLatency" to "En hızlı DNS önerisini al",
+        "labelSpeedHistory" to "Hız geçmişi (1/5/15 dk)",
+        "labelStageTimeline" to "Aşama geçişleri",
+        "labelClearCrashLog" to "Çökme günlüğünü temizle",
+        "subtitleClearCrashLog" to "Son çökme raporunu sil",
+        "actionRename" to "Yeniden Adlandır",
+        "actionDuplicate" to "Kopyala",
+        "labelRenameProfile" to "Profili yeniden adlandır",
+        "profileActive" to "Etkin",
+        "updateDownloading" to "Güncelleme indiriliyor…",
+        "updateDownloadFailed" to "Güncelleme indirilemedi",
+        "updateInstallPermission" to "Güncellemek için bu uygulamadan yüklemeye izin ver",
+        "labelChangelog" to "Yenilikler",
+        "subtitleChangelog" to "Bu sürümdeki son değişiklikler",
+        "changelogBody" to "• Cam modları, profiller, şifreli yedek içe/dışa aktarma\n• Açılışta otomatik bağlanma, hızlı ayar kısayolu, daha iyi hata eşleme\n• Günlük arama/dışa aktarma, bağlantı testi, 106 dil\n• Widget/detay widget'ı, bildirim duraklatma/yeniden bağlanma",
+        "importEncryptedBackup" to "Şifreli yedek: şifreli içe aktarmada parolayı gir",
+        "actionExport" to "Dışa Aktar",
+        "logsFilterHint" to "Günlükleri filtrele",
+        "logLevelAll" to "Tümü",
+        "logLevelError" to "Hata",
+        "logLevelWarn" to "Uyarı",
+        "logLevelInfo" to "Bilgi",
     ),
 )
 

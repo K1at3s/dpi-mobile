@@ -17,4 +17,11 @@
     <string name="widget_status_error">Dikkat gerekiyor</string>
     <string name="widget_action_connect">Bağlan</string>
     <string name="widget_action_disconnect">Kes</string>
+    <string name="widget_action_pause">5 dk duraklat</string>
+    <string name="tile_profile_label">DPI Mobile profili</string>
+    <string name="tile_profile_none">Profil yok</string>
+    <string name="diagnostics_subject">DPI Mobile Tanılama</string>
+    <string name="diagnostics_chooser_title">Tanılama</string>
+    <string name="export_encrypted_subject">DPI Mobile Şifreli Yedek</string>
+    <string name="export_encrypted_title">Şifreli Yedek</string>
 </resources>

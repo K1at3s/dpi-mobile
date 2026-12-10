@@ -17,4 +17,11 @@
     <string name="widget_status_error">Needs attention</string>
     <string name="widget_action_connect">Connect</string>
     <string name="widget_action_disconnect">Disconnect</string>
+    <string name="widget_action_pause">Pause 5m</string>
+    <string name="tile_profile_label">DPI Mobile profile</string>
+    <string name="tile_profile_none">No profiles</string>
+    <string name="diagnostics_subject">DPI Mobile Diagnostics</string>
+    <string name="diagnostics_chooser_title">Diagnostics</string>
+    <string name="export_encrypted_subject">DPI Mobile Encrypted Backup</string>
+    <string name="export_encrypted_title">Encrypted Backup</string>
 </resources>

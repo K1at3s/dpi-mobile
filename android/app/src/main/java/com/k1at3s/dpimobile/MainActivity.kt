@@ -455,10 +455,10 @@ class MainActivity : FragmentActivity() {
             val text = viewModel.exportDiagnosticsText()
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "DPI Mobile Diagnostics")
+                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.diagnostics_subject))
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            runCatching { startActivity(Intent.createChooser(intent, "Diagnostics")) }
+            runCatching { startActivity(Intent.createChooser(intent, getString(R.string.diagnostics_chooser_title))) }
         }
     }
 
@@ -467,10 +467,10 @@ class MainActivity : FragmentActivity() {
             val text = viewModel.exportEncryptedSettingsJsonSnapshot(password)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/json"
-                putExtra(Intent.EXTRA_SUBJECT, "DPI Mobile Encrypted Backup")
+                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.export_encrypted_subject))
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            runCatching { startActivity(Intent.createChooser(intent, "Encrypted Backup")) }
+            runCatching { startActivity(Intent.createChooser(intent, getString(R.string.export_encrypted_title))) }
         }
     }
 
@@ -792,7 +792,6 @@ private fun DpiMobileAppRoot(
                                             settings = settings,
                                             engineVersion = appVersion,
                                             onSetDesyncMode = viewModel::setDesyncMode,
-                                            onToggleSplitTunnel = { viewModel.toggleSplitTunnel() },
                                             onSetChunkSize = viewModel::setChunkSize,
                                             onSetDnsAddr = { addr ->
                                                 viewModel.setDnsAddr(addr)

@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -68,8 +69,6 @@ private val AppleSwitchOnDark = Color(0xFF30D158)
 private val AppleSwitchOnLight = Color(0xFF34C759)
 private val AppleSwitchOffDark = Color(0xFF39393D)
 private val AppleSwitchOffLight = Color(0xFFE9E9EB)
-private val AppleSegmentedThumbDark = Color(0xFF636366)
-private val AppleSegmentedThumbLight = Color(0xFFFFFFFF)
 
 /**
  * 0.5dp horizontal separator with optional leading inset.
@@ -329,7 +328,11 @@ fun <T> SegmentedControl(
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
     val trackShape = remember { RoundedCornerShape(10.dp) }
     val thumbShape = remember { RoundedCornerShape(8.dp) }
-    val thumbColor = if (palette.isDark) AppleSegmentedThumbDark else AppleSegmentedThumbLight
+    val thumbTop = if (palette.isDark) Color(0xFF6C6C70) else Color(0xFFFFFFFF)
+    val thumbBottom = if (palette.isDark) Color(0xFF545458) else Color(0xFFF3F3F4)
+    val thumbBrush = remember(thumbTop, thumbBottom) {
+        Brush.verticalGradient(listOf(thumbTop, thumbBottom))
+    }
     val thumbShadow = remember(palette.isDark) {
         Color.Black.copy(alpha = if (palette.isDark) 0.28f else 0.12f)
     }
@@ -338,9 +341,14 @@ fun <T> SegmentedControl(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 42.dp)
             .clip(trackShape)
             .background(palette.surfaceRaised)
+            .border(
+                width = 0.5.dp,
+                color = palette.inkPrimary.copy(alpha = if (palette.isDark) 0.08f else 0.05f),
+                shape = trackShape,
+            )
             .padding(2.dp),
     ) {
         val segmentWidth = maxWidth / options.size
@@ -378,7 +386,7 @@ fun <T> SegmentedControl(
                     .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                     .width(segmentWidth)
                     .fillMaxHeight()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 38.dp)
                     .shadow(
                         elevation = 2.dp,
                         shape = thumbShape,
@@ -387,7 +395,12 @@ fun <T> SegmentedControl(
                         spotColor = thumbShadow,
                     )
                     .clip(thumbShape)
-                    .background(thumbColor),
+                    .background(thumbBrush)
+                    .border(
+                        width = 0.5.dp,
+                        color = Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.85f),
+                        shape = thumbShape,
+                    ),
             )
         }
 
@@ -405,7 +418,7 @@ fun <T> SegmentedControl(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 38.dp)
                         .clip(thumbShape)
                         .selectable(
                             selected = isSelected,
@@ -425,7 +438,7 @@ fun <T> SegmentedControl(
                     Text(
                         text = labelFor(option),
                         fontFamily = GeistSans,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         fontSize = 13.sp,
                         color = textColor,
                         maxLines = 1,

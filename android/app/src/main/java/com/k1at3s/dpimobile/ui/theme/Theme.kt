@@ -77,11 +77,11 @@ val DarkDpiMobilePalette = DpiMobilePalette(
     danger = Color(0xFFFF453A),
     dangerTint = Color(0x24FF453A),
     accent = Color(0xFF409CFF),
-    glassFill = Color(0x9E1C1C1E),
-    glassFillElevated = Color(0xA81C1C1E),
-    glassRimTop = Color(0x57FFFFFF),
-    glassRimSide = Color(0x14FFFFFF),
-    glassRimBottom = Color(0x24FFFFFF),
+    glassFill = Color(0x801C1C1E),
+    glassFillElevated = Color(0x8C1C1C1E),
+    glassRimTop = Color(0x8AFFFFFF),
+    glassRimSide = Color(0x24FFFFFF),
+    glassRimBottom = Color(0x3DFFFFFF),
     signalThumbInk = Color(0xFFFFFFFF),
 )
 
@@ -105,11 +105,11 @@ val LightDpiMobilePalette = DpiMobilePalette(
     danger = Color(0xFFD70015),
     dangerTint = Color(0x14FF3B30),
     accent = Color(0xFF0066CC),
-    glassFill = Color(0xB3FFFFFF),
-    glassFillElevated = Color(0xBDFFFFFF),
-    glassRimTop = Color(0xEBFFFFFF),
-    glassRimSide = Color(0x59FFFFFF),
-    glassRimBottom = Color(0x8CFFFFFF),
+    glassFill = Color(0xA0FFFFFF),
+    glassFillElevated = Color(0xAAFFFFFF),
+    glassRimTop = Color(0xF2FFFFFF),
+    glassRimSide = Color(0x73FFFFFF),
+    glassRimBottom = Color(0x9EFFFFFF),
     signalThumbInk = Color(0xFFFFFFFF),
 )
 

@@ -603,7 +603,7 @@ private fun TunnelHeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = "vdpi",
+            text = "DPI Mobile",
             style = titleStyle,
             color = palette.inkPrimary,
             maxLines = 1,

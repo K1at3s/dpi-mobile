@@ -346,7 +346,7 @@ class I18nTest {
             strings = TurkishStrings,
         )
 
-        assertTrue(text.contains("vdpi Android Tanılama Raporu"))
+        assertTrue(text.contains("DPI Mobile Android Tanılama Raporu"))
         assertTrue(text.contains("Uygulama Sürümü: v0.6.1 (Motor: v0.6.1)"))
         assertTrue(text.contains("Tünel Durumu: Bağlı"))
         assertTrue(text.contains("Etkin Aşama: Aşama 4 (İnce Parçalama)"))

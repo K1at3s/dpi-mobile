@@ -771,7 +771,7 @@ internal fun EngineLogSheetContent(
                 onDismiss = onDismiss,
                 leadingExtra = {
                     SheetTextButton(
-                        label = "Export",
+                        label = strings.actionExport,
                         enabled = filteredEvents.isNotEmpty(),
                         onClick = { shareEngineLogs(context, filteredEvents) },
                     )
@@ -780,10 +780,15 @@ internal fun EngineLogSheetContent(
 
             Spacer(Modifier.height(if (isLandscape) 8.dp else 12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("all", "error", "warn", "info").forEach { f ->
+                listOf(
+                    "all" to strings.logLevelAll,
+                    "error" to strings.logLevelError,
+                    "warn" to strings.logLevelWarn,
+                    "info" to strings.logLevelInfo,
+                ).forEach { (f, levelLabel) ->
                     val selected = levelFilter == f
                     Text(
-                        text = f.uppercase(Locale.ROOT),
+                        text = levelLabel,
                         style = DpiMobileTextStyles.caption,
                         color = if (selected) palette.accent else palette.inkSecondary,
                         modifier = Modifier
@@ -800,7 +805,7 @@ internal fun EngineLogSheetContent(
                 onValueChange = { query = it },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Filter logs") }
+                label = { Text(strings.logsFilterHint) }
             )
             Spacer(Modifier.height(8.dp))
 

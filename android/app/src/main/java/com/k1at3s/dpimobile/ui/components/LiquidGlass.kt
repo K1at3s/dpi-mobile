@@ -1,5 +1,7 @@
 package com.k1at3s.dpimobile.ui.components
 
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader
 import android.os.Build
@@ -42,6 +44,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -81,10 +85,15 @@ object DpiMobileMotion {
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
-private fun createBackdropBlurEffect(radiusPx: Float): RenderEffect =
-    AndroidRenderEffect
+private fun createBackdropBlurEffect(radiusPx: Float): RenderEffect {
+    val blur = AndroidRenderEffect
         .createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP)
+    // iOS glass lifts backdrop saturation instead of just fogging it.
+    val saturation = ColorMatrix().apply { setSaturation(1.28f) }
+    return AndroidRenderEffect
+        .createColorFilterEffect(ColorMatrixColorFilter(saturation), blur)
         .asComposeRenderEffect()
+}
 
 fun Modifier.springPress(
     interactionSource: MutableInteractionSource,
@@ -135,9 +144,9 @@ fun Modifier.liquidGlass(
     val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null
     val blurLayer = if (useRealBlur) rememberGraphicsLayer() else null
     val blurDp = when (glassMode) {
-        GlassMode.FROSTED -> 24.dp
-        GlassMode.LIQUID -> 12.dp
-        else -> 16.dp
+        GlassMode.FROSTED -> 28.dp
+        GlassMode.LIQUID -> 18.dp
+        else -> 22.dp
     }
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
@@ -184,6 +193,24 @@ fun Modifier.liquidGlass(
             0.26f to Color.Transparent,
             0.78f to Color.Transparent,
             1.00f to Color.White.copy(alpha = sheenBottomAlpha),
+        )
+    }
+
+    // Diagonal catchlight and bright inner rim give the sheet its wet, refractive edge.
+    val specularAlpha = if (palette.isDark) 0.06f else 0.20f
+    val specularBrush = remember(specularAlpha) {
+        Brush.linearGradient(
+            0.00f to Color.White.copy(alpha = specularAlpha),
+            0.30f to Color.White.copy(alpha = specularAlpha * 0.35f),
+            0.62f to Color.Transparent,
+            1.00f to Color.Transparent,
+        )
+    }
+    val innerRimBrush = remember(palette.isDark) {
+        Brush.verticalGradient(
+            0.00f to Color.White.copy(alpha = if (palette.isDark) 0.20f else 0.55f),
+            0.45f to Color.Transparent,
+            1.00f to Color.White.copy(alpha = if (palette.isDark) 0.07f else 0.20f),
         )
     }
 
@@ -287,12 +314,21 @@ fun Modifier.liquidGlass(
             }
 
             drawRect(brush = bodyBrush)
+            drawRect(brush = specularBrush)
 
             if (size.height > 0f) {
                 drawRect(brush = sheenBrush)
             }
         }
         .then(borderModifier)
+        .drawWithContent {
+            drawContent()
+            drawOutline(
+                outline = shape.createOutline(size, layoutDirection, this),
+                brush = innerRimBrush,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
 }
 
 @Composable
