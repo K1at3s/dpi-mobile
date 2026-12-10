@@ -44,8 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -321,14 +319,7 @@ fun Modifier.liquidGlass(
             }
         }
         .then(borderModifier)
-        .drawWithContent {
-            drawContent()
-            drawOutline(
-                outline = shape.createOutline(size, layoutDirection, this),
-                brush = innerRimBrush,
-                style = Stroke(width = 1.dp.toPx()),
-            )
-        }
+        .border(width = 1.dp, brush = innerRimBrush, shape = shape)
 }
 
 @Composable

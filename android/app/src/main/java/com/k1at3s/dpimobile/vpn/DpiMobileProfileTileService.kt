@@ -7,6 +7,7 @@ import android.service.quicksettings.TileService
 import androidx.core.service.quicksettings.PendingIntentActivityWrapper
 import androidx.core.service.quicksettings.TileServiceCompat
 import com.k1at3s.dpimobile.MainActivity
+import com.k1at3s.dpimobile.R
 import com.k1at3s.dpimobile.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
