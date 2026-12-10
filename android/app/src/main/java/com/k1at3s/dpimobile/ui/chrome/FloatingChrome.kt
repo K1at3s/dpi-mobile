@@ -172,14 +172,6 @@ private fun readChromeAccessibilityState(context: Context): ChromeAccessibilityS
         context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
     }.getOrDefault(false)
 
-    val disableWindowBlurs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        runCatching {
-            Settings.Global.getInt(context.contentResolver, "disable_window_blurs", 0) == 1
-        }.getOrDefault(false)
-    } else {
-        false
-    }
-
     val increaseContrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         runCatching {
             val uiModeManager = context.getSystemService(UiModeManager::class.java)
@@ -191,7 +183,9 @@ private fun readChromeAccessibilityState(context: Context): ChromeAccessibilityS
 
     return ChromeAccessibilityState(
         reduceMotion = reduceMotion,
-        reduceTransparency = powerSave || disableWindowBlurs,
+        // In-app RenderEffect glass does not depend on the system window-blur flag, so only
+        // battery saver should flatten the material.
+        reduceTransparency = powerSave,
         increaseContrast = increaseContrast,
     )
 }

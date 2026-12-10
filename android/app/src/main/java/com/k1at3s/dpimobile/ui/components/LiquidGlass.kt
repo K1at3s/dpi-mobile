@@ -3,6 +3,7 @@ package com.k1at3s.dpimobile.ui.components
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -38,9 +39,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -62,9 +66,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 val LocalBottomChromePadding = compositionLocalOf { 100.dp }
@@ -87,9 +93,71 @@ private fun createBackdropBlurEffect(radiusPx: Float): RenderEffect {
     val blur = AndroidRenderEffect
         .createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP)
     // iOS glass lifts backdrop saturation instead of just fogging it.
-    val saturation = ColorMatrix().apply { setSaturation(1.28f) }
+    val saturation = ColorMatrix().apply { setSaturation(1.55f) }
     return AndroidRenderEffect
         .createColorFilterEffect(ColorMatrixColorFilter(saturation), blur)
+        .asComposeRenderEffect()
+}
+
+/**
+ * Real refractive rim for API 33+: samples the sharp backdrop only inside a thin band at the
+ * edge, pulls it inward like a convex lens, splits RGB into a subtle chromatic fringe and adds
+ * a directional specular highlight. The interior stays on the gaussian-blurred layer, so the
+ * cost is three texture taps over the rim only.
+ */
+private const val GLASS_LENS_AGSL = """
+uniform shader content;
+uniform float2 uSize;
+uniform float uCorner;
+uniform float uBand;
+uniform float uMargin;
+
+half4 main(float2 coord) {
+    float2 halfSize = uSize * 0.5;
+    float2 p = coord - halfSize;
+    float2 q = abs(p) - (halfSize - uCorner);
+    float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - uCorner + uMargin;
+
+    float band = clamp(1.0 + dist / uBand, 0.0, 1.0);
+    if (band <= 0.001) {
+        return half4(0.0);
+    }
+
+    float t = band;
+    float2 dir = p / max(length(p), 0.0001);
+    float2 sp = coord + dir * (uBand * 0.9 * t);
+
+    half4 cr = content.eval(sp + dir * 1.6);
+    half4 cg = content.eval(sp);
+    half4 cb = content.eval(sp - dir * 1.6);
+    half3 col = half3(cr.r, cg.g, cb.b);
+
+    col = mix(col, col * 1.14 + 0.02, t * 0.8);
+
+    float top = clamp(-dir.y, 0.0, 1.0);
+    float spec = pow(t, 5.0) * (0.30 + 0.70 * top);
+    col += half3(spec * 0.55);
+
+    float alpha = smoothstep(0.0, 0.45, t);
+    return half4(col * alpha, alpha);
+}
+"""
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun createGlassLensEffect(
+    widthPx: Float,
+    heightPx: Float,
+    cornerPx: Float,
+    bandPx: Float,
+    marginPx: Float,
+): RenderEffect {
+    val shader = RuntimeShader(GLASS_LENS_AGSL)
+    shader.setFloatUniform("uSize", widthPx, heightPx)
+    shader.setFloatUniform("uCorner", cornerPx)
+    shader.setFloatUniform("uBand", bandPx)
+    shader.setFloatUniform("uMargin", marginPx)
+    return AndroidRenderEffect
+        .createRuntimeShaderEffect(shader, "content")
         .asComposeRenderEffect()
 }
 
@@ -142,9 +210,9 @@ fun Modifier.liquidGlass(
     val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null
     val blurLayer = if (useRealBlur) rememberGraphicsLayer() else null
     val blurDp = when (glassMode) {
-        GlassMode.FROSTED -> 28.dp
-        GlassMode.LIQUID -> 18.dp
-        else -> 22.dp
+        GlassMode.FROSTED -> 40.dp
+        GlassMode.LIQUID -> 34.dp
+        else -> 28.dp
     }
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
@@ -158,57 +226,129 @@ fun Modifier.liquidGlass(
     }
     var boundsInRoot by remember { mutableStateOf(Rect.Zero) }
 
+    val lensLayer = if (useRealBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        rememberGraphicsLayer()
+    } else {
+        null
+    }
+    val lensBandPx = remember(density) { with(density) { 10.dp.toPx() } }
+    val lensMarginPx = lensBandPx * 1.3f
+    val lensCornerPx = remember(shape, boundsInRoot.width, boundsInRoot.height, density) {
+        val w = boundsInRoot.width
+        val h = boundsInRoot.height
+        if (w <= 0f || h <= 0f) {
+            0f
+        } else {
+            runCatching {
+                when (
+                    val outline = shape.createOutline(
+                        Size(w, h),
+                        LayoutDirection.Ltr,
+                        density,
+                    )
+                ) {
+                    is Outline.Rounded -> outline.roundRect.topLeftCornerRadius.x
+                    else -> min(w, h) / 2f
+                }
+            }.getOrDefault(min(w, h) / 2f)
+        }
+    }
+    val lensEffect = remember(
+        lensLayer,
+        boundsInRoot.width,
+        boundsInRoot.height,
+        lensCornerPx,
+        lensBandPx,
+        lensMarginPx,
+    ) {
+        if (
+            lensLayer != null &&
+            boundsInRoot.width > 0f &&
+            boundsInRoot.height > 0f &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            runCatching {
+                createGlassLensEffect(
+                    widthPx = boundsInRoot.width + lensMarginPx * 2f,
+                    heightPx = boundsInRoot.height + lensMarginPx * 2f,
+                    cornerPx = lensCornerPx,
+                    bandPx = lensBandPx,
+                    marginPx = lensMarginPx,
+                )
+            }.getOrNull()
+        } else {
+            null
+        }
+    }
+
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
     val modeFillBoost = when (glassMode) {
-        GlassMode.FROSTED -> 0.14f
+        GlassMode.FROSTED -> 0.16f
         GlassMode.LIQUID -> -0.08f
         else -> 0f
     }
-    val baseFill = if (useRealBlur || fillTint != null) {
-        rawFill.copy(alpha = (rawFill.alpha + modeFillBoost).coerceIn(0.04f, 0.96f))
-    } else {
-        rawFill.copy(alpha = (rawFill.alpha + 0.16f + modeFillBoost).coerceIn(0.04f, 0.96f))
-    }
+    val blurAttenuation = if (useRealBlur || fillTint != null) 0f else 0.30f
+    val baseFill = rawFill.copy(
+        alpha = (rawFill.alpha + modeFillBoost + blurAttenuation).coerceIn(0.05f, 0.94f),
+    )
     val topFill = baseFill.copy(
-        alpha = (baseFill.alpha * if (palette.isDark) 1.03f else 1.04f).coerceAtMost(0.95f),
+        alpha = (baseFill.alpha * if (palette.isDark) 1.02f else 1.03f).coerceAtMost(0.92f),
     )
     val bottomFill = baseFill.copy(
-        alpha = (baseFill.alpha * if (palette.isDark) 0.90f else 0.94f).coerceAtLeast(0.08f),
+        alpha = (baseFill.alpha * if (palette.isDark) 0.88f else 0.93f).coerceAtLeast(0.08f),
     )
     val bodyBrush = remember(topFill, bottomFill) {
         Brush.verticalGradient(colors = listOf(topFill, bottomFill))
     }
 
-    // Subtle top specular + gentle bottom inner light bounce without clouding dark-mode active pill.
+    // Wide top gloss + faint bottom bounce: the signature wet sheen of Apple's Liquid Glass.
     val (sheenTopAlpha, sheenBottomAlpha) = when (glassMode) {
-        GlassMode.FROSTED -> if (palette.isDark) 0.03f to 0.015f else 0.14f to 0.08f
-        GlassMode.LIQUID -> if (palette.isDark) 0.08f to 0.04f else 0.34f to 0.18f
-        else -> if (palette.isDark) 0.045f to 0.025f else 0.24f to 0.12f
+        GlassMode.FROSTED -> if (palette.isDark) 0.05f to 0.02f else 0.34f to 0.14f
+        GlassMode.LIQUID -> if (palette.isDark) 0.16f to 0.05f else 0.62f to 0.26f
+        else -> if (palette.isDark) 0.09f to 0.03f else 0.46f to 0.18f
     }
     val sheenBrush = remember(sheenTopAlpha, sheenBottomAlpha) {
         Brush.verticalGradient(
             0.00f to Color.White.copy(alpha = sheenTopAlpha),
-            0.26f to Color.Transparent,
-            0.78f to Color.Transparent,
+            0.20f to Color.White.copy(alpha = sheenTopAlpha * 0.45f),
+            0.55f to Color.Transparent,
+            0.86f to Color.Transparent,
             1.00f to Color.White.copy(alpha = sheenBottomAlpha),
         )
     }
 
-    // Diagonal catchlight and bright inner rim give the sheet its wet, refractive edge.
-    val specularAlpha = if (palette.isDark) 0.06f else 0.20f
+    // Diagonal catchlight sweeping across the upper-left corner, like light raking a glass slab.
+    val specularAlpha = if (palette.isDark) 0.10f else 0.30f
     val specularBrush = remember(specularAlpha) {
         Brush.linearGradient(
             0.00f to Color.White.copy(alpha = specularAlpha),
-            0.30f to Color.White.copy(alpha = specularAlpha * 0.35f),
-            0.62f to Color.Transparent,
+            0.22f to Color.White.copy(alpha = specularAlpha * 0.45f),
+            0.50f to Color.Transparent,
             1.00f to Color.Transparent,
         )
     }
+
+    // Chromatic fringe: glass bends short wavelengths at the opposite edge.
+    val fringeColor = if (palette.isDark) Color(0xFF64D2FF) else Color(0xFF8EC5FF)
+    val chromaticBrush = remember(fringeColor) {
+        Brush.verticalGradient(
+            0.00f to Color.Transparent,
+            0.62f to Color.Transparent,
+            1.00f to fringeColor.copy(alpha = if (palette.isDark) 0.14f else 0.10f),
+        )
+    }
+
+    // Soft accent bloom that reads as coloured light trapped inside the material.
+    val accentBloom = remember(palette.accent, palette.isDark) {
+        palette.accent.copy(alpha = if (palette.isDark) 0.16f else 0.10f)
+    }
+
     val innerRimBrush = remember(palette.isDark) {
         Brush.verticalGradient(
-            0.00f to Color.White.copy(alpha = if (palette.isDark) 0.20f else 0.55f),
-            0.45f to Color.Transparent,
-            1.00f to Color.White.copy(alpha = if (palette.isDark) 0.07f else 0.20f),
+            0.00f to Color.White.copy(alpha = if (palette.isDark) 0.34f else 0.78f),
+            0.40f to Color.Transparent,
+            0.72f to Color.Transparent,
+            1.00f to Color.White.copy(alpha = if (palette.isDark) 0.14f else 0.34f),
         )
     }
 
@@ -308,14 +448,45 @@ fun Modifier.liquidGlass(
                         }
                     }
                     drawLayer(blurLayer)
+
+                    if (lensLayer != null && lensEffect != null) {
+                        val margin = lensMarginPx.roundToInt().coerceAtLeast(1)
+                        val lensSize = IntSize(
+                            width = targetSize.width + margin * 2,
+                            height = targetSize.height + margin * 2,
+                        )
+                        lensLayer.renderEffect = lensEffect
+                        lensLayer.record(size = lensSize) {
+                            translate(
+                                left = -boundsInRoot.left + margin,
+                                top = -boundsInRoot.top + margin,
+                            ) {
+                                drawLayer(backdropLayer)
+                            }
+                        }
+                        translate(left = -margin.toFloat(), top = -margin.toFloat()) {
+                            drawLayer(lensLayer)
+                        }
+                    }
                 }
             }
 
             drawRect(brush = bodyBrush)
+            drawRect(brush = chromaticBrush)
             drawRect(brush = specularBrush)
 
             if (size.height > 0f) {
                 drawRect(brush = sheenBrush)
+            }
+
+            if (size.width > 0f && size.height > 0f) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(accentBloom, Color.Transparent),
+                        center = Offset(size.width * 0.82f, size.height * 0.92f),
+                        radius = size.maxDimension * 0.85f,
+                    ),
+                )
             }
         }
         .then(borderModifier)
@@ -393,6 +564,35 @@ fun FloatingGlassIconButton(
 }
 
 /**
+ * Very low-frequency colour wash behind the content layer so the glass chrome always has
+ * something chromatic to refract, even over otherwise flat canvas areas.
+ */
+fun Modifier.ambientCanvasBackground(): Modifier = composed {
+    val palette = DpiMobileThemeTokens.palette
+    val warm = if (palette.isDark) Color(0xFF322C74) else Color(0xFFD6E1FF)
+    val cool = if (palette.isDark) Color(0xFF093F44) else Color(0xFFFFE2CB)
+    val warmAlpha = if (palette.isDark) 0.32f else 0.42f
+    val coolAlpha = if (palette.isDark) 0.24f else 0.34f
+    drawBehind {
+        drawRect(palette.canvas)
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(warm.copy(alpha = warmAlpha), Color.Transparent),
+                center = Offset(size.width * 0.88f, size.height * 0.05f),
+                radius = size.maxDimension * 0.85f,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(cool.copy(alpha = coolAlpha), Color.Transparent),
+                center = Offset(size.width * 0.08f, size.height * 0.98f),
+                radius = size.maxDimension * 0.80f,
+            ),
+        )
+    }
+}
+
+/**
  * Apple HIG Scroll Edge Effect: dissolves scrolled content cleanly into the canvas edge
  * behind the floating tab bar / 3-button nav bar (bottom) or status bar (top).
  */
@@ -408,21 +608,21 @@ fun ScrollEdgeFadeScrim(
         if (fromBottom) {
             Brush.verticalGradient(
                 0.00f to canvas.copy(alpha = 0.000f),
-                0.18f to canvas.copy(alpha = 0.280f),
-                0.36f to canvas.copy(alpha = 0.680f),
-                0.54f to canvas.copy(alpha = 0.880f),
-                0.72f to canvas.copy(alpha = 0.960f),
-                0.88f to canvas.copy(alpha = 0.995f),
-                1.00f to canvas,
+                0.18f to canvas.copy(alpha = 0.140f),
+                0.36f to canvas.copy(alpha = 0.320f),
+                0.54f to canvas.copy(alpha = 0.460f),
+                0.72f to canvas.copy(alpha = 0.600f),
+                0.88f to canvas.copy(alpha = 0.700f),
+                1.00f to canvas.copy(alpha = 0.760f),
             )
         } else {
             Brush.verticalGradient(
-                0.00f to canvas,
-                0.12f to canvas.copy(alpha = 0.995f),
-                0.28f to canvas.copy(alpha = 0.960f),
-                0.46f to canvas.copy(alpha = 0.880f),
-                0.64f to canvas.copy(alpha = 0.680f),
-                0.82f to canvas.copy(alpha = 0.280f),
+                0.00f to canvas.copy(alpha = 0.760f),
+                0.12f to canvas.copy(alpha = 0.700f),
+                0.28f to canvas.copy(alpha = 0.600f),
+                0.46f to canvas.copy(alpha = 0.460f),
+                0.64f to canvas.copy(alpha = 0.320f),
+                0.82f to canvas.copy(alpha = 0.140f),
                 1.00f to canvas.copy(alpha = 0.000f),
             )
         }

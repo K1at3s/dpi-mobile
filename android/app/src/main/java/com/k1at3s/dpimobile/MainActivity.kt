@@ -102,6 +102,7 @@ import com.k1at3s.dpimobile.ui.chrome.TopReconnectGlassPopup
 import com.k1at3s.dpimobile.ui.chrome.rememberChromeAccessibilityState
 import com.k1at3s.dpimobile.ui.components.LocalBottomChromePadding
 import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
+import com.k1at3s.dpimobile.ui.components.ambientCanvasBackground
 import com.k1at3s.dpimobile.ui.components.LocalGlassMode
 import com.k1at3s.dpimobile.ui.components.LocalIncreaseContrast
 import com.k1at3s.dpimobile.ui.components.LocalReduceMotion
@@ -735,7 +736,7 @@ private fun DpiMobileAppRoot(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(palette.canvas)
+                                .ambientCanvasBackground()
                                 .imePadding(),
                         ) {
                             AnimatedContent(
