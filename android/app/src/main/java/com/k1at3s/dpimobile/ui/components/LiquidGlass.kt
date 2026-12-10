@@ -5,6 +5,10 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,11 +30,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -48,6 +55,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -58,6 +66,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -80,6 +89,43 @@ val LocalReduceTransparency = compositionLocalOf { false }
 val LocalIncreaseContrast = compositionLocalOf { false }
 val LocalReduceMotion = compositionLocalOf { false }
 val LocalGlassMode = compositionLocalOf { GlassMode.SOFT }
+
+private val NoGlassTilt = mutableStateOf(Offset.Zero)
+
+/**
+ * Device tilt in the range -1..1 on each axis, used to make specular highlights drift across
+ * the glass as the phone moves (the signature light response of Liquid Glass).
+ */
+val LocalGlassTilt = staticCompositionLocalOf<State<Offset>> { NoGlassTilt }
+
+@Composable
+fun rememberGlassTiltState(enabled: Boolean = true): State<Offset> {
+    val context = LocalContext.current
+    val tilt = remember { mutableStateOf(Offset.Zero) }
+    DisposableEffect(context, enabled) {
+        if (!enabled) {
+            tilt.value = Offset.Zero
+            return@DisposableEffect onDispose { }
+        }
+        val manager = context.getSystemService(SensorManager::class.java)
+        val sensor = manager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val gx = (event.values[0] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
+                val gy = (event.values[1] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
+                tilt.value = Offset(gx, gy)
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        val registered = sensor != null &&
+            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        onDispose {
+            if (registered) manager.unregisterListener(listener)
+        }
+    }
+    return tilt
+}
 
 object DpiMobileMotion {
     val tabLensSpring = spring<Dp>(dampingRatio = 0.78f, stiffness = 360f)
@@ -111,6 +157,8 @@ uniform float2 uSize;
 uniform float uCorner;
 uniform float uBand;
 uniform float uMargin;
+uniform float uTintStrength;
+uniform float uDarkTheme;
 
 half4 main(float2 coord) {
     float2 halfSize = uSize * 0.5;
@@ -119,28 +167,43 @@ half4 main(float2 coord) {
     float2 q = abs(p) - (halfSize - corner);
     float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - corner + uMargin;
 
+    // Regular Liquid Glass adjusts the luminosity of the backdrop: it reads lighter over
+    // bright content and darker over dark content while still following the interface style.
+    half3 s0 = content.eval(float2(uSize.x * 0.22, uSize.y * 0.25)).rgb;
+    half3 s1 = content.eval(float2(uSize.x * 0.78, uSize.y * 0.25)).rgb;
+    half3 s2 = content.eval(float2(uSize.x * 0.50, uSize.y * 0.50)).rgb;
+    half3 s3 = content.eval(float2(uSize.x * 0.22, uSize.y * 0.78)).rgb;
+    half3 s4 = content.eval(float2(uSize.x * 0.78, uSize.y * 0.78)).rgb;
+    half3 avg = (s0 + s1 + s2 + s3 + s4) * 0.2;
+    float luma = dot(avg, half3(0.299, 0.587, 0.114));
+
+    float themed = mix(0.18, 0.82, uDarkTheme);
+    float adapted = clamp(mix(themed, luma, 0.6), 0.0, 1.0);
+    half3 tint = mix(half3(0.0), half3(1.0), adapted);
+    float tintAlpha = uTintStrength * (0.35 + 0.65 * abs(adapted * 2.0 - 1.0));
+
     float band = clamp(1.0 + dist / uBand, 0.0, 1.0);
-    if (band <= 0.001) {
-        return half4(0.0);
+    float rim = smoothstep(0.0, 0.45, band);
+
+    // Refractive rim: sharp backdrop pulled inward, split into an RGB fringe, plus a
+    // directional specular highlight along the upper edge.
+    half3 rimCol = tint;
+    if (band > 0.001) {
+        float2 dir = p / max(length(p), 0.0001);
+        float2 sp = coord + dir * (uBand * 0.9 * band);
+        half4 cr = content.eval(sp + dir * 1.6);
+        half4 cg = content.eval(sp);
+        half4 cb = content.eval(sp - dir * 1.6);
+        rimCol = half3(cr.r, cg.g, cb.b);
+        rimCol = mix(rimCol, rimCol * 1.14 + 0.02, band * 0.8);
+        float top = clamp(-dir.y, 0.0, 1.0);
+        float spec = pow(band, 5.0) * (0.30 + 0.70 * top);
+        rimCol += half3(spec * 0.55);
     }
 
-    float t = band;
-    float2 dir = p / max(length(p), 0.0001);
-    float2 sp = coord + dir * (uBand * 0.9 * t);
-
-    half4 cr = content.eval(sp + dir * 1.6);
-    half4 cg = content.eval(sp);
-    half4 cb = content.eval(sp - dir * 1.6);
-    half3 col = half3(cr.r, cg.g, cb.b);
-
-    col = mix(col, col * 1.14 + 0.02, t * 0.8);
-
-    float top = clamp(-dir.y, 0.0, 1.0);
-    float spec = pow(t, 5.0) * (0.30 + 0.70 * top);
-    col += half3(spec * 0.55);
-
-    float alpha = smoothstep(0.0, 0.45, t);
-    return half4(col * alpha, alpha);
+    half3 premul = rimCol * rim + tint * tintAlpha * (1.0 - rim);
+    float alpha = rim + tintAlpha * (1.0 - rim);
+    return half4(premul, alpha);
 }
 """
 
@@ -151,12 +214,16 @@ private fun createGlassLensEffect(
     cornerPx: Float,
     bandPx: Float,
     marginPx: Float,
+    tintStrength: Float,
+    darkTheme: Boolean,
 ): RenderEffect {
     val shader = RuntimeShader(GLASS_LENS_AGSL)
     shader.setFloatUniform("uSize", widthPx, heightPx)
     shader.setFloatUniform("uCorner", cornerPx)
     shader.setFloatUniform("uBand", bandPx)
     shader.setFloatUniform("uMargin", marginPx)
+    shader.setFloatUniform("uTintStrength", tintStrength)
+    shader.setFloatUniform("uDarkTheme", if (darkTheme) 1f else 0f)
     return AndroidRenderEffect
         .createRuntimeShaderEffect(shader, "content")
         .asComposeRenderEffect()
@@ -195,7 +262,9 @@ fun Modifier.liquidGlass(
     val palette = DpiMobileThemeTokens.palette
     val reduceTransparency = LocalReduceTransparency.current
     val increaseContrast = LocalIncreaseContrast.current
+    val reduceMotion = LocalReduceMotion.current
     val glassMode = LocalGlassMode.current
+    val tiltState = LocalGlassTilt.current
 
     if (reduceTransparency) {
         val solidFill = if (palette.isDark) Color(0xEB1C1C1E) else Color(0xF2FFFFFF)
@@ -234,6 +303,7 @@ fun Modifier.liquidGlass(
     }
     val lensBandPx = remember(density) { with(density) { 7.dp.toPx() } }
     val lensMarginPx = lensBandPx * 1.5f
+    val glassTintStrength = if (palette.isDark) 0.13f else 0.20f
     val lensCornerPx = remember(shape, boundsInRoot.width, boundsInRoot.height, density) {
         val w = boundsInRoot.width
         val h = boundsInRoot.height
@@ -261,6 +331,8 @@ fun Modifier.liquidGlass(
         lensCornerPx,
         lensBandPx,
         lensMarginPx,
+        glassTintStrength,
+        palette.isDark,
     ) {
         if (
             lensLayer != null &&
@@ -275,6 +347,8 @@ fun Modifier.liquidGlass(
                     cornerPx = lensCornerPx + lensMarginPx,
                     bandPx = lensBandPx,
                     marginPx = lensMarginPx,
+                    tintStrength = glassTintStrength,
+                    darkTheme = palette.isDark,
                 )
             }.getOrNull()
         } else {
@@ -474,7 +548,21 @@ fun Modifier.liquidGlass(
 
             drawRect(brush = bodyBrush)
             drawRect(brush = chromaticBrush)
-            drawRect(brush = specularBrush)
+
+            val tilt = if (reduceMotion) Offset.Zero else tiltState.value
+            val glareShiftPx = 7.dp.toPx()
+            translate(
+                left = tilt.x * glareShiftPx,
+                top = tilt.y * glareShiftPx,
+            ) {
+                scale(
+                    scaleX = 1.10f,
+                    scaleY = 1.10f,
+                    pivot = Offset(size.width / 2f, size.height / 2f),
+                ) {
+                    drawRect(brush = specularBrush)
+                }
+            }
 
             if (size.height > 0f) {
                 drawRect(brush = sheenBrush)
@@ -484,7 +572,10 @@ fun Modifier.liquidGlass(
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(accentBloom, Color.Transparent),
-                        center = Offset(size.width * 0.82f, size.height * 0.92f),
+                        center = Offset(
+                            size.width * (0.82f + 0.05f * tilt.x),
+                            size.height * (0.92f + 0.05f * tilt.y),
+                        ),
                         radius = size.maxDimension * 0.85f,
                     ),
                 )
