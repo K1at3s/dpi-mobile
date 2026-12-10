@@ -57,6 +57,7 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
             }
             val detail = if (snap.phase == TunnelPhase.CONNECTED) "↓${formatBytes(snap.telemetry.bytesRx)}  ↑${formatBytes(snap.telemetry.bytesTx)} · ${snap.telemetry.activeConnections} conn" else ""
             val action = if (snap.phase == TunnelPhase.CONNECTED || snap.phase == TunnelPhase.CONNECTING) strings.widgetActionDisconnect else strings.widgetActionConnect
+            val pauseLabel = strings.notificationActionPause5m
 
             val openApp = PendingIntent.getActivity(context, REQ_OPEN_APP, Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -71,12 +72,12 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             } else {
                 PendingIntent.getBroadcast(context, REQ_TOGGLE_WIDGET, Intent(context, DpiMobileWidgetActionReceiver::class.java).apply {
-                    action = DpiMobileWidgetProvider.ACTION_TOGGLE_WIDGET
+                    setAction(DpiMobileWidgetProvider.ACTION_TOGGLE_WIDGET)
                 }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             }
 
             val pausePi = PendingIntent.getBroadcast(context, REQ_PAUSE_WIDGET, Intent(context, DpiMobileWidgetActionReceiver::class.java).apply {
-                action = DpiMobileWidgetProvider.ACTION_PAUSE_WIDGET
+                setAction(DpiMobileWidgetProvider.ACTION_PAUSE_WIDGET)
             }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
             return RemoteViews(context.packageName, R.layout.widget_dpi_mobile_detail).apply {
@@ -84,7 +85,6 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
                 setTextViewText(R.id.widget_subtitle, subtitle)
                 setTextViewText(R.id.widget_detail, detail)
-                setTextViewText(R.id.widget_updated, updated)
                 setTextViewText(R.id.widget_toggle_button, action)
                 setTextViewText(R.id.widget_pause_button, pauseLabel.ifEmpty { "—" })
                 setViewVisibility(R.id.widget_pause_button, if (snap.phase == TunnelPhase.CONNECTED) android.view.View.VISIBLE else android.view.View.GONE)

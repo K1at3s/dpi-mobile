@@ -262,6 +262,7 @@ fun TunnelScreen(
             networkAvailable = networkAvailableState,
             captivePortal = captivePortalState,
             stageTimeline = stageTimelineState,
+            doctorState = doctorState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
             pendingReconnect = pendingReconnect,
@@ -384,6 +385,7 @@ private fun LandscapeTunnelLayout(
     onReconnect: () -> Unit,
     onDownloadUpdate: (String) -> Unit,
     onDismissUpdate: () -> Unit,
+    doctorState: DoctorUiState = DoctorUiState(),
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -462,6 +464,7 @@ private fun LandscapeTunnelLayout(
                         settings = settings,
                         appliedSettings = appliedSettings,
                         reduceMotion = reduceMotion,
+                        stageTimeline = stageTimeline,
                         transitionLabel = "tunnelDetailsTransitionLandscape",
                     )
                 }
@@ -806,7 +809,7 @@ private fun ConnectionDiagnosisCard(
         radius = 16.dp,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(text = title, style = DpiMobileTextStyles.cardTitle, color = if (runtime.phase == TunnelPhase.ERROR || (report != null && !report.ok)) palette.warning else palette.signal)
+            Text(text = title, style = DpiMobileTextStyles.rowTitle, color = if (runtime.phase == TunnelPhase.ERROR || (report != null && !report.ok)) palette.warning else palette.signal)
             Text(text = body, style = DpiMobileTextStyles.body, color = palette.inkSecondary)
         }
     }

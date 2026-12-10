@@ -30,6 +30,7 @@ data class DpiMobileStrings(
     val actionDisconnect: String,
     val actionReconnect: String,
     val actionDone: String,
+    val actionCancel: String = "Cancel",
     val actionDismiss: String,
     val actionUndo: String,
     val actionApply: String,
@@ -45,6 +46,8 @@ data class DpiMobileStrings(
     val actionClearSearch: String,
     val valueEnabled: String,
     val valueOff: String,
+    val labelOn: String = "On",
+    val labelOff: String = "Off",
     val valueAllowed: String,
     val valueAllApps: String,
     val customDohLabel: String,
@@ -229,14 +232,13 @@ data class DpiMobileStrings(
     val subtitleClearCache: String,
     val labelSystemVpn: String,
     val subtitleSystemVpn: String,
-    val labelBiometricLock: String = if (isTurkish) "Biyometrik kilit" else "Biometric lock",
-    val subtitleBiometricLock: String = if (isTurkish) "Uygulamayı açarken parmak izi/yüz doğrulaması iste" else "Require fingerprint/face when opening the app",
-    val biometricPromptTitle: String = if (isTurkish) "DPI Mobile kilidi" else "DPI Mobile lock",
-    val biometricPromptSubtitle: String = if (isTurkish) "Uygulamayı açmak için kimliğini doğrula" else "Authenticate to open the app",
-    val biometricFallback: String = if (isTurkish) "Kilit ekranı PIN’i" else "Use screen lock PIN",
-    val lockedMessage: String = if (isTurkish) "Uygulama kilitli — kimlik doğrula" else "App locked — authenticate",
-    val labelSplitTunnel: String = if (isTurkish) "Split tunnel" else "Split tunnel",
-    val labelSplitDomains: String = if (isTurkish) "Split domains" else "Split domains",
+    val labelBiometricLock: String = if (languageCode == "tr") "Biyometrik kilit" else "Biometric lock",
+    val subtitleBiometricLock: String = if (languageCode == "tr") "Uygulamayı açarken parmak izi/yüz doğrulaması iste" else "Require fingerprint/face when opening the app",
+    val biometricPromptTitle: String = if (languageCode == "tr") "DPI Mobile kilidi" else "DPI Mobile lock",
+    val biometricPromptSubtitle: String = if (languageCode == "tr") "Uygulamayı açmak için kimliğini doğrula" else "Authenticate to open the app",
+    val biometricFallback: String = if (languageCode == "tr") "Kilit ekranı PIN’i" else "Use screen lock PIN",
+    val lockedMessage: String = if (languageCode == "tr") "Uygulama kilitli — kimlik doğrula" else "App locked — authenticate",
+    val labelSplitDomains: String = if (languageCode == "tr") "Split domains" else "Split domains",
     val labelAutoConnectBoot: String = "Auto-connect on boot",
     val subtitleAutoConnectBoot: String = "Reconnect after device restart if VPN permission is granted",
     val labelExportDiagnostics: String = "Export Diagnostics",
@@ -252,13 +254,11 @@ data class DpiMobileStrings(
     val labelBackupPassword: String = "Backup password",
     val importEncryptedFailed: String = "Encrypted import failed (wrong password or corrupt file)",
     val crashLogCleared: String = "Crash log cleared",
-    val errorNoNetworkWaiting: String = if (isTurkish) "Ağ yok. Bağlantı bekleniyor…" else "No network. Waiting for connection…",
-    val actionTestDnsLatency: String = if (isTurkish) "DNS gecikmesini test et" else "Test DNS latency",
-    val subtitleTestDnsLatency: String = if (isTurkish) "En hızlı DNS önerisini al" else "Find the fastest DNS for you",
-    fun fastestDns(name: String, ms: Long): String = if (isTurkish) "En hızlı: $name ($ms ms)" else "Fastest: $name ($ms ms)",
-    val labelSpeedHistory: String = if (isTurkish) "Hız geçmişi (1/5/15 dk)" else "Speed history (1/5/15 min)",
-    fun speedHistoryValues(one: String, five: String, fifteen: String): String = if (isTurkish) "1dk $one  •  5dk $five  •  15dk $fifteen" else "1m $one  •  5m $five  •  15m $fifteen",
-    val labelStageTimeline: String = if (isTurkish) "Aşama geçişleri" else "Stage timeline",
+    val errorNoNetworkWaiting: String = if (languageCode == "tr") "Ağ yok. Bağlantı bekleniyor…" else "No network. Waiting for connection…",
+    val actionTestDnsLatency: String = if (languageCode == "tr") "DNS gecikmesini test et" else "Test DNS latency",
+    val subtitleTestDnsLatency: String = if (languageCode == "tr") "En hızlı DNS önerisini al" else "Find the fastest DNS for you",
+    val labelSpeedHistory: String = if (languageCode == "tr") "Hız geçmişi (1/5/15 dk)" else "Speed history (1/5/15 min)",
+    val labelStageTimeline: String = if (languageCode == "tr") "Aşama geçişleri" else "Stage timeline",
     val labelClearCrashLog: String = "Clear crash log",
     val subtitleClearCrashLog: String = "Delete last crash report",
     val sectionProfiles: String = "Profiles",
@@ -348,6 +348,12 @@ data class DpiMobileStrings(
 ) {
     val isTurkish: Boolean
         get() = languageCode == "tr"
+
+    fun fastestDns(name: String, ms: Long): String =
+        if (isTurkish) "En hızlı: $name ($ms ms)" else "Fastest: $name ($ms ms)"
+
+    fun speedHistoryValues(one: String, five: String, fifteen: String): String =
+        if (isTurkish) "1dk $one  •  5dk $five  •  15dk $fifteen" else "1m $one  •  5m $five  •  15m $fifteen"
 
     fun desyncModeLabel(mode: DesyncMode): String = when (mode) {
         DesyncMode.COMBO -> desyncComboLabel

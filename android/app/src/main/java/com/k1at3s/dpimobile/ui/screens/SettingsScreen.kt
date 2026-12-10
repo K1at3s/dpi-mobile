@@ -20,6 +20,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -45,6 +46,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -204,21 +206,6 @@ fun SettingsScreen(
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(url)),
             )
-            // Split tunnel per-profile settings
-            val profile = connectionProfiles.firstOrNull { it.id == activeProfileId }
-            if (profile != null) {
-                InsetGroupedRow(
-                    title = strings.labelSplitTunnel,
-                    subtitle = if (profile.splitPackages.isNotEmpty()) "${profile.splitPackages.size} paket" else strings.labelNone,
-                    trailing = { }
-                )
-                InsetGroupedRow(
-                    title = strings.labelSplitDomains,
-                    subtitle = if (profile.splitDomains.isNotEmpty()) "${profile.splitDomains.size} domain" else strings.labelNone,
-                    trailing = { }
-                )
-            }
-
         }
     }
 
@@ -323,7 +310,6 @@ fun SettingsScreen(
                 onDeleteProfile = onDeleteProfile,
                 onRenameProfile = onRenameProfile,
                 onDuplicateProfile = onDuplicateProfile,
-                showSplitTunnel = true,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -458,12 +444,11 @@ private fun ConnectionModeSelector(
             .width(120.dp)
             .height(48.dp)
             .background(palette.surface)
-            .border(1.dp, palette.outline, RoundedCornerShape(8.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(8.dp))
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onSetDesyncMode(desyncMode)
             }
-            .semantics { this.isFocusable = false }
     )
 
     // Split tunnel status
@@ -475,12 +460,11 @@ private fun ConnectionModeSelector(
             .width(100.dp)
             .height(48.dp)
             .background(palette.surface)
-            .border(1.dp, palette.outline, RoundedCornerShape(8.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(8.dp))
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggleSplitTunnel(!isSplitTunnelActive)
             }
-            .semantics { this.isFocusable = false }
     )
 }
 

@@ -152,6 +152,7 @@ data class DpiMobileSettings(
     val biometricLock: Boolean = false,
     val bypassDomains: List<String> = emptyList(),
     val splitTunnelMode: SplitTunnelMode = SplitTunnelMode.BYPASS_SELECTED,
+    val splitDomains: List<String> = emptyList(),
     val splitPackages: Set<String> = emptySet(),
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
@@ -670,7 +671,7 @@ class SettingsRepository(private val context: Context) {
                 splitDomains = payload.splitDomains,
                 splitPackages = payload.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted().toSet(),
                 theme = ThemePreference.fromWire(payload.theme),
-                language = AppLanguage.fromTag(payload.language),
+                language = AppLanguage.fromCode(payload.language),
                 glassMode = GlassMode.fromWire(payload.glassMode).let { m -> if (payload.glassEnabled == false && payload.glassMode == GlassMode.SOFT.wireName) GlassMode.OFF else m },
             )
         }.getOrNull()

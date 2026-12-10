@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -39,6 +40,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -87,7 +89,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.k1at3s.dpimobile.data.GlassMode
@@ -115,6 +116,7 @@ import com.k1at3s.dpimobile.ui.screens.AppsScreen
 import com.k1at3s.dpimobile.ui.screens.SettingsScreen
 import com.k1at3s.dpimobile.ui.screens.TunnelScreen
 import com.k1at3s.dpimobile.ui.screens.UpdateBannerInfo
+import com.k1at3s.dpimobile.ui.theme.DpiMobileTextStyles
 import com.k1at3s.dpimobile.ui.theme.DpiMobileTheme
 import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
 import com.k1at3s.dpimobile.vpn.TunnelPhase
@@ -386,7 +388,7 @@ class MainActivity : FragmentActivity() {
     private fun requestConnect() {
         val cm = getSystemService(ConnectivityManager::class.java)
         if (cm?.activeNetwork == null && !isConnectedOrConnecting()) {
-            showNotice(localizedStrings().errorNoNetworkWaiting)
+            Toast.makeText(this, localizedStrings().errorNoNetworkWaiting, Toast.LENGTH_SHORT).show()
             return
         }
         viewModel.clearPendingReconnect()
@@ -790,7 +792,7 @@ private fun DpiMobileAppRoot(
                                             settings = settings,
                                             engineVersion = appVersion,
                                             onSetDesyncMode = viewModel::setDesyncMode,
-                                            onToggleSplitTunnel = viewModel::toggleSplitTunnel,
+                                            onToggleSplitTunnel = { viewModel.toggleSplitTunnel() },
                                             onSetChunkSize = viewModel::setChunkSize,
                                             onSetDnsAddr = { addr ->
                                                 viewModel.setDnsAddr(addr)
@@ -1040,7 +1042,7 @@ private fun DpiMobileAppRoot(
                         )
                     }
 
-                    val isUnlockedState by unlocked.collectAsStateWithLifecycle()
+                    val isUnlockedState by unlocked.collectAsStateWithLifecycle(initialValue = true)
                     if (!isUnlockedState) {
                         Box(
                             modifier = Modifier

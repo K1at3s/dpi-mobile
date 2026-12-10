@@ -41,6 +41,7 @@ import com.k1at3s.dpimobile.vpn.TunnelPhase
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeSnapshot
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeState
 import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
+import java.io.FileOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -818,8 +819,10 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun clearCrashLog() {
-        runCatching { File(getApplication<Application>().cacheDir, "last_crash.txt").delete() }
-        emitStatusFeedback(currentStrings().crashLogCleared)
+        viewModelScope.launch {
+            runCatching { File(getApplication<Application>().cacheDir, "last_crash.txt").delete() }
+            emitStatusFeedback(currentStrings().crashLogCleared)
+        }
     }
 
     suspend fun exportDiagnosticsText(): String = withContext(Dispatchers.IO) {
@@ -849,7 +852,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
             val crash = File(ctx.cacheDir, "last_crash.txt")
             if (crash.exists()) {
                 appendLine("last_crash:")
-                appendLine(crash.take(4000).readText())
+                appendLine(crash.readText().take(4000))
             }
         }
     }
@@ -1120,7 +1123,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun toggleSplitTunnel() = mutateRuntimeSetting(
-        isNoOp = { },
+        isNoOp = { false },
     ) {
         val currentMode = repo.current().splitTunnelMode
         val nextMode = when (currentMode) {
