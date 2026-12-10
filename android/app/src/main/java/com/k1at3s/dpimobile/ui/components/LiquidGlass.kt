@@ -115,8 +115,9 @@ uniform float uMargin;
 half4 main(float2 coord) {
     float2 halfSize = uSize * 0.5;
     float2 p = coord - halfSize;
-    float2 q = abs(p) - (halfSize - uCorner);
-    float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - uCorner + uMargin;
+    float corner = min(uCorner, min(halfSize.x, halfSize.y));
+    float2 q = abs(p) - (halfSize - corner);
+    float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - corner + uMargin;
 
     float band = clamp(1.0 + dist / uBand, 0.0, 1.0);
     if (band <= 0.001) {
@@ -231,8 +232,8 @@ fun Modifier.liquidGlass(
     } else {
         null
     }
-    val lensBandPx = remember(density) { with(density) { 10.dp.toPx() } }
-    val lensMarginPx = lensBandPx * 1.3f
+    val lensBandPx = remember(density) { with(density) { 7.dp.toPx() } }
+    val lensMarginPx = lensBandPx * 1.5f
     val lensCornerPx = remember(shape, boundsInRoot.width, boundsInRoot.height, density) {
         val w = boundsInRoot.width
         val h = boundsInRoot.height
@@ -271,7 +272,7 @@ fun Modifier.liquidGlass(
                 createGlassLensEffect(
                     widthPx = boundsInRoot.width + lensMarginPx * 2f,
                     heightPx = boundsInRoot.height + lensMarginPx * 2f,
-                    cornerPx = lensCornerPx,
+                    cornerPx = lensCornerPx + lensMarginPx,
                     bandPx = lensBandPx,
                     marginPx = lensMarginPx,
                 )
