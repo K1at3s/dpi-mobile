@@ -103,23 +103,22 @@ private fun createBackdropBlurEffect(radiusPx: Float): RenderEffect {
     val blur = AndroidRenderEffect
         .createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP)
     // iOS glass lifts backdrop saturation instead of just fogging it.
-    val saturation = ColorMatrix().apply { setSaturation(1.55f) }
+    val saturation = ColorMatrix().apply { setSaturation(1.62f) }
     return AndroidRenderEffect
         .createColorFilterEffect(ColorMatrixColorFilter(saturation), blur)
         .asComposeRenderEffect()
 }
 
 /**
- * Refractive rim + backdrop adaptation for the Liquid Glass material, modelled on Apple's HIG:
+ * Backdrop adaptation + a restrained edge lens for the Liquid Glass material, modelled on Apple's
+ * iOS 26 chrome:
  *
- *  - `regular` (Buzlu / Yumuşak): blurs the backdrop and adjusts its luminosity so text keeps
- *    its contrast on any content.
- *  - `clear` (Sıvı): stays highly translucent so the content keeps its own detail, and only
- *    takes a dark dimming layer (up to ~35%) when the content behind it is bright.
+ *  - `regular` (Buzlu / Yumuşak): a matte, cloudy film that adapts its luminosity for legibility.
+ *  - `clear` (Sıvı): almost invisible; only dims (up to ~35%) when the content behind is bright.
  *
- * The rim itself samples the sharp backdrop inside a thin band, pulls it inward like a convex
- * lens, splits RGB into a subtle chromatic fringe and adds a directional specular highlight.
- * The interior stays on the gaussian-blurred layer, so the cost is three taps over the rim only.
+ * Apple's material has no thick outline and no glossy sheen: the edge is a very thin specular
+ * line where the rounded glass thickness catches the light. The lens band samples the sharp
+ * backdrop and pulls it toward the rim, but stays gentle so the material never reads as a stroke.
  */
 private const val GLASS_LENS_AGSL = """
 uniform shader content;
@@ -149,44 +148,46 @@ half4 main(float2 coord) {
     half3 avg = (s0 + s1 + s2 + s3 + s4) * 0.2;
     float luma = dot(avg, half3(0.299, 0.587, 0.114));
 
-    float themed = mix(0.82, 0.18, uDarkTheme);
-    float adapted = clamp(mix(themed, luma, 0.6), 0.0, 1.0);
+    float themed = mix(0.86, 0.16, uDarkTheme);
+    float adapted = clamp(mix(themed, luma, 0.58), 0.0, 1.0);
     half3 tint = mix(half3(0.0), half3(1.0), adapted);
 
-    // Regular keeps a soft neutralizing wash so labels stay legible; clear is almost invisible
-    // so the backdrop keeps its own contrast and detail.
-    float tintAlpha = uTintStrength * mix(1.0, 0.28, uClear);
+    float tintAlpha = uTintStrength * mix(1.0, 0.45, uClear);
 
     // HIG: clear Liquid Glass adds a dark dimming layer only when the content beneath it is
     // bright (35% opacity is the recommended cap); never over dark content.
     float dim = uClear * clamp((luma - 0.55) / 0.45, 0.0, 1.0) * uDimMax;
 
     float band = clamp(1.0 + dist / uBand, 0.0, 1.0);
-    float rim = smoothstep(0.0, 0.45, band);
-
-    // Refractive rim: sharp backdrop pulled inward, split into an RGB fringe, plus a
-    // directional specular highlight along the upper edge.
-    half3 rimCol = tint;
-    if (band > 0.001) {
-        float2 dir = p / max(length(p), 0.0001);
-        float2 sp = coord + dir * (uBand * 0.9 * band);
-        half4 cr = content.eval(sp + dir * 1.6);
-        half4 cg = content.eval(sp);
-        half4 cb = content.eval(sp - dir * 1.6);
-        rimCol = half3(cr.r, cg.g, cb.b);
-        rimCol = mix(rimCol, rimCol * 1.14 + 0.02, band * 0.8);
-        float top = clamp(-dir.y, 0.0, 1.0);
-        float spec = pow(band, 5.0) * (0.30 + 0.70 * top);
-        // On the clear variant the rim is the whole material, so it carries more light.
-        rimCol += half3(spec * mix(0.55, 0.78, uClear));
-    }
 
     // Black dim layer at alpha `dim` composited over the adaptive tint.
     half3 interiorPremul = tint * tintAlpha * (1.0 - dim);
     float interiorAlpha = tintAlpha * (1.0 - dim) + dim;
 
-    half3 premul = rimCol * rim + interiorPremul * (1.0 - rim);
-    float alpha = rim + interiorAlpha * (1.0 - rim);
+    half3 premul = interiorPremul;
+    float alpha = interiorAlpha;
+
+    if (band > 0.001) {
+        // Convex edge: the backdrop is pulled toward the rim by a fraction of the band, as if
+        // seen through the rounded glass thickness. No RGB split, no neon fringe.
+        float2 dir = p / max(length(p), 0.0001);
+        float2 sp = coord + dir * (uBand * 0.55 * band * band);
+        half3 sharp = content.eval(sp).rgb;
+
+        float rim = smoothstep(0.45, 1.0, band) * mix(0.16, 0.28, uClear);
+        premul = premul * (1.0 - rim) + sharp * rim;
+        alpha = alpha * (1.0 - rim) + rim;
+
+        // One very thin specular line: strongest on the top edge, a faint bounce at the bottom,
+        // barely there on the sides. This is what makes the material read as glass.
+        float top = clamp(-dir.y, 0.0, 1.0);
+        float bottom = clamp(dir.y, 0.0, 1.0);
+        float spec = pow(band, 14.0) * (0.28 + 0.55 * top + 0.10 * bottom);
+        spec *= mix(0.42, 0.60, uClear) * (1.0 - uDarkTheme * 0.45);
+        premul = premul * (1.0 - spec) + half3(spec);
+        alpha = alpha * (1.0 - spec) + spec;
+    }
+
     return half4(premul, alpha);
 }
 """
@@ -266,10 +267,11 @@ fun Modifier.liquidGlass(
     val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null
     val blurLayer = if (useRealBlur) rememberGraphicsLayer() else null
     val variant = if (preferRegularVariant) GlassVariant.REGULAR else glassMode.glassVariant()
-    // HIG: regular blurs enough to protect text; clear keeps more of the backdrop's detail.
+    // HIG: regular blurs enough to protect text while keeping colour shapes recognisable;
+    // clear keeps much more of the backdrop's detail. Oversized radii flatten the material.
     val blurDp = when (variant) {
-        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 44.dp else 34.dp
-        GlassVariant.CLEAR -> 24.dp
+        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 30.dp else 20.dp
+        GlassVariant.CLEAR -> 12.dp
     }
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
@@ -288,9 +290,9 @@ fun Modifier.liquidGlass(
     } else {
         null
     }
-    val lensBandPx = remember(density) { with(density) { 7.dp.toPx() } }
-    val lensMarginPx = lensBandPx * 1.5f
-    val glassTintStrength = if (palette.isDark) 0.11f else 0.17f
+    val lensBandPx = remember(density) { with(density) { 5.dp.toPx() } }
+    val lensMarginPx = lensBandPx * 1.6f
+    val glassTintStrength = if (palette.isDark) 0.09f else 0.11f
     val lensCornerPx = remember(shape, boundsInRoot.width, boundsInRoot.height, density) {
         val w = boundsInRoot.width
         val h = boundsInRoot.height
@@ -348,8 +350,8 @@ fun Modifier.liquidGlass(
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
     // HIG: clear Liquid Glass is highly translucent; regular keeps a thicker fill for legibility.
     val modeFillBoost = when (variant) {
-        GlassVariant.CLEAR -> -0.14f
-        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 0.14f else 0.02f
+        GlassVariant.CLEAR -> -0.08f
+        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 0.16f else 0.04f
     }
     val blurAttenuation = if (useRealBlur || fillTint != null) 0f else 0.30f
     val baseFill = rawFill.copy(
@@ -365,62 +367,27 @@ fun Modifier.liquidGlass(
         Brush.verticalGradient(colors = listOf(topFill, bottomFill))
     }
 
-    // Wide top gloss + faint bottom bounce: the signature wet sheen of Apple's Liquid Glass.
-    // The clear variant leans on the sheen and rim because its body is nearly invisible.
-    val (sheenTopAlpha, sheenBottomAlpha) = when (variant) {
-        GlassVariant.REGULAR -> if (palette.isDark) 0.05f to 0.02f else 0.30f to 0.12f
-        GlassVariant.CLEAR -> if (palette.isDark) 0.14f to 0.05f else 0.52f to 0.22f
+    // One soft inner light along the lit edge. iOS chrome is matte: its brightness lives in a
+    // hairline rim, not in a wide gloss or a diagonal catchlight.
+    val (edgeLightTopAlpha, edgeLightBottomAlpha) = when (variant) {
+        GlassVariant.REGULAR -> if (palette.isDark) 0.10f to 0.03f else 0.16f to 0.05f
+        GlassVariant.CLEAR -> if (palette.isDark) 0.14f to 0.04f else 0.24f to 0.08f
     }
-    val sheenBrush = remember(sheenTopAlpha, sheenBottomAlpha) {
+    val edgeLightBrush = remember(edgeLightTopAlpha, edgeLightBottomAlpha) {
         Brush.verticalGradient(
-            0.00f to Color.White.copy(alpha = sheenTopAlpha),
-            0.20f to Color.White.copy(alpha = sheenTopAlpha * 0.45f),
-            0.55f to Color.Transparent,
-            0.86f to Color.Transparent,
-            1.00f to Color.White.copy(alpha = sheenBottomAlpha),
-        )
-    }
-
-    // Diagonal catchlight sweeping across the upper-left corner, like light raking a glass slab.
-    val specularAlpha = if (palette.isDark) 0.10f else 0.30f
-    val specularBrush = remember(specularAlpha) {
-        Brush.linearGradient(
-            0.00f to Color.White.copy(alpha = specularAlpha),
-            0.22f to Color.White.copy(alpha = specularAlpha * 0.45f),
-            0.50f to Color.Transparent,
-            1.00f to Color.Transparent,
-        )
-    }
-
-    // Chromatic fringe: glass bends short wavelengths at the opposite edge.
-    val fringeColor = if (palette.isDark) Color(0xFF64D2FF) else Color(0xFF8EC5FF)
-    val chromaticBrush = remember(fringeColor) {
-        Brush.verticalGradient(
-            0.00f to Color.Transparent,
-            0.62f to Color.Transparent,
-            1.00f to fringeColor.copy(alpha = if (palette.isDark) 0.14f else 0.10f),
-        )
-    }
-
-    // Soft accent bloom that reads as coloured light trapped inside the material.
-    val accentBloom = remember(palette.accent, palette.isDark) {
-        palette.accent.copy(alpha = if (palette.isDark) 0.16f else 0.10f)
-    }
-
-    val innerRimBrush = remember(palette.isDark) {
-        Brush.verticalGradient(
-            0.00f to Color.White.copy(alpha = if (palette.isDark) 0.34f else 0.78f),
-            0.40f to Color.Transparent,
-            0.72f to Color.Transparent,
-            1.00f to Color.White.copy(alpha = if (palette.isDark) 0.14f else 0.34f),
+            0.00f to Color.White.copy(alpha = edgeLightTopAlpha),
+            0.10f to Color.White.copy(alpha = edgeLightTopAlpha * 0.35f),
+            0.26f to Color.Transparent,
+            0.84f to Color.Transparent,
+            1.00f to Color.White.copy(alpha = edgeLightBottomAlpha),
         )
     }
 
     val rimTop = if (rimTint != null) {
         lerp(
             palette.glassRimTop,
-            rimTint.copy(alpha = if (palette.isDark) 0.44f else 0.42f),
-            0.38f,
+            rimTint.copy(alpha = if (palette.isDark) 0.30f else 0.30f),
+            0.32f,
         )
     } else {
         palette.glassRimTop
@@ -428,8 +395,8 @@ fun Modifier.liquidGlass(
     val rimSide = if (rimTint != null) {
         lerp(
             palette.glassRimSide,
-            rimTint.copy(alpha = if (palette.isDark) 0.16f else 0.20f),
-            0.35f,
+            rimTint.copy(alpha = if (palette.isDark) 0.10f else 0.10f),
+            0.30f,
         )
     } else {
         palette.glassRimSide
@@ -437,8 +404,8 @@ fun Modifier.liquidGlass(
     val rimBottom = if (rimTint != null) {
         lerp(
             palette.glassRimBottom,
-            rimTint.copy(alpha = if (palette.isDark) 0.24f else 0.28f),
-            0.35f,
+            rimTint.copy(alpha = if (palette.isDark) 0.16f else 0.14f),
+            0.30f,
         )
     } else {
         palette.glassRimBottom
@@ -455,12 +422,12 @@ fun Modifier.liquidGlass(
     }
 
     val neutralShadow = remember(palette.isDark) {
-        Color.Black.copy(alpha = if (palette.isDark) 0.56f else 0.16f)
+        Color.Black.copy(alpha = if (palette.isDark) 0.40f else 0.12f)
     }
 
     val shadowModifier = if (elevated) {
         Modifier.shadow(
-            elevation = if (palette.isDark) 14.dp else 10.dp,
+            elevation = if (palette.isDark) 12.dp else 10.dp,
             shape = shape,
             clip = false,
             ambientColor = neutralShadow,
@@ -483,7 +450,7 @@ fun Modifier.liquidGlass(
     val borderModifier = if (increaseContrast) {
         Modifier.border(width = 1.dp, color = palette.borderStrong, shape = shape)
     } else {
-        Modifier.border(width = 0.5.dp, brush = rimBrush, shape = shape)
+        Modifier.border(width = 0.75.dp, brush = rimBrush, shape = shape)
     }
 
     this
@@ -513,6 +480,10 @@ fun Modifier.liquidGlass(
                     }
                     drawLayer(blurLayer)
 
+                    // The tinted film sits over the blurred backdrop, then the lens layer goes on
+                    // top so the hairline specular is not dimmed by the body fill.
+                    drawRect(brush = bodyBrush)
+
                     if (lensLayer != null && lensEffect != null) {
                         val margin = lensMarginPx.roundToInt().coerceAtLeast(1)
                         val lensSize = IntSize(
@@ -533,32 +504,13 @@ fun Modifier.liquidGlass(
                         }
                     }
                 }
+            } else {
+                drawRect(brush = bodyBrush)
             }
 
-            drawRect(brush = bodyBrush)
-            drawRect(brush = chromaticBrush)
-
-            drawRect(brush = specularBrush)
-
-            if (size.height > 0f) {
-                drawRect(brush = sheenBrush)
-            }
-
-            if (size.width > 0f && size.height > 0f) {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(accentBloom, Color.Transparent),
-                        center = Offset(
-                            size.width * 0.82f,
-                            size.height * 0.92f,
-                        ),
-                        radius = size.maxDimension * 0.85f,
-                    ),
-                )
-            }
+            drawRect(brush = edgeLightBrush)
         }
         .then(borderModifier)
-        .border(width = 1.dp, brush = innerRimBrush, shape = shape)
 }
 
 @Composable
@@ -637,24 +589,45 @@ fun FloatingGlassIconButton(
  */
 fun Modifier.ambientCanvasBackground(): Modifier = composed {
     val palette = DpiMobileThemeTokens.palette
-    val warm = if (palette.isDark) Color(0xFF322C74) else Color(0xFFD6E1FF)
-    val cool = if (palette.isDark) Color(0xFF093F44) else Color(0xFFFFE2CB)
-    val warmAlpha = if (palette.isDark) 0.32f else 0.42f
-    val coolAlpha = if (palette.isDark) 0.24f else 0.34f
+    // A soft four-point mesh instead of two giant corner washes. The extra variation near the
+    // bottom edge is what the floating tab bar gets to blur and refract; without it the glass
+    // sits on a nearly flat colour and reads as a plain translucent rectangle.
+    val topRight = if (palette.isDark) Color(0xFF342C72) else Color(0xFFD9E2FF)
+    val bottomLeft = if (palette.isDark) Color(0xFF0A3F45) else Color(0xFFFFE4CE)
+    val bottomCentre = if (palette.isDark) Color(0xFF16345C) else Color(0xFFD6F1E7)
+    val topLeft = if (palette.isDark) Color(0xFF2A1C47) else Color(0xFFEBE1FF)
+    val aTopRight = if (palette.isDark) 0.30f else 0.40f
+    val aBottomLeft = if (palette.isDark) 0.26f else 0.34f
+    val aBottomCentre = if (palette.isDark) 0.24f else 0.30f
+    val aTopLeft = if (palette.isDark) 0.20f else 0.22f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(
             Brush.radialGradient(
-                colors = listOf(warm.copy(alpha = warmAlpha), Color.Transparent),
-                center = Offset(size.width * 0.88f, size.height * 0.05f),
-                radius = size.maxDimension * 0.85f,
+                colors = listOf(topRight.copy(alpha = aTopRight), Color.Transparent),
+                center = Offset(size.width * 0.88f, size.height * 0.04f),
+                radius = size.maxDimension * 0.80f,
             ),
         )
         drawRect(
             Brush.radialGradient(
-                colors = listOf(cool.copy(alpha = coolAlpha), Color.Transparent),
-                center = Offset(size.width * 0.08f, size.height * 0.98f),
-                radius = size.maxDimension * 0.80f,
+                colors = listOf(bottomLeft.copy(alpha = aBottomLeft), Color.Transparent),
+                center = Offset(size.width * 0.06f, size.height * 0.99f),
+                radius = size.maxDimension * 0.72f,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(bottomCentre.copy(alpha = aBottomCentre), Color.Transparent),
+                center = Offset(size.width * 0.55f, size.height * 1.04f),
+                radius = size.maxDimension * 0.46f,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(topLeft.copy(alpha = aTopLeft), Color.Transparent),
+                center = Offset(size.width * 0.10f, size.height * 0.08f),
+                radius = size.maxDimension * 0.55f,
             ),
         )
     }

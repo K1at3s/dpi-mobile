@@ -678,9 +678,9 @@ internal fun FloatingLiquidGlassTabBar(
     val glassMode = LocalGlassMode.current
     val lensAlpha = when (glassMode) {
         // HIG clear variant: the selected pill stays barely tinted so content reads through.
-        GlassMode.LIQUID -> if (palette.isDark) 0.08f to 0.03f else 0.38f to 0.22f
-        GlassMode.FROSTED -> if (palette.isDark) 0.18f to 0.09f else 0.70f to 0.50f
-        else -> if (palette.isDark) 0.11f to 0.05f else 0.52f to 0.32f
+        GlassMode.LIQUID -> if (palette.isDark) 0.07f to 0.03f else 0.30f to 0.20f
+        GlassMode.FROSTED -> if (palette.isDark) 0.16f to 0.08f else 0.58f to 0.44f
+        else -> if (palette.isDark) 0.10f to 0.05f else 0.42f to 0.32f
     }
     val lensTopColor = when {
         reduceTransparency -> palette.surfaceRaised
@@ -695,10 +695,10 @@ internal fun FloatingLiquidGlassTabBar(
     val lensBorderWidth = if (strongLensBorder) 1.dp else 0.6.dp
     val lensRimColor = when {
         strongLensBorder -> palette.borderStrong
-        palette.isDark -> Color.White.copy(alpha = 0.30f)
-        else -> Color.White.copy(alpha = 0.55f)
+        palette.isDark -> Color.White.copy(alpha = 0.16f)
+        else -> Color.White.copy(alpha = 0.26f)
     }
-    val lensShadowColor = Color.Black.copy(alpha = if (palette.isDark) 0.16f else 0.09f)
+    val lensShadowColor = Color.Black.copy(alpha = if (palette.isDark) 0.12f else 0.07f)
 
     val currentActiveTab by rememberUpdatedState(activeTab)
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -833,10 +833,10 @@ internal fun FloatingLiquidGlassTabBar(
                                 drawRect(
                                     brush = Brush.verticalGradient(
                                         colorStops = arrayOf(
-                                            0.00f to Color.White.copy(alpha = if (palette.isDark) 0.18f else 0.75f),
-                                            0.22f to Color.White.copy(alpha = if (palette.isDark) 0.06f else 0.18f),
+                                            0.00f to Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.22f),
+                                            0.22f to Color.White.copy(alpha = if (palette.isDark) 0.03f else 0.08f),
                                             0.55f to Color.Transparent,
-                                            1.00f to Color.White.copy(alpha = if (palette.isDark) 0.05f else 0.16f),
+                                            1.00f to Color.White.copy(alpha = if (palette.isDark) 0.03f else 0.06f),
                                         ),
                                         startY = 0f,
                                         endY = size.height,
