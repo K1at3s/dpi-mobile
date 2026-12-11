@@ -105,11 +105,14 @@ val LightDpiMobilePalette = DpiMobilePalette(
     danger = Color(0xFFD70015),
     dangerTint = Color(0x14FF3B30),
     accent = Color(0xFF0066CC),
-    glassFill = Color(0x59FFFFFF),
-    glassFillElevated = Color(0x66FFFFFF),
-    glassRimTop = Color(0xB3FFFFFF),
-    glassRimSide = Color(0x24FFFFFF),
-    glassRimBottom = Color(0x3DFFFFFF),
+    // Light glass cannot be pure white: on the near-white canvas it disappears entirely.
+    // Apple's light materials use a cool translucent tint, a dark hairline separator at the
+    // sides/bottom, a bright top specular and a soft shadow to stay legible on white.
+    glassFill = Color(0x73EAF1F8),
+    glassFillElevated = Color(0x80EAF1F8),
+    glassRimTop = Color(0xD9FFFFFF),
+    glassRimSide = Color(0x402E4059),
+    glassRimBottom = Color(0x592E4059),
     signalThumbInk = Color(0xFFFFFFFF),
 )
 
