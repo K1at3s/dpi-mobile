@@ -121,9 +121,22 @@ android {
 }
 
 val verifyNativeLibs by tasks.registering {
-    // CI ortamında jniLibs directory'si yoksa task'ı atla (up-to-date yap)
-    outputs.upToDateWhen { true }
-    doLast { }
+    val jniDir = file("src/main/jniLibs")
+    val requiredAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+    // Never skip: an APK without the engine "builds successfully" and then fails on device
+    // with `dlopen failed: library "libdpi_mobile_android.so" not found`.
+    outputs.upToDateWhen { false }
+    doLast {
+        val missing = requiredAbis.filter { abi ->
+            !jniDir.resolve("$abi/libdpi_mobile_android.so").isFile
+        }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "Missing native JNI libraries for ABIs: ${missing.joinToString(", ")}. " +
+                    "Run android/scripts/build-native.sh first (the GitHub workflows do it automatically)."
+            )
+        }
+    }
 }
 
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {

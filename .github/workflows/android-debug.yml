@@ -10,7 +10,7 @@ jobs:
   build-debug:
     name: Build Debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -26,12 +26,22 @@ jobs:
           yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
+      - name: Build native JNI libraries
+        uses: ./.github/actions/build-android-native
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew :app:assembleDebug
+
+      - name: Verify engine is packaged
+        run: |
+          cd android/app/build/outputs/apk/debug
+          apk=$(ls *.apk | head -n 1)
+          unzip -l "$apk" | grep -q 'lib/arm64-v8a/libdpi_mobile_android.so'
+          unzip -l "$apk" | grep -q 'lib/armeabi-v7a/libdpi_mobile_android.so'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
