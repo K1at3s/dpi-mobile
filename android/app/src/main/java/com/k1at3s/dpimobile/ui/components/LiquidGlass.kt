@@ -661,52 +661,6 @@ fun Modifier.ambientCanvasBackground(): Modifier = composed {
 }
 
 /**
- * Apple HIG Scroll Edge Effect: dissolves scrolled content cleanly into the canvas edge
- * behind the floating tab bar / 3-button nav bar (bottom) or status bar (top).
- */
-@Composable
-fun ScrollEdgeFadeScrim(
-    modifier: Modifier = Modifier,
-    height: Dp = 96.dp,
-    fromBottom: Boolean = true,
-) {
-    if (height <= 0.dp) return
-    val canvas = DpiMobileThemeTokens.palette.canvas
-    // HIG keeps the scroll edge effect subtle: content fades out instead of being buried.
-    // Apple's own guidance caps the dimming layer at ~35% opacity, so the scrim tops out there.
-    val brush = remember(canvas, fromBottom) {
-        if (fromBottom) {
-            Brush.verticalGradient(
-                0.00f to canvas.copy(alpha = 0.000f),
-                0.18f to canvas.copy(alpha = 0.060f),
-                0.36f to canvas.copy(alpha = 0.140f),
-                0.54f to canvas.copy(alpha = 0.210f),
-                0.72f to canvas.copy(alpha = 0.280f),
-                0.88f to canvas.copy(alpha = 0.340f),
-                1.00f to canvas.copy(alpha = 0.380f),
-            )
-        } else {
-            Brush.verticalGradient(
-                0.00f to canvas.copy(alpha = 0.380f),
-                0.12f to canvas.copy(alpha = 0.340f),
-                0.28f to canvas.copy(alpha = 0.280f),
-                0.46f to canvas.copy(alpha = 0.210f),
-                0.64f to canvas.copy(alpha = 0.140f),
-                0.82f to canvas.copy(alpha = 0.060f),
-                1.00f to canvas.copy(alpha = 0.000f),
-            )
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(brush),
-    )
-}
-
-/**
  * Opaque Apple Inset Grouped surface for the content layer.
  * Zero blur and zero drop shadow; adds a crisp 1dp border when Increase Contrast is enabled.
  */

@@ -109,7 +109,6 @@ import com.k1at3s.dpimobile.ui.components.LocalReduceMotion
 import com.k1at3s.dpimobile.ui.components.LocalReduceTransparency
 import com.k1at3s.dpimobile.ui.components.LocalTopOverlayPadding
 import com.k1at3s.dpimobile.ui.components.MinimalSnackbarHost
-import com.k1at3s.dpimobile.ui.components.ScrollEdgeFadeScrim
 import com.k1at3s.dpimobile.ui.components.DpiMobileMotion
 import com.k1at3s.dpimobile.ui.i18n.LocalDpiMobileStrings
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
@@ -671,12 +670,6 @@ private fun DpiMobileAppRoot(
             },
             label = "bottomChromePadding",
         )
-        val scrollEdgeScrimHeight = bottomChromePadding + 28.dp
-        val scrimAlpha by animateFloatAsState(
-            targetValue = if (isImeVisible) 0f else 1f,
-            animationSpec = tween(150),
-            label = "scrollEdgeScrimAlpha",
-        )
         val snackbarDockClearance by animateDpAsState(
             targetValue = tabBarBottomOffset +
                 (if (isLandscape) 50.dp else 62.dp) +
@@ -863,17 +856,6 @@ private fun DpiMobileAppRoot(
                             }
                         }
                     }
-                }
-
-                // Z10: Non-interactive bottom fade scrim behind floating navigation bar.
-                if (scrimAlpha > 0.01f) {
-                    ScrollEdgeFadeScrim(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .graphicsLayer { alpha = scrimAlpha },
-                        height = scrollEdgeScrimHeight,
-                        fromBottom = true,
-                    )
                 }
 
                 // Z20a: Floating Bottom HUD (Live Tunnel Accessory Pill + Capsule Tab Bar).
