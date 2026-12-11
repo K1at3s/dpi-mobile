@@ -699,7 +699,13 @@ class DpiMobileVpnService : VpnService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             builder.addRoute("0.0.0.0", 0)
             EXCLUDED_IPV4_ROUTES.forEach { (addr, prefixLen) ->
-                builder.excludeRoute(IpPrefix(InetAddress.getByName(addr), prefixLen))
+                val prefix = IpPrefix(InetAddress.getByName(addr), prefixLen)
+                // VpnService.check() rejects loopback destinations with
+                // IllegalArgumentException("Bad address"), and Android treats all of
+                // 127.0.0.0/8 as loopback, so never hand one to excludeRoute().
+                if (!prefix.address.isLoopbackAddress) {
+                    builder.excludeRoute(prefix)
+                }
             }
         } else {
             PUBLIC_IPV4_ROUTES.forEach { (addr, prefixLen) ->
