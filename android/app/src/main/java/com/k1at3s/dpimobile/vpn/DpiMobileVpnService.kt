@@ -21,7 +21,9 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.util.Log
 import android.service.quicksettings.TileService
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -406,10 +408,36 @@ class DpiMobileVpnService : VpnService() {
                 ensureActive()
                 if (!serviceActive.get() || sessionGeneration.get() != gen) return@withLock
 
-                val vpnInterface = establishVpnInterface(settings, effectiveIpv4Only, activeNetwork)
+                val alwaysOnVpnApp = runCatching {
+                    android.provider.Settings.Secure.getString(contentResolver, "always_on_vpn_app")
+                }.getOrNull()
+                if (!alwaysOnVpnApp.isNullOrBlank() && alwaysOnVpnApp != packageName) {
+                    failAndStop(localizedStrings().errorVpnAlwaysOnOtherApp, startId, gen)
+                    return@withLock
+                }
+
+                var vpnResult = establishVpnInterface(settings, effectiveIpv4Only, activeNetwork)
+                var vpnAttempts = 1
+                // A single null establish() is often a transient network handoff; retry briefly.
+                while (vpnResult.isFailure && vpnAttempts < 3) {
+                    delay(200)
+                    if (!serviceActive.get() || sessionGeneration.get() != gen) return@withLock
+                    vpnResult = establishVpnInterface(settings, effectiveIpv4Only, activeNetwork)
+                    vpnAttempts += 1
+                }
+                val vpnInterface = vpnResult.getOrNull()
                 if (vpnInterface == null) {
+                    val cause = vpnResult.exceptionOrNull()
+                    Log.e(TAG, "VPN interface creation failed after $vpnAttempts attempts", cause)
+                    val consentMissing = cause?.message?.contains("consent revoked") == true
+                    val base = if (consentMissing) {
+                        localizedStrings().feedbackVpnPermissionRequired
+                    } else {
+                        localizedStrings().errorVpnInterfaceFailed
+                    }
+                    val detail = cause?.let { "${it.javaClass.simpleName}: ${it.message ?: "no message"}" }
                     failAndStop(
-                        localizedStrings().errorVpnInterfaceFailed,
+                        if (detail.isNullOrBlank()) base else "$base\n$detail",
                         startId,
                         gen,
                     )
@@ -656,7 +684,11 @@ class DpiMobileVpnService : VpnService() {
         settings: DpiMobileSettings,
         effectiveIpv4Only: Boolean,
         activeNetwork: Network?,
-    ) = runCatching {
+    ): Result<ParcelFileDescriptor> = runCatching {
+        // establish() silently returns null when consent was revoked; check first so the user
+        // gets "permission required" instead of a generic interface failure.
+        check(prepare(this) == null) { "VPN consent revoked (VpnService.prepare != null)" }
+
         val builder = Builder()
             .setSession("DPI Mobile")
             .setMtu(TUN_MTU)
@@ -719,8 +751,8 @@ class DpiMobileVpnService : VpnService() {
             }
         }
 
-        builder.establish()
-    }.getOrNull()
+        builder.establish() ?: error("VpnService.Builder.establish() returned null")
+    }
 
     private fun safeDisallow(builder: Builder, pkg: String): Boolean {
         return try {
@@ -1296,6 +1328,7 @@ class DpiMobileVpnService : VpnService() {
         private const val LEGACY_CHANNEL_ID = "vdpi_tunnel_status"
         private const val NOTIFICATION_ID = 4201
         private const val NOTIFICATION_REPOST_DELAY_MS = 250L
+        private const val TAG = "DpiMobileVpn"
 
         private const val REQ_OPEN_APP = 0
         private const val REQ_ACTION_STOP = 1

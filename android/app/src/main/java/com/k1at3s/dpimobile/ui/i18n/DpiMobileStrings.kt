@@ -165,6 +165,9 @@ class DpiMobileStrings internal constructor(
     val appsEmptySearchSubtitle: String = values["appsEmptySearchSubtitle"] ?: ""
     val appsEmptyAllSubtitle: String = values["appsEmptyAllSubtitle"] ?: ""
     val appsSearchPlaceholder: String = values["appsSearchPlaceholder"] ?: ""
+    val languageSearchPlaceholder: String = values["languageSearchPlaceholder"] ?: "Search languages"
+    val languageNoResults: String = values["languageNoResults"] ?: "No matching language"
+    val languagePickerTitle: String = values["languagePickerTitle"] ?: "Language"
     val cdClearSearch: String = values["cdClearSearch"] ?: ""
     val settingsTitle: String = values["settingsTitle"] ?: ""
     val sectionDesyncEngine: String = values["sectionDesyncEngine"] ?: ""
@@ -312,6 +315,7 @@ class DpiMobileStrings internal constructor(
     val errorBackgroundStartBlocked: String = values["errorBackgroundStartBlocked"] ?: ""
     val errorNativeEngineLoadFailed: String = values["errorNativeEngineLoadFailed"] ?: ""
     val errorVpnInterfaceFailed: String = values["errorVpnInterfaceFailed"] ?: ""
+    val errorVpnAlwaysOnOtherApp: String = values["errorVpnAlwaysOnOtherApp"] ?: "Another app's always-on VPN is active. Turn it off to connect."
     val errorEngineStartFailed: String = values["errorEngineStartFailed"] ?: ""
     val errorEngineExitedImmediately: String = values["errorEngineExitedImmediately"] ?: ""
     val errorVpnBackgroundStart: String = values["errorVpnBackgroundStart"] ?: ""
@@ -779,6 +783,9 @@ val EnglishStrings = DpiMobileStrings(
         "appsEmptySearchSubtitle" to "Try another app name or package identifier.",
         "appsEmptyAllSubtitle" to "Enable System to inspect system packages.",
         "appsSearchPlaceholder" to "Search apps",
+        "languageSearchPlaceholder" to "Search languages",
+        "languageNoResults" to "No matching language",
+        "languagePickerTitle" to "Language",
         "cdClearSearch" to "Clear search",
         "settingsTitle" to "Settings",
         "sectionDesyncEngine" to "Desync Engine",
@@ -886,6 +893,7 @@ val EnglishStrings = DpiMobileStrings(
         "errorBackgroundStartBlocked" to "Background start blocked by system",
         "errorNativeEngineLoadFailed" to "Failed to load native engine",
         "errorVpnInterfaceFailed" to "VPN permission revoked or interface could not be created",
+        "errorVpnAlwaysOnOtherApp" to "Another app's always-on VPN is active. Turn it off to connect.",
         "errorEngineStartFailed" to "Engine failed to start",
         "errorEngineExitedImmediately" to "Engine exited immediately after start",
         "errorVpnBackgroundStart" to "Unable to start VPN service in background",
@@ -1034,6 +1042,9 @@ val TurkishStrings = DpiMobileStrings(
         "appsEmptySearchSubtitle" to "Başka bir uygulama adı veya paket adı deneyin.",
         "appsEmptyAllSubtitle" to "Sistem paketlerini görmek için Sistem filtresini açın.",
         "appsSearchPlaceholder" to "Uygulama ara",
+        "languageSearchPlaceholder" to "Dil ara",
+        "languageNoResults" to "Eşleşen dil yok",
+        "languagePickerTitle" to "Dil",
         "cdClearSearch" to "Aramayı temizle",
         "settingsTitle" to "Ayarlar",
         "sectionDesyncEngine" to "Desync Motoru",
@@ -1141,6 +1152,7 @@ val TurkishStrings = DpiMobileStrings(
         "errorBackgroundStartBlocked" to "Arka plan başlatma sistem tarafından engellendi",
         "errorNativeEngineLoadFailed" to "Yerel motor yüklenemedi",
         "errorVpnInterfaceFailed" to "VPN izni iptal edildi veya arayüz oluşturulamadı",
+        "errorVpnAlwaysOnOtherApp" to "Başka bir uygulamanın her zaman açık VPN'i etkin. Bağlanmak için kapatın.",
         "errorEngineStartFailed" to "Motor başlatılamadı",
         "errorEngineExitedImmediately" to "Motor başlatıldıktan hemen sonra kapandı",
         "errorVpnBackgroundStart" to "VPN servisi arka planda başlatılamadı",

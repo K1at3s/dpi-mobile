@@ -55,12 +55,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -122,6 +123,7 @@ import com.k1at3s.dpimobile.ui.components.SectionOverline
 import com.k1at3s.dpimobile.ui.components.SegmentedControl
 import com.k1at3s.dpimobile.ui.components.sculptedDarkCardBorder
 import com.k1at3s.dpimobile.ui.i18n.LocalDpiMobileStrings
+import com.k1at3s.dpimobile.ui.i18n.flagEmoji
 import com.k1at3s.dpimobile.ui.theme.GeistSans
 import com.k1at3s.dpimobile.ui.theme.DpiMobileTextStyles
 import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
@@ -700,6 +702,7 @@ private fun LanguageSettingsSection(
     onSetLanguage: (AppLanguage) -> Unit,
 ) {
     val strings = LocalDpiMobileStrings.current
+    val palette = DpiMobileThemeTokens.palette
     var showPicker by remember { mutableStateOf(false) }
     val currentLabel = strings.languageOptionLabel(language)
 
@@ -710,36 +713,211 @@ private fun LanguageSettingsSection(
                 title = strings.sectionLanguage,
                 subtitle = currentLabel,
                 onClick = { showPicker = true },
+                leading = { LanguageFlagBadge(flag = language.flagEmoji()) },
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
             )
         }
     }
 
     if (showPicker) {
-        AlertDialog(
-            onDismissRequest = { showPicker = false },
-            confirmButton = { TextButton(onClick = { showPicker = false }) { Text(strings.actionDone) } },
-            title = { Text(strings.sectionLanguage) },
-            text = {
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
-                    items(AppLanguage.supported) { option ->
-                        val selected = option == language
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                onSetLanguage(option)
-                                showPicker = false
-                            }.padding(vertical = 10.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = selected, onClick = {
-                                onSetLanguage(option)
-                                showPicker = false
-                            })
-                            Spacer(Modifier.width(8.dp))
-                            Text(strings.languageOptionLabel(option), color = DpiMobileThemeTokens.palette.inkPrimary)
+        LanguagePickerSheet(
+            selected = language,
+            onSelect = {
+                onSetLanguage(it)
+                showPicker = false
+            },
+            onDismiss = { showPicker = false },
+        )
+    }
+}
+
+/**
+ * App-owned language picker: a bottom sheet with search and country flags instead of the
+ * platform dropdown.
+ */
+@Composable
+private fun LanguagePickerSheet(
+    selected: AppLanguage,
+    onSelect: (AppLanguage) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalDpiMobileStrings.current
+    val palette = DpiMobileThemeTokens.palette
+    val haptic = LocalHapticFeedback.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val searchShape = remember { RoundedCornerShape(14.dp) }
+
+    val options = remember(query, strings) {
+        val needle = query.trim()
+        if (needle.isEmpty()) {
+            AppLanguage.supported
+        } else {
+            AppLanguage.supported.filter { lang ->
+                strings.languageOptionLabel(lang).contains(needle, ignoreCase = true) ||
+                    lang.code.contains(needle, ignoreCase = true)
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = if (palette.isDark) {
+            palette.surface.copy(alpha = 0.97f)
+        } else {
+            palette.canvas.copy(alpha = 0.98f)
+        },
+        contentColor = palette.inkPrimary,
+        tonalElevation = 0.dp,
+        dragHandle = { SheetGrabber() },
+    ) {
+        SyncModalSheetSystemBars(isDark = palette.isDark)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(horizontal = 20.dp),
+        ) {
+            Text(
+                text = strings.languagePickerTitle,
+                style = DpiMobileTextStyles.sheetTitle,
+                color = palette.inkPrimary,
+            )
+            Spacer(Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(searchShape)
+                    .background(palette.surfaceRaised)
+                    .border(width = 1.dp, color = palette.border, shape = searchShape)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = DpiMobileTextStyles.body.copy(color = palette.inkPrimary),
+                    cursorBrush = SolidColor(palette.inkPrimary),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { innerTextField ->
+                        Box {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = strings.languageSearchPlaceholder,
+                                    style = DpiMobileTextStyles.body,
+                                    color = palette.inkMuted,
+                                )
+                            }
+                            innerTextField()
                         }
+                    },
+                )
+                if (query.isNotEmpty()) {
+                    Text(
+                        text = "\u2715",
+                        style = DpiMobileTextStyles.caption,
+                        color = palette.inkMuted,
+                        modifier = Modifier
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { query = "" }
+                            .padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 2.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            if (options.isEmpty()) {
+                Text(
+                    text = strings.languageNoResults,
+                    style = DpiMobileTextStyles.caption,
+                    color = palette.inkSecondary,
+                    modifier = Modifier.padding(vertical = 28.dp),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 460.dp),
+                ) {
+                    items(options, key = { it.code }) { option ->
+                        LanguagePickerRow(
+                            option = option,
+                            label = strings.languageOptionLabel(option),
+                            selected = option == selected,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(option)
+                            },
+                        )
                     }
                 }
-            },
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun LanguagePickerRow(
+    option: AppLanguage,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = DpiMobileThemeTokens.palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) palette.inkPrimary.copy(alpha = 0.06f) else Color.Transparent,
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LanguageFlagBadge(flag = option.flagEmoji())
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = DpiMobileTextStyles.rowTitle,
+            color = palette.inkPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "\u2713",
+                style = DpiMobileTextStyles.rowTitle,
+                color = palette.accent,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageFlagBadge(flag: String) {
+    val palette = DpiMobileThemeTokens.palette
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(palette.surfaceRaised),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = flag,
+            style = DpiMobileTextStyles.caption,
+            softWrap = false,
         )
     }
 }
