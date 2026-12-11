@@ -5,10 +5,6 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,14 +26,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -55,7 +48,6 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -66,7 +58,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -90,42 +81,15 @@ val LocalIncreaseContrast = compositionLocalOf { false }
 val LocalReduceMotion = compositionLocalOf { false }
 val LocalGlassMode = compositionLocalOf { GlassMode.SOFT }
 
-private val NoGlassTilt = mutableStateOf(Offset.Zero)
-
 /**
- * Device tilt in the range -1..1 on each axis, used to make specular highlights drift across
- * the glass as the phone moves (the signature light response of Liquid Glass).
+ * The two Liquid Glass variants defined by the Apple HIG. `regular` blurs the backdrop and
+ * adjusts its luminosity for legibility; `clear` stays highly translucent for media-rich
+ * backgrounds and only takes a dimming layer when the content behind it is bright.
  */
-val LocalGlassTilt = staticCompositionLocalOf<State<Offset>> { NoGlassTilt }
+private enum class GlassVariant { REGULAR, CLEAR }
 
-@Composable
-fun rememberGlassTiltState(enabled: Boolean = true): State<Offset> {
-    val context = LocalContext.current
-    val tilt = remember { mutableStateOf(Offset.Zero) }
-    DisposableEffect(context, enabled) {
-        if (!enabled) {
-            tilt.value = Offset.Zero
-            return@DisposableEffect onDispose { }
-        }
-        val manager = context.getSystemService(SensorManager::class.java)
-        val sensor = manager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) {
-                val gx = (event.values[0] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
-                val gy = (event.values[1] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
-                tilt.value = Offset(gx, gy)
-            }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-        }
-        val registered = manager != null && sensor != null &&
-            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
-        onDispose {
-            if (registered) manager?.unregisterListener(listener)
-        }
-    }
-    return tilt
-}
+private fun GlassMode.glassVariant(): GlassVariant =
+    if (this == GlassMode.LIQUID) GlassVariant.CLEAR else GlassVariant.REGULAR
 
 object DpiMobileMotion {
     val tabLensSpring = spring<Dp>(dampingRatio = 0.78f, stiffness = 360f)
@@ -146,10 +110,16 @@ private fun createBackdropBlurEffect(radiusPx: Float): RenderEffect {
 }
 
 /**
- * Real refractive rim for API 33+: samples the sharp backdrop only inside a thin band at the
- * edge, pulls it inward like a convex lens, splits RGB into a subtle chromatic fringe and adds
- * a directional specular highlight. The interior stays on the gaussian-blurred layer, so the
- * cost is three texture taps over the rim only.
+ * Refractive rim + backdrop adaptation for the Liquid Glass material, modelled on Apple's HIG:
+ *
+ *  - `regular` (Buzlu / Yumuşak): blurs the backdrop and adjusts its luminosity so text keeps
+ *    its contrast on any content.
+ *  - `clear` (Sıvı): stays highly translucent so the content keeps its own detail, and only
+ *    takes a dark dimming layer (up to ~35%) when the content behind it is bright.
+ *
+ * The rim itself samples the sharp backdrop inside a thin band, pulls it inward like a convex
+ * lens, splits RGB into a subtle chromatic fringe and adds a directional specular highlight.
+ * The interior stays on the gaussian-blurred layer, so the cost is three taps over the rim only.
  */
 private const val GLASS_LENS_AGSL = """
 uniform shader content;
@@ -159,6 +129,8 @@ uniform float uBand;
 uniform float uMargin;
 uniform float uTintStrength;
 uniform float uDarkTheme;
+uniform float uClear;
+uniform float uDimMax;
 
 half4 main(float2 coord) {
     float2 halfSize = uSize * 0.5;
@@ -167,8 +139,8 @@ half4 main(float2 coord) {
     float2 q = abs(p) - (halfSize - corner);
     float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - corner + uMargin;
 
-    // Regular Liquid Glass adjusts the luminosity of the backdrop: it reads lighter over
-    // bright content and darker over dark content while still following the interface style.
+    // HIG, regular variant: adjust the luminosity of the backdrop. The material reads lighter
+    // over bright content and darker over dark content while still following the interface style.
     half3 s0 = content.eval(float2(uSize.x * 0.22, uSize.y * 0.25)).rgb;
     half3 s1 = content.eval(float2(uSize.x * 0.78, uSize.y * 0.25)).rgb;
     half3 s2 = content.eval(float2(uSize.x * 0.50, uSize.y * 0.50)).rgb;
@@ -180,7 +152,14 @@ half4 main(float2 coord) {
     float themed = mix(0.82, 0.18, uDarkTheme);
     float adapted = clamp(mix(themed, luma, 0.6), 0.0, 1.0);
     half3 tint = mix(half3(0.0), half3(1.0), adapted);
-    float tintAlpha = uTintStrength * (0.35 + 0.65 * abs(adapted * 2.0 - 1.0));
+
+    // Regular keeps a soft neutralizing wash so labels stay legible; clear is almost invisible
+    // so the backdrop keeps its own contrast and detail.
+    float tintAlpha = uTintStrength * mix(1.0, 0.28, uClear);
+
+    // HIG: clear Liquid Glass adds a dark dimming layer only when the content beneath it is
+    // bright (35% opacity is the recommended cap); never over dark content.
+    float dim = uClear * clamp((luma - 0.55) / 0.45, 0.0, 1.0) * uDimMax;
 
     float band = clamp(1.0 + dist / uBand, 0.0, 1.0);
     float rim = smoothstep(0.0, 0.45, band);
@@ -198,11 +177,16 @@ half4 main(float2 coord) {
         rimCol = mix(rimCol, rimCol * 1.14 + 0.02, band * 0.8);
         float top = clamp(-dir.y, 0.0, 1.0);
         float spec = pow(band, 5.0) * (0.30 + 0.70 * top);
-        rimCol += half3(spec * 0.55);
+        // On the clear variant the rim is the whole material, so it carries more light.
+        rimCol += half3(spec * mix(0.55, 0.78, uClear));
     }
 
-    half3 premul = rimCol * rim + tint * tintAlpha * (1.0 - rim);
-    float alpha = rim + tintAlpha * (1.0 - rim);
+    // Black dim layer at alpha `dim` composited over the adaptive tint.
+    half3 interiorPremul = tint * tintAlpha * (1.0 - dim);
+    float interiorAlpha = tintAlpha * (1.0 - dim) + dim;
+
+    half3 premul = rimCol * rim + interiorPremul * (1.0 - rim);
+    float alpha = rim + interiorAlpha * (1.0 - rim);
     return half4(premul, alpha);
 }
 """
@@ -216,6 +200,7 @@ private fun createGlassLensEffect(
     marginPx: Float,
     tintStrength: Float,
     darkTheme: Boolean,
+    clearVariant: Boolean,
 ): RenderEffect {
     val shader = RuntimeShader(GLASS_LENS_AGSL)
     shader.setFloatUniform("uSize", widthPx, heightPx)
@@ -224,6 +209,8 @@ private fun createGlassLensEffect(
     shader.setFloatUniform("uMargin", marginPx)
     shader.setFloatUniform("uTintStrength", tintStrength)
     shader.setFloatUniform("uDarkTheme", if (darkTheme) 1f else 0f)
+    shader.setFloatUniform("uClear", if (clearVariant) 1f else 0f)
+    shader.setFloatUniform("uDimMax", 0.35f)
     return AndroidRenderEffect
         .createRuntimeShaderEffect(shader, "content")
         .asComposeRenderEffect()
@@ -258,13 +245,12 @@ fun Modifier.liquidGlass(
     elevated: Boolean = true,
     rimTint: Color? = null,
     fillTint: Color? = null,
+    preferRegularVariant: Boolean = false,
 ): Modifier = composed {
     val palette = DpiMobileThemeTokens.palette
     val reduceTransparency = LocalReduceTransparency.current
     val increaseContrast = LocalIncreaseContrast.current
-    val reduceMotion = LocalReduceMotion.current
     val glassMode = LocalGlassMode.current
-    val tiltState = LocalGlassTilt.current
 
     if (reduceTransparency) {
         val solidFill = if (palette.isDark) Color(0xEB1C1C1E) else Color(0xF2FFFFFF)
@@ -279,10 +265,11 @@ fun Modifier.liquidGlass(
     val density = LocalDensity.current
     val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null
     val blurLayer = if (useRealBlur) rememberGraphicsLayer() else null
-    val blurDp = when (glassMode) {
-        GlassMode.FROSTED -> 40.dp
-        GlassMode.LIQUID -> 34.dp
-        else -> 28.dp
+    val variant = if (preferRegularVariant) GlassVariant.REGULAR else glassMode.glassVariant()
+    // HIG: regular blurs enough to protect text; clear keeps more of the backdrop's detail.
+    val blurDp = when (variant) {
+        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 44.dp else 34.dp
+        GlassVariant.CLEAR -> 24.dp
     }
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
@@ -303,7 +290,7 @@ fun Modifier.liquidGlass(
     }
     val lensBandPx = remember(density) { with(density) { 7.dp.toPx() } }
     val lensMarginPx = lensBandPx * 1.5f
-    val glassTintStrength = if (palette.isDark) 0.13f else 0.20f
+    val glassTintStrength = if (palette.isDark) 0.11f else 0.17f
     val lensCornerPx = remember(shape, boundsInRoot.width, boundsInRoot.height, density) {
         val w = boundsInRoot.width
         val h = boundsInRoot.height
@@ -333,6 +320,7 @@ fun Modifier.liquidGlass(
         lensMarginPx,
         glassTintStrength,
         palette.isDark,
+        variant,
     ) {
         if (
             lensLayer != null &&
@@ -349,6 +337,7 @@ fun Modifier.liquidGlass(
                     marginPx = lensMarginPx,
                     tintStrength = glassTintStrength,
                     darkTheme = palette.isDark,
+                    clearVariant = variant == GlassVariant.CLEAR,
                 )
             }.getOrNull()
         } else {
@@ -357,10 +346,10 @@ fun Modifier.liquidGlass(
     }
 
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
-    val modeFillBoost = when (glassMode) {
-        GlassMode.FROSTED -> 0.16f
-        GlassMode.LIQUID -> -0.08f
-        else -> 0f
+    // HIG: clear Liquid Glass is highly translucent; regular keeps a thicker fill for legibility.
+    val modeFillBoost = when (variant) {
+        GlassVariant.CLEAR -> -0.14f
+        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 0.14f else 0.02f
     }
     val blurAttenuation = if (useRealBlur || fillTint != null) 0f else 0.30f
     val baseFill = rawFill.copy(
@@ -377,10 +366,10 @@ fun Modifier.liquidGlass(
     }
 
     // Wide top gloss + faint bottom bounce: the signature wet sheen of Apple's Liquid Glass.
-    val (sheenTopAlpha, sheenBottomAlpha) = when (glassMode) {
-        GlassMode.FROSTED -> if (palette.isDark) 0.05f to 0.02f else 0.34f to 0.14f
-        GlassMode.LIQUID -> if (palette.isDark) 0.16f to 0.05f else 0.62f to 0.26f
-        else -> if (palette.isDark) 0.09f to 0.03f else 0.46f to 0.18f
+    // The clear variant leans on the sheen and rim because its body is nearly invisible.
+    val (sheenTopAlpha, sheenBottomAlpha) = when (variant) {
+        GlassVariant.REGULAR -> if (palette.isDark) 0.05f to 0.02f else 0.30f to 0.12f
+        GlassVariant.CLEAR -> if (palette.isDark) 0.14f to 0.05f else 0.52f to 0.22f
     }
     val sheenBrush = remember(sheenTopAlpha, sheenBottomAlpha) {
         Brush.verticalGradient(
@@ -549,20 +538,7 @@ fun Modifier.liquidGlass(
             drawRect(brush = bodyBrush)
             drawRect(brush = chromaticBrush)
 
-            val tilt = if (reduceMotion) Offset.Zero else tiltState.value
-            val glareShiftPx = 7.dp.toPx()
-            translate(
-                left = tilt.x * glareShiftPx,
-                top = tilt.y * glareShiftPx,
-            ) {
-                scale(
-                    scaleX = 1.10f,
-                    scaleY = 1.10f,
-                    pivot = Offset(size.width / 2f, size.height / 2f),
-                ) {
-                    drawRect(brush = specularBrush)
-                }
-            }
+            drawRect(brush = specularBrush)
 
             if (size.height > 0f) {
                 drawRect(brush = sheenBrush)
@@ -573,8 +549,8 @@ fun Modifier.liquidGlass(
                     brush = Brush.radialGradient(
                         colors = listOf(accentBloom, Color.Transparent),
                         center = Offset(
-                            size.width * (0.82f + 0.05f * tilt.x),
-                            size.height * (0.92f + 0.05f * tilt.y),
+                            size.width * 0.82f,
+                            size.height * 0.92f,
                         ),
                         radius = size.maxDimension * 0.85f,
                     ),
@@ -696,25 +672,27 @@ fun ScrollEdgeFadeScrim(
 ) {
     if (height <= 0.dp) return
     val canvas = DpiMobileThemeTokens.palette.canvas
+    // HIG keeps the scroll edge effect subtle: content fades out instead of being buried.
+    // Apple's own guidance caps the dimming layer at ~35% opacity, so the scrim tops out there.
     val brush = remember(canvas, fromBottom) {
         if (fromBottom) {
             Brush.verticalGradient(
                 0.00f to canvas.copy(alpha = 0.000f),
-                0.18f to canvas.copy(alpha = 0.140f),
-                0.36f to canvas.copy(alpha = 0.320f),
-                0.54f to canvas.copy(alpha = 0.460f),
-                0.72f to canvas.copy(alpha = 0.600f),
-                0.88f to canvas.copy(alpha = 0.700f),
-                1.00f to canvas.copy(alpha = 0.760f),
+                0.18f to canvas.copy(alpha = 0.060f),
+                0.36f to canvas.copy(alpha = 0.140f),
+                0.54f to canvas.copy(alpha = 0.210f),
+                0.72f to canvas.copy(alpha = 0.280f),
+                0.88f to canvas.copy(alpha = 0.340f),
+                1.00f to canvas.copy(alpha = 0.380f),
             )
         } else {
             Brush.verticalGradient(
-                0.00f to canvas.copy(alpha = 0.760f),
-                0.12f to canvas.copy(alpha = 0.700f),
-                0.28f to canvas.copy(alpha = 0.600f),
-                0.46f to canvas.copy(alpha = 0.460f),
-                0.64f to canvas.copy(alpha = 0.320f),
-                0.82f to canvas.copy(alpha = 0.140f),
+                0.00f to canvas.copy(alpha = 0.380f),
+                0.12f to canvas.copy(alpha = 0.340f),
+                0.28f to canvas.copy(alpha = 0.280f),
+                0.46f to canvas.copy(alpha = 0.210f),
+                0.64f to canvas.copy(alpha = 0.140f),
+                0.82f to canvas.copy(alpha = 0.060f),
                 1.00f to canvas.copy(alpha = 0.000f),
             )
         }

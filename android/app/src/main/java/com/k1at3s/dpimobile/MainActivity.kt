@@ -102,9 +102,7 @@ import com.k1at3s.dpimobile.ui.chrome.TopReconnectGlassPopup
 import com.k1at3s.dpimobile.ui.chrome.rememberChromeAccessibilityState
 import com.k1at3s.dpimobile.ui.components.LocalBottomChromePadding
 import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
-import com.k1at3s.dpimobile.ui.components.LocalGlassTilt
 import com.k1at3s.dpimobile.ui.components.ambientCanvasBackground
-import com.k1at3s.dpimobile.ui.components.rememberGlassTiltState
 import com.k1at3s.dpimobile.ui.components.LocalGlassMode
 import com.k1at3s.dpimobile.ui.components.LocalIncreaseContrast
 import com.k1at3s.dpimobile.ui.components.LocalReduceMotion
@@ -705,12 +703,10 @@ private fun DpiMobileAppRoot(
         } else {
             null
         }
-        val glassTilt = rememberGlassTiltState(enabled = useBackdropBlur)
 
         CompositionLocalProvider(
             LocalDpiMobileStrings provides strings,
             LocalGlassBackdropLayer provides sharedBackdropLayer,
-            LocalGlassTilt provides glassTilt,
             LocalBottomChromePadding provides bottomChromePadding,
             LocalTopOverlayPadding provides topOverlayPadding,
             LocalReduceMotion provides chromeA11y.reduceMotion,

@@ -547,6 +547,9 @@ fun MinimalSnackbarHost(
                     .liquidGlass(
                         shape = capsuleShape,
                         elevated = true,
+                        // HIG: components with a meaningful amount of text use the regular
+                        // variant so the message keeps its contrast over any content.
+                        preferRegularVariant = true,
                     )
                     .padding(start = 18.dp, end = 10.dp, top = 11.dp, bottom = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,

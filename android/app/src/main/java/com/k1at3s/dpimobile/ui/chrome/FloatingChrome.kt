@@ -677,9 +677,10 @@ internal fun FloatingLiquidGlassTabBar(
     val strongLensBorder = increaseContrast || reduceTransparency
     val glassMode = LocalGlassMode.current
     val lensAlpha = when (glassMode) {
-        GlassMode.FROSTED -> if (palette.isDark) 0.20f to 0.10f else 0.78f to 0.58f
-        GlassMode.LIQUID -> if (palette.isDark) 0.10f to 0.04f else 0.46f to 0.28f
-        else -> if (palette.isDark) 0.12f to 0.05f else 0.60f to 0.38f
+        // HIG clear variant: the selected pill stays barely tinted so content reads through.
+        GlassMode.LIQUID -> if (palette.isDark) 0.08f to 0.03f else 0.38f to 0.22f
+        GlassMode.FROSTED -> if (palette.isDark) 0.18f to 0.09f else 0.70f to 0.50f
+        else -> if (palette.isDark) 0.11f to 0.05f else 0.52f to 0.32f
     }
     val lensTopColor = when {
         reduceTransparency -> palette.surfaceRaised
