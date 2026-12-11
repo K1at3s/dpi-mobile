@@ -55,6 +55,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -735,6 +736,7 @@ private fun LanguageSettingsSection(
  * App-owned language picker: a bottom sheet with search and country flags instead of the
  * platform dropdown.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LanguagePickerSheet(
     selected: AppLanguage,

@@ -745,7 +745,7 @@ class DpiMobileVpnService : VpnService() {
                     // engine sockets are protected via VpnService.protect) so zero unselected
                     // apps are tunneled. Abort if self-allow fails.
                     if (!safeAllow(builder, packageName)) {
-                        return@runCatching null
+                        error("Could not allow own package for ONLY_SELECTED split tunnel")
                     }
                 }
             }
