@@ -168,7 +168,7 @@ class I18nTest {
 
         val files = assetsDir!!.listFiles { f -> f.isFile && f.extension == "json" }!!.toList()
         assertTrue("Expected 100+ locale assets, found ${files.size}", files.size >= 100)
-        val keyLine = Regex("""^\\s*"([^"]+)"\\s*:""", RegexOption.MULTILINE)
+        val keyLine = Regex("""^\s*"([^"]+)"\s*:""", RegexOption.MULTILINE)
         for (file in files) {
             val keys = keyLine.findAll(file.readText()).map { it.groupValues[1] }.toSet()
             assertEquals("Locale asset ${file.name} must cover every English key", enKeys, keys)
