@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nFa'atoga fa'atagaga mana'omia ",
   "updatePermissionSubtitle": " \nFa'ataga le DPI Mobile e fa'apipi'i fa'afouga ",
   "updateFailedTitle": " \nFa'afou le manuia ",
+  "updateInstallLaunchFailed": "Le mafai ona tatala le fa'apipi'i o afifi Android",
   "updateErrorMissingAssets": " \nFa'asa'oloto faila e le'o avanoa mo fa'afouga i-app ",
   "updateErrorUntrustedUrl": " \nUa poloka le tuatusi la'u mai e le talitonuina ",
   "updateErrorNetwork": " \nUa motusia le download - siaki le sootaga ",

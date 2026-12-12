@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nఇన్‌స్టాల్ అనుమతి అవసరం ",
   "updatePermissionSubtitle": " \nనవీకరణలను ఇన్‌స్టాల్ చేయడానికి DPI మొబైల్‌ని అనుమతించండి ",
   "updateFailedTitle": " \nనవీకరణ విఫలమైంది ",
+  "updateInstallLaunchFailed": "Android ప్యాకేజీ ఇన్‌స్టాలర్‌ని తెరవడం సాధ్యపడలేదు",
   "updateErrorMissingAssets": " \nయాప్‌లో అప్‌డేట్ కోసం ఫైల్‌లను విడుదల చేయడం అందుబాటులో లేదు ",
   "updateErrorUntrustedUrl": " \nఅవిశ్వసనీయ డౌన్‌లోడ్ చిరునామా బ్లాక్ చేయబడింది ",
   "updateErrorNetwork": " \nడౌన్‌లోడ్ అంతరాయం కలిగింది - కనెక్షన్‌ని తనిఖీ చేయండి ",

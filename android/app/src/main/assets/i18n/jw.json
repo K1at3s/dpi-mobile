@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Instal ijin dibutuhake",
   "updatePermissionSubtitle": "Ngidini DPI Mobile nginstal nganyari",
   "updateFailedTitle": "Nganyari gagal",
+  "updateInstallLaunchFailed": "Ora bisa mbukak installer paket Android",
   "updateErrorMissingAssets": "Rilis file ora kasedhiya kanggo nganyari ing-app",
   "updateErrorUntrustedUrl": "Diblokir alamat undhuhan sing ora dipercaya",
   "updateErrorNetwork": "Download diselani - mriksa sambungan",

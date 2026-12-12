@@ -1,6 +1,6 @@
 {
   "languageCode": "uz",
-  "tabTunnel": "Tunnel",
+  "tabTunnel": "Tunnel ",
   "tabApps": "Ilovalar",
   "tabSettings": "Sozlamalar",
   "actionConnect": "Ulanish",
@@ -331,6 +331,7 @@
   "updatePermissionTitle": "O'rnatish uchun ruxsat kerak",
   "updatePermissionSubtitle": "DPI Mobile-ga yangilanishlarni o'rnatishga ruxsat bering",
   "updateFailedTitle": "Yangilash amalga oshmadi",
+  "updateInstallLaunchFailed": " \nAndroid paketi oʻrnatuvchisini ochib boʻlmadi",
   "updateErrorMissingAssets": "Ilova ichidagi yangilanish uchun chiqarilgan fayllar mavjud emas",
   "updateErrorUntrustedUrl": "Ishonchsiz yuklab olish manzili bloklangan",
   "updateErrorNetwork": "Yuklab olish to'xtatildi - ulanishni tekshiring",

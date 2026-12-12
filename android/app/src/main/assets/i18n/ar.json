@@ -331,6 +331,7 @@
   "updatePermissionTitle": "إذن التثبيت مطلوب",
   "updatePermissionSubtitle": "اسمح لـ DPI Mobile بتثبيت التحديثات",
   "updateFailedTitle": "فشل التحديث",
+  "updateInstallLaunchFailed": "لا يمكن فتح مثبت حزمة Android",
   "updateErrorMissingAssets": "ملفات الإصدار غير متاحة للتحديث داخل التطبيق",
   "updateErrorUntrustedUrl": "تم حظر عنوان التنزيل غير الموثوق به",
   "updateErrorNetwork": "تمت مقاطعة التنزيل - تحقق من الاتصال",

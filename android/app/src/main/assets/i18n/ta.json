@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nநிறுவ அனுமதி தேவை ",
   "updatePermissionSubtitle": " \nபுதுப்பிப்புகளை நிறுவ DPI மொபைலை அனுமதிக்கவும் ",
   "updateFailedTitle": " \nபுதுப்பிப்பு தோல்வியடைந்தது ",
+  "updateInstallLaunchFailed": "Android தொகுப்பு நிறுவியைத் திறக்க முடியவில்லை",
   "updateErrorMissingAssets": " \nபயன்பாட்டு புதுப்பிப்புக்கு கோப்புகளை வெளியிட முடியாது ",
   "updateErrorUntrustedUrl": " \nநம்பத்தகாத பதிவிறக்க முகவரி தடுக்கப்பட்டது ",
   "updateErrorNetwork": " \nபதிவிறக்கம் தடைபட்டது - இணைப்பைச் சரிபார்க்கவும் ",

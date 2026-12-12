@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Permiso de instalación necesario",
   "updatePermissionSubtitle": "Permitir que DPI Mobile instale actualizaciones",
   "updateFailedTitle": "La actualización falló",
+  "updateInstallLaunchFailed": "No se pudo abrir el instalador de paquetes de Android",
   "updateErrorMissingAssets": "Archivos de versión no disponibles para actualización en la aplicación",
   "updateErrorUntrustedUrl": "Dirección de descarga no confiable bloqueada",
   "updateErrorNetwork": "Descarga interrumpida - comprobar conexión",

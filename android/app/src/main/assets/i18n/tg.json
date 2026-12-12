@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Иҷозати насб лозим аст",
   "updatePermissionSubtitle": "Ба DPI Mobile иҷозат диҳед, ки навсозиро насб кунад",
   "updateFailedTitle": "Навсозӣ ноком шуд",
+  "updateInstallLaunchFailed": "Насбкунандаи бастаи Android кушода нашуд",
   "updateErrorMissingAssets": "Файлҳоро озод кунед, ки барои навсозии дохили барнома дастрас нестанд",
   "updateErrorUntrustedUrl": "Суроғаи зеркашии беэътимод баста шудааст",
   "updateErrorNetwork": "Зеркашӣ қатъ шуд - пайвастшавиро тафтиш кунед",

@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Kebenaran pemasangan diperlukan",
   "updatePermissionSubtitle": "Benarkan DPI Mobile memasang kemas kini",
   "updateFailedTitle": "Kemas kini gagal",
+  "updateInstallLaunchFailed": "Tidak dapat membuka pemasang pakej Android",
   "updateErrorMissingAssets": "Keluarkan fail tidak tersedia untuk kemas kini dalam apl",
   "updateErrorUntrustedUrl": "Alamat muat turun tidak dipercayai disekat",
   "updateErrorNetwork": "Muat turun terganggu - semak sambungan",

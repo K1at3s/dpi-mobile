@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Потребна је дозвола за инсталирање",
   "updatePermissionSubtitle": "Дозволите ДПИ Мобиле-у да инсталира ажурирања",
   "updateFailedTitle": "Ажурирање није успело",
+  "updateInstallLaunchFailed": "Није могуће отворити програм за инсталацију Андроид пакета",
   "updateErrorMissingAssets": "Објавите датотеке недоступне за ажурирање у апликацији",
   "updateErrorUntrustedUrl": "Блокирана непоуздана адреса за преузимање",
   "updateErrorNetwork": "Преузимање је прекинуто - проверите везу",

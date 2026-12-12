@@ -331,6 +331,7 @@
   "updatePermissionTitle": "ଆବଶ୍ୟକ ଅନୁମତି ସଂସ୍ଥାପନ କରନ୍ତୁ |",
   "updatePermissionSubtitle": "ଅଦ୍ୟତନଗୁଡିକ ସଂସ୍ଥାପନ କରିବାକୁ DPI ମୋବାଇଲ୍ କୁ ଅନୁମତି ଦିଅନ୍ତୁ |",
   "updateFailedTitle": "ଅଦ୍ୟତନ ବିଫଳ ହେଲା |",
+  "updateInstallLaunchFailed": "ଆଣ୍ଡ୍ରଏଡ୍ ପ୍ୟାକେଜ୍ ସଂସ୍ଥାପକ ଖୋଲିପାରିଲା ନାହିଁ |",
   "updateErrorMissingAssets": "ଇନ୍-ଆପ୍ ଅପଡେଟ୍ ପାଇଁ ଫାଇଲଗୁଡିକ ଉପଲବ୍ଧ ନାହିଁ |",
   "updateErrorUntrustedUrl": "ଅବିଶ୍ୱାସୀ ଡାଉନଲୋଡ୍ ଠିକଣା ଅବରୋଧ କରାଯାଇଛି |",
   "updateErrorNetwork": "ଡାଉନଲୋଡ୍ ବାଧାପ୍ରାପ୍ତ - ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ |",

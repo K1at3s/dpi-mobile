@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Tha feum air cead stàlaidh",
   "updatePermissionSubtitle": "Leig le DPI Mobile ùrachaidhean a stàladh",
   "updateFailedTitle": "Dh'fhàillig ùrachadh",
+  "updateInstallLaunchFailed": "Cha b' urrainn dhuinn stàlaichear pacaid Android fhosgladh",
   "updateErrorMissingAssets": "Chan eil faidhlichean fuasglaidh rim faighinn airson ùrachadh in-app",
   "updateErrorUntrustedUrl": "Seòladh luchdaich sìos neo-earbsach air a bhacadh",
   "updateErrorNetwork": "Luchdaich sìos briste - thoir sùil air a ’cheangal",

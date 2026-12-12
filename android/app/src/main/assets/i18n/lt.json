@@ -70,7 +70,7 @@
   "stageWord": "Scena",
   "stageCombo": "Kombinuotas",
   "stageOobSni": "OOB SNI",
-  "stageMultiOob": "Multi + OOB",
+  "stageMultiOob": "Multi + OOB ",
   "stageFineFragment": "Smulkus fragmentas",
   "stageDeepStorm": "Gilus audra",
   "stageSlowSni": "Lėtas SNI",
@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Reikalingas diegimo leidimas",
   "updatePermissionSubtitle": "Leiskite DPI Mobile įdiegti naujinimus",
   "updateFailedTitle": "Nepavyko atnaujinti",
+  "updateInstallLaunchFailed": " \nNepavyko atidaryti „Android“ paketo diegimo programos ",
   "updateErrorMissingAssets": "Išleiskite failus, kurių negalima atnaujinti programoje",
   "updateErrorUntrustedUrl": "Užblokuotas nepatikimas atsisiuntimo adresas",
   "updateErrorNetwork": "Atsisiuntimas nutrūko – patikrinkite ryšį",
@@ -371,9 +372,9 @@
   "friendlyVpnError": "VPN sąsajos klaida: pabandykite prisijungti iš naujo",
   "friendlyNetworkError": "Tinklas nepasiekiamas: laukiama ryšio",
   "friendlyTimeoutError": "Skirtasis laikas: patikrinkite tinklą arba DNS",
-  "notificationConnectionsShort": "conn",
+  "notificationConnectionsShort": " \nconn ",
   "tileProfileLabel": "DPI mobilusis profilis",
   "tileProfileNone": "Nėra profilių",
-  "exportEncryptedSubject": "DPI Mobile Encrypted Backup",
+  "exportEncryptedSubject": " \nDPI Mobile Encrypted Backup",
   "exportEncryptedTitle": "Šifruota atsarginė kopija"
 }

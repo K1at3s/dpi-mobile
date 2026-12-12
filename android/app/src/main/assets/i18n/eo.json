@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Instali permeson necesas",
   "updatePermissionSubtitle": "Permesu al DPI Mobile instali ĝisdatigojn",
   "updateFailedTitle": "Ĝisdatigo malsukcesis",
+  "updateInstallLaunchFailed": "Ne eblis malfermi la instalilon de Android-pakaĵo",
   "updateErrorMissingAssets": "Liberigu dosierojn nedisponeblajn por en-apa ĝisdatigo",
   "updateErrorUntrustedUrl": "Blokis nefidinda elŝuta adreso",
   "updateErrorNetwork": "Elŝuto interrompita - kontrolu konekton",

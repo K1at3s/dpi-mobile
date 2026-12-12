@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Destûra sazkirinê hewce ye",
   "updatePermissionSubtitle": "Destûrê bide DPI Mobile ku nûvekirinan saz bike",
   "updateFailedTitle": "Nûvekirin têk çû",
+  "updateInstallLaunchFailed": "Nekarî sazkerê pakêta Androidê veke",
   "updateErrorMissingAssets": "Pelên ku ji bo nûvekirina nav-appê nayên berdan",
   "updateErrorUntrustedUrl": "Navnîşana dakêşanê ya nebawer hate asteng kirin",
   "updateErrorNetwork": "Daxistin qut bû - girêdanê kontrol bikin",

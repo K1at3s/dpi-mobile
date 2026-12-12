@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Fi sori ẹrọ nilo igbanilaaye",
   "updatePermissionSubtitle": "Gba DPI Mobile laaye lati fi awọn imudojuiwọn sori ẹrọ",
   "updateFailedTitle": "Imudojuiwọn kuna",
+  "updateInstallLaunchFailed": "Ko le ṣii Android package insitola",
   "updateErrorMissingAssets": "Tu awọn faili silẹ ko si fun imudojuiwọn inu-app",
   "updateErrorUntrustedUrl": "Adirẹsi igbasilẹ ti a ko gbẹkẹle",
   "updateErrorNetwork": "Gbigbasilẹ Idilọwọ - ṣayẹwo asopọ",

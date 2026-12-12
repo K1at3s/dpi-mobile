@@ -331,6 +331,7 @@
   "updatePermissionTitle": "स्थापित करने की अनुमति आवश्यक है",
   "updatePermissionSubtitle": "डीपीआई मोबाइल को अपडेट इंस्टॉल करने की अनुमति दें",
   "updateFailedTitle": "भार बढ़ाना विफल हुवा",
+  "updateInstallLaunchFailed": "एंड्रॉइड पैकेज इंस्टॉलर नहीं खोल सका",
   "updateErrorMissingAssets": "इन-ऐप अपडेट के लिए रिलीज़ फ़ाइलें अनुपलब्ध हैं",
   "updateErrorUntrustedUrl": "अविश्वसनीय डाउनलोड पता अवरोधित किया गया",
   "updateErrorNetwork": "डाउनलोड बाधित - कनेक्शन जांचें",

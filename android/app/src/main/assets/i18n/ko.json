@@ -331,6 +331,7 @@
   "updatePermissionTitle": "설치 권한이 필요합니다",
   "updatePermissionSubtitle": "DPI Mobile이 업데이트를 설치하도록 허용",
   "updateFailedTitle": "업데이트 실패",
+  "updateInstallLaunchFailed": "Android 패키지 설치 프로그램을 열 수 없습니다.",
   "updateErrorMissingAssets": "인앱 업데이트에 사용할 수 없는 릴리스 파일",
   "updateErrorUntrustedUrl": "신뢰할 수 없는 다운로드 주소가 차단되었습니다.",
   "updateErrorNetwork": "다운로드가 중단되었습니다. 연결을 확인하세요.",

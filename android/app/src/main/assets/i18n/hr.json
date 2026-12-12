@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nPotrebna je dozvola za instalaciju ",
   "updatePermissionSubtitle": " \nDopusti DPI Mobile da instalira ažuriranja ",
   "updateFailedTitle": " \nAžuriranje nije uspjelo ",
+  "updateInstallLaunchFailed": "Nije moguće otvoriti instalacijski program za Android paket",
   "updateErrorMissingAssets": " \nDatoteke izdanja nisu dostupne za ažuriranje unutar aplikacije ",
   "updateErrorUntrustedUrl": " \nBlokirana nepouzdana adresa za preuzimanje ",
   "updateErrorNetwork": " \nPreuzimanje prekinuto - provjerite vezu ",

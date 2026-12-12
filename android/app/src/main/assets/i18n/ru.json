@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Требуется разрешение на установку",
   "updatePermissionSubtitle": "Разрешить DPI Mobile устанавливать обновления",
   "updateFailedTitle": "Обновление не выполнено",
+  "updateInstallLaunchFailed": "Не удалось открыть установщик пакетов Android.",
   "updateErrorMissingAssets": "Файлы выпуска недоступны для обновления в приложении.",
   "updateErrorUntrustedUrl": "Заблокирован ненадежный адрес загрузки",
   "updateErrorNetwork": "Загрузка прервана – проверьте соединение",

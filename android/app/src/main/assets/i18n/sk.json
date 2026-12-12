@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nVyžaduje sa povolenie na inštaláciu ",
   "updatePermissionSubtitle": " \nPovoliť DPI Mobile inštalovať aktualizácie ",
   "updateFailedTitle": " \nAktualizácia zlyhala ",
+  "updateInstallLaunchFailed": "Nepodarilo sa otvoriť inštalačný program balíka Android",
   "updateErrorMissingAssets": " \nVydanie súborov nedostupných pre aktualizáciu v aplikácii ",
   "updateErrorUntrustedUrl": " \nZablokovaná nedôveryhodná adresa sťahovania ",
   "updateErrorNetwork": " \nSťahovanie prerušené - skontrolujte pripojenie ",

@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Потребна е дозвола за инсталирање",
   "updatePermissionSubtitle": "Дозволете DPI Mobile да инсталира ажурирања",
   "updateFailedTitle": "Ажурирањето не успеа",
+  "updateInstallLaunchFailed": "Не може да се отвори инсталаторот на пакети на Android ",
   "updateErrorMissingAssets": "Ослободете ги датотеките недостапни за ажурирање во апликацијата",
   "updateErrorUntrustedUrl": "Блокирана недоверлива адреса за преземање",
   "updateErrorNetwork": "Преземањето е прекинато - проверете ја врската",
@@ -374,6 +375,6 @@
   "notificationConnectionsShort": "конн",
   "tileProfileLabel": "DPI Мобилен профил",
   "tileProfileNone": "Нема профили",
-  "exportEncryptedSubject": "DPI Mobile Encrypted Backup",
+  "exportEncryptedSubject": " \nDPI Mobile Encrypted Backup",
   "exportEncryptedTitle": "Шифрирана резервна копија"
 }

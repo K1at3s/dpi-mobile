@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nChilolezo chokhazikitsa chikufunika ",
   "updatePermissionSubtitle": " \nLolani DPI Mobile kukhazikitsa zosintha ",
   "updateFailedTitle": " \nKusintha kwalephera ",
+  "updateInstallLaunchFailed": "Sitinathe kutsegula choyikira phukusi la Android",
   "updateErrorMissingAssets": " \nMafayilo otulutsidwa sakupezeka kuti asinthe mkati mwa pulogalamu",
   "updateErrorUntrustedUrl": "Waletsa adilesi yotsitsa yosadalirika",
   "updateErrorNetwork": "Kutsitsa kwasokonezedwa - fufuzani kulumikizana",

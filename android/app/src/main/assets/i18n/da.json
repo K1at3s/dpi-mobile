@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nInstallationstilladelse er nødvendig ",
   "updatePermissionSubtitle": " \nTillad DPI Mobile at installere opdateringer ",
   "updateFailedTitle": " \nOpdatering mislykkedes ",
+  "updateInstallLaunchFailed": "Android-pakkeinstallationsprogrammet kunne ikke åbnes",
   "updateErrorMissingAssets": " \nUdgivelsesfiler er ikke tilgængelige for opdatering i appen ",
   "updateErrorUntrustedUrl": " \nBlokeret upålidelig downloadadresse",
   "updateErrorNetwork": "Download afbrudt - tjek forbindelsen ",

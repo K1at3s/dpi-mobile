@@ -304,6 +304,7 @@ class DpiMobileStrings internal constructor(
     val updatePermissionTitle: String = values["updatePermissionTitle"] ?: ""
     val updatePermissionSubtitle: String = values["updatePermissionSubtitle"] ?: ""
     val updateFailedTitle: String = values["updateFailedTitle"] ?: ""
+    val updateInstallLaunchFailed: String = values["updateInstallLaunchFailed"] ?: ""
     val updateErrorMissingAssets: String = values["updateErrorMissingAssets"] ?: ""
     val updateErrorUntrustedUrl: String = values["updateErrorUntrustedUrl"] ?: ""
     val updateErrorNetwork: String = values["updateErrorNetwork"] ?: ""
@@ -1152,6 +1153,7 @@ val EnglishStrings = DpiMobileStrings(
         "updatePermissionTitle" to "Install permission needed",
         "updatePermissionSubtitle" to "Allow DPI Mobile to install updates",
         "updateFailedTitle" to "Update failed",
+        "updateInstallLaunchFailed" to "Could not open Android package installer",
         "updateErrorMissingAssets" to "Release files unavailable for in-app update",
         "updateErrorUntrustedUrl" to "Blocked untrusted download address",
         "updateErrorNetwork" to "Download interrupted - check connection",
@@ -1528,6 +1530,7 @@ val TurkishStrings = DpiMobileStrings(
         "updatePermissionTitle" to "Yükleme izni gerekli",
         "updatePermissionSubtitle" to "DPI Mobile uygulamasının güncelleme yüklemesine izin verin",
         "updateFailedTitle" to "Güncelleme başarısız",
+        "updateInstallLaunchFailed" to "Android paket yükleyicisi açılamadı",
         "updateErrorMissingAssets" to "Uygulama içi güncelleme dosyaları bulunamadı",
         "updateErrorUntrustedUrl" to "Güvenilmeyen indirme adresi engellendi",
         "updateErrorNetwork" to "İndirme kesildi - bağlantıyı kontrol edin",

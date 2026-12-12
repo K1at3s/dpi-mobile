@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nInstallationsbehörighet krävs ",
   "updatePermissionSubtitle": " \nTillåt DPI Mobile att installera uppdateringar ",
   "updateFailedTitle": " \nUppdateringen misslyckades ",
+  "updateInstallLaunchFailed": "Det gick inte att öppna installationsprogrammet för Android-paketet",
   "updateErrorMissingAssets": " \nReleasefiler är inte tillgängliga för uppdatering i appen ",
   "updateErrorUntrustedUrl": " \nBlockerad otillförlitlig nedladdningsadress ",
   "updateErrorNetwork": " \nNedladdningen avbröts - kontrollera anslutningen ",

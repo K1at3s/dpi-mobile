@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nត្រូវការការអនុញ្ញាតដំឡើង ",
   "updatePermissionSubtitle": " \nអនុញ្ញាតឱ្យ DPI Mobile ដំឡើងបច្ចុប្បន្នភាព ",
   "updateFailedTitle": " \nការអាប់ដេតបានបរាជ័យ ",
+  "updateInstallLaunchFailed": "មិនអាចបើកកម្មវិធីដំឡើងកញ្ចប់ Android បានទេ។",
   "updateErrorMissingAssets": " \nចេញផ្សាយឯកសារដែលមិនអាចប្រើបានសម្រាប់ការអាប់ដេតក្នុងកម្មវិធី ",
   "updateErrorUntrustedUrl": " \nបានទប់ស្កាត់អាសយដ្ឋានទាញយកដែលមិនគួរឱ្យទុកចិត្ត ",
   "updateErrorNetwork": " \nការទាញយកត្រូវបានរំខាន - ពិនិត្យការតភ្ជាប់ ",

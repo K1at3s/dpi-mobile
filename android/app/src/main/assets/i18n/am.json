@@ -331,6 +331,7 @@
   "updatePermissionTitle": "የመጫን ፍቃድ ያስፈልጋል",
   "updatePermissionSubtitle": "DPI Mobile ዝማኔዎችን እንዲጭን ይፍቀዱለት",
   "updateFailedTitle": "ማዘመን አልተሳካም።",
+  "updateInstallLaunchFailed": "የአንድሮይድ ጥቅል ጫኝ መክፈት አልተቻለም",
   "updateErrorMissingAssets": "የልቀት ፋይሎች ለውስጠ-መተግበሪያ ዝማኔ አይገኙም።",
   "updateErrorUntrustedUrl": "የማይታመን የማውረድ አድራሻ ታግዷል",
   "updateErrorNetwork": "ማውረድ ተቋርጧል - ግንኙነትን ያረጋግጡ",

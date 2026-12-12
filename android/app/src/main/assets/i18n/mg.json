@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nIlaina ny fahazoan-dàlana hametraka ",
   "updatePermissionSubtitle": " \nAvelao ny DPI Mobile hametraka fanavaozana ",
   "updateFailedTitle": " \nTsy nahomby ny fanavaozana ",
+  "updateInstallLaunchFailed": "Tsy afaka nanokatra ny fametrahana fonosana Android",
   "updateErrorMissingAssets": " \nAlefaso ny rakitra tsy azo alaina amin'ny fanavaozana in-app ",
   "updateErrorUntrustedUrl": " \nAdiresy fampidinana tsy atokisana voasakana ",
   "updateErrorNetwork": " \nTapaka ny fampidinana - jereo ny fifandraisana ",

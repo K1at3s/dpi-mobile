@@ -331,6 +331,7 @@
   "updatePermissionTitle": "需要安装权限",
   "updatePermissionSubtitle": "允许 DPI Mobile 安装更新",
   "updateFailedTitle": "更新失败",
+  "updateInstallLaunchFailed": "无法打开 Android 软件包安装程序",
   "updateErrorMissingAssets": "发布文件不可用于应用内更新",
   "updateErrorUntrustedUrl": "阻止不受信任的下载地址",
   "updateErrorNetwork": "下载中断 - 检查连接",

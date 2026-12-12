@@ -331,6 +331,7 @@
   "updatePermissionTitle": "נדרשת הרשאת התקנה",
   "updatePermissionSubtitle": "אפשר ל-DPI Mobile להתקין עדכונים",
   "updateFailedTitle": "העדכון נכשל",
+  "updateInstallLaunchFailed": "לא ניתן לפתוח את מתקין החבילות של אנדרואיד",
   "updateErrorMissingAssets": "קבצי השחרור אינם זמינים לעדכון בתוך האפליקציה",
   "updateErrorUntrustedUrl": "כתובת הורדה לא אמינה חוסמה",
   "updateErrorNetwork": "ההורדה הופסקה - בדוק את החיבור",

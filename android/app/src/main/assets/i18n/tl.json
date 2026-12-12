@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nKailangan ng pahintulot sa pag-install ",
   "updatePermissionSubtitle": " \nPayagan ang DPI Mobile na mag-install ng mga update ",
   "updateFailedTitle": " \nNabigo ang pag-update",
+  "updateInstallLaunchFailed": "Hindi mabuksan ang Android package installer",
   "updateErrorMissingAssets": "Mga release na file na hindi available para sa in-app na pag-update",
   "updateErrorUntrustedUrl": "Na-block ang hindi pinagkakatiwalaang download address",
   "updateErrorNetwork": "Nagambala ang pag-download - suriin ang koneksyon",

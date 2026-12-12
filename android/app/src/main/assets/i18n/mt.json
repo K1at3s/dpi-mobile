@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nInstalla permess meħtieġ ",
   "updatePermissionSubtitle": " \nĦalli DPI Mobile jinstalla aġġornamenti ",
   "updateFailedTitle": " \nL-aġġornament falla ",
+  "updateInstallLaunchFailed": "Ma setgħetx tiftaħ l-installatur tal-pakkett Android",
   "updateErrorMissingAssets": " \nĦruġ fajls mhux disponibbli għall-aġġornament fl-app ",
   "updateErrorUntrustedUrl": " \nIndirizz tat-tniżżil mhux ta' fiduċja imblukkat ",
   "updateErrorNetwork": " \nNiżżel interrott - iċċekkja l-konnessjoni ",

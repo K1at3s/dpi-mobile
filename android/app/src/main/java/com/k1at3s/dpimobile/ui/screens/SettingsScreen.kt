@@ -2073,7 +2073,7 @@ private fun ChevronRightGlyph(tint: Color) {
 }
 
 @Composable
-private fun ArrowUpRightGlyph(tint: Color) {
+internal fun ArrowUpRightGlyph(tint: Color) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(
         modifier = Modifier

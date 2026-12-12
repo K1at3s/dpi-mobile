@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Суулгах зөвшөөрөл шаардлагатай",
   "updatePermissionSubtitle": "DPI Mobile-д шинэчлэлт суулгахыг зөвшөөрнө үү",
   "updateFailedTitle": "Шинэчилж чадсангүй",
+  "updateInstallLaunchFailed": "Android багц суулгагчийг нээж чадсангүй",
   "updateErrorMissingAssets": "Аппликешн доторх шинэчлэлтийн файлуудыг гаргах боломжгүй",
   "updateErrorUntrustedUrl": "Найдваргүй татаж авах хаягийг блоклосон",
   "updateErrorNetwork": "Татаж авах тасалдсан - холболтыг шалгана уу",

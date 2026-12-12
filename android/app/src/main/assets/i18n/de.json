@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nInstallationsberechtigung erforderlich ",
   "updatePermissionSubtitle": " \nErlauben Sie DPI Mobile, Updates zu installieren ",
   "updateFailedTitle": " \nUpdate fehlgeschlagen ",
+  "updateInstallLaunchFailed": "Das Android-Paketinstallationsprogramm konnte nicht geöffnet werden",
   "updateErrorMissingAssets": " \nRelease-Dateien sind für In-App-Updates nicht verfügbar ",
   "updateErrorUntrustedUrl": " \nBlockierte nicht vertrauenswürdige Download-Adresse ",
   "updateErrorNetwork": " \nDownload unterbrochen – Verbindung prüfen ",

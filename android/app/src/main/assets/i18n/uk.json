@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nПотрібен дозвіл на встановлення ",
   "updatePermissionSubtitle": " \nДозвольте DPI Mobile інсталювати оновлення ",
   "updateFailedTitle": " \nПомилка оновлення ",
+  "updateInstallLaunchFailed": "Не вдалося відкрити програму встановлення пакетів Android",
   "updateErrorMissingAssets": " \nФайли випуску недоступні для оновлення в додатку ",
   "updateErrorUntrustedUrl": " \nЗаблокована ненадійна адреса завантаження ",
   "updateErrorNetwork": " \nЗавантаження перервано - перевірте з'єднання ",

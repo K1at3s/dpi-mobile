@@ -325,6 +325,7 @@
   "updatePermissionTitle": "Yükleme izni gerekli",
   "updatePermissionSubtitle": "DPI Mobile uygulamasının güncelleme yüklemesine izin verin",
   "updateFailedTitle": "Güncelleme başarısız",
+  "updateInstallLaunchFailed": "Android paket yükleyicisi açılamadı",
   "updateErrorMissingAssets": "Uygulama içi güncelleme dosyaları bulunamadı",
   "updateErrorUntrustedUrl": "Güvenilmeyen indirme adresi engellendi",
   "updateErrorNetwork": "İndirme kesildi - bağlantıyı kontrol edin",

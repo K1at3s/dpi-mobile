@@ -156,6 +156,12 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val pendingApk = viewModel.consumePendingInstallIfPermitted(
+            canInstall = ApkInstaller.canRequestPackageInstalls(this),
+        )
+        if (pendingApk != null) {
+            launchApkInstall(pendingApk)
+        }
         maybePromptBiometric()
     }
 
@@ -352,16 +358,6 @@ class MainActivity : FragmentActivity() {
                 onExportDiagnostics = ::launchExportDiagnostics,
                 onExportEncrypted = ::launchExportEncrypted,
             )
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        val pendingApk = viewModel.consumePendingInstallIfPermitted(
-            canInstall = ApkInstaller.canRequestPackageInstalls(this),
-        )
-        if (pendingApk != null) {
-            launchApkInstall(pendingApk)
         }
     }
 

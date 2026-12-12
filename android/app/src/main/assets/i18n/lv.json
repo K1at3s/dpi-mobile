@@ -75,7 +75,7 @@
   "stageDeepStorm": "Dziļš vētra",
   "stageSlowSni": "Lēns SNI",
   "stagePassthrough": "Izlaišana",
-  "stageMicroPacedSni": "Micro-Paced SNI",
+  "stageMicroPacedSni": "Micro-Paced SNI ",
   "stageRecordFloodOob": "Ierakstīt plūdus + OOB",
   "stageTlsHeaderSplit": "TLS galvenes sadalījums",
   "stageHybridMax": "Hibrīda maks",
@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Nepieciešama instalēšanas atļauja",
   "updatePermissionSubtitle": "Ļaujiet DPI Mobile instalēt atjauninājumus",
   "updateFailedTitle": "Atjaunināšana neizdevās",
+  "updateInstallLaunchFailed": " \nNevarēja atvērt Android pakotnes instalētāju ",
   "updateErrorMissingAssets": "Izlaidiet failus, kas nav pieejami atjauninājumiem lietotnē",
   "updateErrorUntrustedUrl": "Bloķēta neuzticama lejupielādes adrese",
   "updateErrorNetwork": "Lejupielāde pārtraukta — pārbaudiet savienojumu",
@@ -374,6 +375,6 @@
   "notificationConnectionsShort": "savienojums",
   "tileProfileLabel": "DPI mobilais profils",
   "tileProfileNone": "Nav profilu",
-  "exportEncryptedSubject": "DPI Mobile Encrypted Backup",
+  "exportEncryptedSubject": " \nDPI Mobile Encrypted Backup",
   "exportEncryptedTitle": "Šifrēta dublēšana"
 }

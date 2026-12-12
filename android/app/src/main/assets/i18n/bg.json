@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nНеобходимо е разрешение за инсталиране ",
   "updatePermissionSubtitle": " \nРазрешете на DPI Mobile да инсталира актуализации ",
   "updateFailedTitle": " \nНеуспешна актуализация ",
+  "updateInstallLaunchFailed": "Инсталационната програма за пакети за Android не можа да се отвори",
   "updateErrorMissingAssets": " \nФайловете за издаване не са достъпни за актуализация в приложението ",
   "updateErrorUntrustedUrl": " \nБлокиран ненадежден адрес за изтегляне ",
   "updateErrorNetwork": " \nИзтеглянето е прекъснато - проверете връзката ",

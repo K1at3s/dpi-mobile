@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nInstalleer toestemming nodig ",
   "updatePermissionSubtitle": " \nLaat DPI Mobile toe om opdaterings te installeer ",
   "updateFailedTitle": " \nOpdatering het misluk ",
+  "updateInstallLaunchFailed": "Kon nie Android-pakket installeerder oopmaak nie",
   "updateErrorMissingAssets": " \nVrystellinglêers nie beskikbaar vir inprogram-opdatering nie ",
   "updateErrorUntrustedUrl": " \nOnvertroude aflaaiadres geblokkeer ",
   "updateErrorNetwork": " \nAflaai onderbreek - kontroleer verbinding ",

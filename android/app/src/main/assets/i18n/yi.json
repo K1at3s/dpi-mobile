@@ -331,6 +331,7 @@
   "updatePermissionTitle": "ינסטאַלירן דערלויבעניש דארף",
   "updatePermissionSubtitle": "לאָזן DPI Mobile צו ינסטאַלירן דערהייַנטיקונגען",
   "updateFailedTitle": "דערהייַנטיקן ניט אַנדערש",
+  "updateInstallLaunchFailed": "קען נישט עפֿענען אַנדרויד פּעקל ינסטאַללער",
   "updateErrorMissingAssets": "מעלדונג טעקעס ניט בנימצא פֿאַר אין-אַפּ דערהייַנטיקן",
   "updateErrorUntrustedUrl": "אפגעשטעלט אַנטראַסטיד אראפקאפיע אַדרעס",
   "updateErrorNetwork": "אראפקאפיע ינטעראַפּטיד - טשעק קשר",

@@ -331,6 +331,7 @@
   "updatePermissionTitle": "Install permission needed",
   "updatePermissionSubtitle": "Allow DPI Mobile to install updates",
   "updateFailedTitle": "Update failed",
+  "updateInstallLaunchFailed": "Could not open Android package installer",
   "updateErrorMissingAssets": "Release files unavailable for in-app update",
   "updateErrorUntrustedUrl": "Blocked untrusted download address",
   "updateErrorNetwork": "Download interrupted - check connection",

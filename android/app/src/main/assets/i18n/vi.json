@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nCần có quyền cài đặt ",
   "updatePermissionSubtitle": " \nCho phép DPI Mobile cài đặt bản cập nhật ",
   "updateFailedTitle": " \nCập nhật không thành công ",
+  "updateInstallLaunchFailed": "Không thể mở trình cài đặt gói Android",
   "updateErrorMissingAssets": " \nTệp phát hành không có sẵn để cập nhật trong ứng dụng ",
   "updateErrorUntrustedUrl": " \nĐã chặn địa chỉ tải xuống không đáng tin cậy ",
   "updateErrorNetwork": " \nTải xuống bị gián đoạn - kiểm tra kết nối ",

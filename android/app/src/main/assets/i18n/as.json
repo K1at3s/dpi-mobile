@@ -331,6 +331,7 @@
   "updatePermissionTitle": "সংস্থাপনৰ অনুমতিৰ প্ৰয়োজন",
   "updatePermissionSubtitle": "DPI মোবাইলক আপডেটসমূহ ইনষ্টল কৰাৰ অনুমতি দিয়ক",
   "updateFailedTitle": "আপডেইট বিফল",
+  "updateInstallLaunchFailed": "Android পেকেজ ইনষ্টলাৰ খোলিব পৰা নগ'ল",
   "updateErrorMissingAssets": "ইন-এপ আপডেইটৰ বাবে মুক্তি ফাইলসমূহ উপলব্ধ নহয়",
   "updateErrorUntrustedUrl": "অবিশ্বাস্য ডাউনলোড ঠিকনা ব্লক কৰা হৈছে",
   "updateErrorNetwork": "ডাউনলোড বাধাপ্ৰাপ্ত - সংযোগ পৰীক্ষা কৰক",

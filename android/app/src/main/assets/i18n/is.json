@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nUppsetningarleyfi þarf ",
   "updatePermissionSubtitle": " \nLeyfa DPI Mobile að setja upp uppfærslur ",
   "updateFailedTitle": " \nUppfærsla mistókst ",
+  "updateInstallLaunchFailed": "Gat ekki opnað uppsetningarforrit fyrir Android pakka",
   "updateErrorMissingAssets": " \nLosunarskrár eru ekki tiltækar fyrir uppfærslu í forriti ",
   "updateErrorUntrustedUrl": " \nLokað á ótraust niðurhalsfang ",
   "updateErrorNetwork": " \nNiðurhal truflað - athugaðu tenginguna ",

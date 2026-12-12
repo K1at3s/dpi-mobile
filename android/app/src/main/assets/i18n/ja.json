@@ -331,6 +331,7 @@
   "updatePermissionTitle": "インストール権限が必要です",
   "updatePermissionSubtitle": "DPI モバイルにアップデートのインストールを許可する",
   "updateFailedTitle": "アップデートに失敗しました",
+  "updateInstallLaunchFailed": "Android パッケージ インストーラーを開けませんでした",
   "updateErrorMissingAssets": "リリースファイルはアプリ内アップデートでは利用できません",
   "updateErrorUntrustedUrl": "ブロックされた信頼できないダウンロード アドレス",
   "updateErrorNetwork": "ダウンロードが中断されました - 接続を確認してください",

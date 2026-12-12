@@ -331,6 +331,7 @@
   "updatePermissionTitle": "จำเป็นต้องได้รับอนุญาตในการติดตั้ง",
   "updatePermissionSubtitle": "อนุญาตให้ DPI Mobile ติดตั้งการอัปเดต",
   "updateFailedTitle": "การอัปเดตล้มเหลว",
+  "updateInstallLaunchFailed": "ไม่สามารถเปิดตัวติดตั้งแพ็คเกจ Android",
   "updateErrorMissingAssets": "ไฟล์ที่เผยแพร่ไม่พร้อมใช้งานสำหรับการอัปเดตในแอป",
   "updateErrorUntrustedUrl": "บล็อกที่อยู่ดาวน์โหลดที่ไม่น่าเชื่อถือ",
   "updateErrorNetwork": "การดาวน์โหลดถูกขัดจังหวะ - ตรวจสอบการเชื่อมต่อ",

@@ -331,6 +331,7 @@
   "updatePermissionTitle": " \nຕ້ອງການການອະນຸຍາດຕິດຕັ້ງ ",
   "updatePermissionSubtitle": " \nອະນຸຍາດໃຫ້ DPI Mobile ຕິດຕັ້ງການອັບເດດ ",
   "updateFailedTitle": " \nອັບເດດລົ້ມເຫລວ ",
+  "updateInstallLaunchFailed": "ບໍ່ສາມາດເປີດຕົວຕິດຕັ້ງແພັກເກັດ Android ໄດ້ ",
   "updateErrorMissingAssets": " \nປ່ອຍໄຟລ໌ທີ່ບໍ່ສາມາດໃຊ້ໄດ້ສໍາລັບການອັບເດດໃນແອັບຯ ",
   "updateErrorUntrustedUrl": " \nບລັອກທີ່ຢູ່ດາວໂຫຼດທີ່ບໍ່ເຊື່ອຖື ",
   "updateErrorNetwork": " \nການດາວໂຫຼດຖືກລົບກວນ - ກວດສອບການເຊື່ອມຕໍ່ ",
@@ -374,6 +375,6 @@
   "notificationConnectionsShort": " \nconn",
   "tileProfileLabel": "ໂປຣໄຟລ໌ມືຖື DPI",
   "tileProfileNone": "ບໍ່ມີໂປຣໄຟລ໌",
-  "exportEncryptedSubject": "DPI Mobile Encrypted Backup",
+  "exportEncryptedSubject": " \nDPI Mobile Encrypted Backup",
   "exportEncryptedTitle": "ການ​ສໍາ​ຮອງ​ຂໍ້​ມູນ​ເຂົ້າ​ລະ​ຫັດ​"
 }
