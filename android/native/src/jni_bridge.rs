@@ -1,6 +1,6 @@
 use crate::{
-    clear_engine_cache, engine_version, notify_route_change, run_doctor_json, snapshot_json,
-    start_tunnel, stop_tunnel, AndroidConfig,
+    clear_engine_cache, engine_version, notify_route_change, run_auto_probe_json, run_doctor_json,
+    snapshot_json, start_tunnel, stop_tunnel, AndroidConfig,
 };
 use jni::objects::{JClass, JString};
 use jni::sys::{jint, jstring};
@@ -100,6 +100,15 @@ pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeStop(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeConsoleText(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let payload = catch_unwind(AssertUnwindSafe(crate::console_text)).unwrap_or_default();
+    safe_jstring(&mut env, &payload)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeSnapshotJson(
     mut env: JNIEnv,
     _class: JClass,
@@ -123,6 +132,24 @@ pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeRunDo
         run_doctor_json(&raw_cfg)
     }))
     .unwrap_or_else(|_| r#"{"ok":false,"checks":[]}"#.to_string());
+    safe_jstring(&mut env, &payload)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_k1at3s_dpimobile_engine_NativeEngine_nativeAutoProbe(
+    mut env: JNIEnv,
+    _class: JClass,
+    config_json: JString,
+) -> jstring {
+    const FALLBACK: &str = r#"{"ok":false,"hosts":[],"recommended_mode":"tun","elapsed_ms":0,"winning_stage":null,"stage_label":null,"detail":"auto-probe failed"}"#;
+    let payload = catch_unwind(AssertUnwindSafe(|| {
+        let raw_cfg = match read_jstring_safe(&mut env, &config_json) {
+            Ok(s) => s,
+            Err(_) => return FALLBACK.to_string(),
+        };
+        run_auto_probe_json(&raw_cfg)
+    }))
+    .unwrap_or_else(|_| FALLBACK.to_string());
     safe_jstring(&mut env, &payload)
 }
 

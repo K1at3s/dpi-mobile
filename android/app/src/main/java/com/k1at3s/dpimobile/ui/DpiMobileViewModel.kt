@@ -27,7 +27,10 @@ import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.UpdateChecker
+import com.k1at3s.dpimobile.data.UpdateDownloadException
+import com.k1at3s.dpimobile.data.UpdateDownloadFailureReason
 import com.k1at3s.dpimobile.data.DpiMobileSettings
+import com.k1at3s.dpimobile.engine.AutoProbeReport
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.engine.DoctorReport
 import com.k1at3s.dpimobile.engine.NativeEngine
@@ -46,6 +49,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -56,6 +61,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -80,12 +86,47 @@ data class InstalledAppItem(
 data class DoctorUiState(
     val running: Boolean = false,
     val report: DoctorReport? = null,
+    val autoProbeRunning: Boolean = false,
+    val autoProbeReport: AutoProbeReport? = null,
 )
 
 sealed interface UpdateStatus {
     data object UpToDate : UpdateStatus
     data class Available(val version: String) : UpdateStatus
     data object CheckFailed : UpdateStatus
+}
+
+sealed interface UpdateDownloadState {
+    data object Idle : UpdateDownloadState
+
+    data class Downloading(
+        val version: String,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+    ) : UpdateDownloadState {
+        val progressFraction: Float?
+            get() = if (totalBytes > 0L) {
+                (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+            } else {
+                null
+            }
+
+        val progressPercent: Int?
+            get() = progressFraction?.let { (it * 100f).toInt().coerceIn(0, 100) }
+    }
+
+    data class Verifying(val version: String) : UpdateDownloadState
+
+    data class ReadyToInstall(
+        val version: String,
+        val apkFile: File,
+        val awaitingInstallPermission: Boolean = false,
+    ) : UpdateDownloadState
+
+    data class Failed(
+        val version: String,
+        val reason: UpdateDownloadFailureReason,
+    ) : UpdateDownloadState
 }
 
 data class DpiMobileUiState(
@@ -197,6 +238,7 @@ fun buildDiagnosticsReport(
     androidRelease: String = Build.VERSION.RELEASE ?: "unknown",
     androidSdk: Int = Build.VERSION.SDK_INT,
     strings: DpiMobileStrings = EnglishStrings,
+    autoProbeReport: AutoProbeReport? = null,
 ): String = buildString {
     val appVerLabel = if (appVersion.startsWith("v", ignoreCase = true)) appVersion else "v$appVersion"
     val engineVerLabel = if (engineVersion.startsWith("v", ignoreCase = true)) engineVersion else "v$engineVersion"
@@ -260,6 +302,34 @@ fun buildDiagnosticsReport(
             appendLine("- [$status] $checkName ($safeTarget): ${check.latencyMs} ms$detailSuffix")
         }
     }
+    if (autoProbeReport != null) {
+        appendLine()
+        val reachableCount = autoProbeReport.hosts.count { it.reachable }
+        appendLine(
+            strings.reportAutoProbeHeader(
+                ok = autoProbeReport.ok,
+                reachableCount = reachableCount,
+                total = autoProbeReport.hosts.size,
+                elapsedMs = autoProbeReport.elapsedMs,
+            ),
+        )
+        val winningStageText = autoProbeReport.winningStage
+            ?.takeIf { it in 1..11 }
+            ?.let { strings.stageShort(it, autoProbeReport.stageLabel.orEmpty()) }
+            ?: strings.autoProbeReportNoStage
+        appendLine("${strings.autoProbeReportWinningStageLabel}: $winningStageText")
+        autoProbeReport.hosts.forEach { host ->
+            val status = if (host.reachable) strings.reportBadgePass else strings.reportBadgeFail
+            val stageText = strings.autoProbeHostStageBadge(host.winningStage, host.stageLabel)
+            val safeHost = redactUrlsForReport(host.host)
+            val detailSuffix = redactUrlsForReport(host.detail)
+                .trim()
+                .takeIf { it.isNotEmpty() }
+                ?.let { " - $it" }
+                .orEmpty()
+            appendLine("- [$status] $safeHost: $stageText (${host.latencyMs} ms)$detailSuffix")
+        }
+    }
 }.trimEnd()
 
 fun computeSettingsChangeSummary(current: DpiMobileSettings, baseline: DpiMobileSettings): List<String> = buildList {
@@ -295,6 +365,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     private val mutationMutex = Mutex()
     private var appliedSettings: DpiMobileSettings? = null
     private var updateCheckJob: Job? = null
+    private var updateDownloadJob: Job? = null
     @Volatile private var activeManualUpdateCheck: Boolean = false
 
     val settings: StateFlow<DpiMobileSettings> = repo.settingsFlow.stateIn(
@@ -438,6 +509,12 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val _doctorState = MutableStateFlow(DoctorUiState())
     val doctorState: StateFlow<DoctorUiState> = _doctorState.asStateFlow()
+
+    private val _updateDownloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
+    val updateDownloadState: StateFlow<UpdateDownloadState> = _updateDownloadState.asStateFlow()
+
+    private val _pendingInstallEvents = Channel<File>(Channel.BUFFERED)
+    val pendingInstallEvents: Flow<File> = _pendingInstallEvents.receiveAsFlow()
 
     private val _pendingReconnect = MutableStateFlow(false)
     val pendingReconnect: StateFlow<Boolean> = _pendingReconnect.asStateFlow()
@@ -737,59 +814,157 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         job.start()
     }
 
-    fun dismissAvailableUpdate() {
-        val current = _uiState.value.availableUpdate ?: return
-        _uiState.update { it.copy(availableUpdate = null) }
-        viewModelScope.launch {
-            repo.setDismissedUpdateVersion(current.latestVersion)
+    fun startUpdateDownload() {
+        if (updateDownloadJob?.isActive == true) return
+        val currentUpdate = _uiState.value.availableUpdate ?: return
+        val existingState = _updateDownloadState.value
+        if (
+            existingState is UpdateDownloadState.ReadyToInstall &&
+            isSameVersion(existingState.version, currentUpdate.latestVersion) &&
+            existingState.apkFile.isFile &&
+            existingState.apkFile.length() > 0L
+        ) {
+            _pendingInstallEvents.trySend(existingState.apkFile)
+            return
+        }
+
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val thisJob = coroutineContext[Job]
+            var targetUpdate = currentUpdate
+            try {
+                _updateDownloadState.value = UpdateDownloadState.Downloading(
+                    version = targetUpdate.latestVersion,
+                    downloadedBytes = 0L,
+                    totalBytes = -1L,
+                )
+
+                // Refresh legacy cached release metadata that predates SHA256SUMS.txt fields.
+                if (
+                    targetUpdate.sha256SumsUrl.isNullOrBlank() ||
+                    targetUpdate.apkAssetName.isNullOrBlank() ||
+                    targetUpdate.apkDownloadUrl.isNullOrBlank()
+                ) {
+                    val refreshed = UpdateChecker.fetchLatestReleaseResult(appVersion).getOrNull()
+                    if (refreshed != null) {
+                        repo.recordUpdateCheckResult(System.currentTimeMillis(), refreshed)
+                        _uiState.update { it.copy(availableUpdate = refreshed) }
+                        targetUpdate = refreshed
+                        _updateDownloadState.value = UpdateDownloadState.Downloading(
+                            version = targetUpdate.latestVersion,
+                            downloadedBytes = 0L,
+                            totalBytes = -1L,
+                        )
+                    }
+                }
+
+                val result = UpdateChecker.downloadAndVerifyApk(
+                    cacheDir = getApplication<Application>().cacheDir,
+                    update = targetUpdate,
+                    currentVersion = appVersion,
+                    onVerifying = {
+                        _updateDownloadState.value = UpdateDownloadState.Verifying(
+                            version = targetUpdate.latestVersion,
+                        )
+                    },
+                    onProgress = { downloaded, total ->
+                        _updateDownloadState.value = UpdateDownloadState.Downloading(
+                            version = targetUpdate.latestVersion,
+                            downloadedBytes = downloaded,
+                            totalBytes = total,
+                        )
+                    },
+                )
+
+                result.onSuccess { apkFile ->
+                    _updateDownloadState.value = UpdateDownloadState.ReadyToInstall(
+                        version = targetUpdate.latestVersion,
+                        apkFile = apkFile,
+                        awaitingInstallPermission = false,
+                    )
+                    _pendingInstallEvents.trySend(apkFile)
+                }.onFailure { err ->
+                    val reason = (err as? UpdateDownloadException)?.reason
+                        ?: UpdateDownloadFailureReason.NETWORK_ERROR
+                    _updateDownloadState.value = UpdateDownloadState.Failed(
+                        version = targetUpdate.latestVersion,
+                        reason = reason,
+                    )
+                }
+            } catch (e: CancellationException) {
+                if (updateDownloadJob === thisJob) {
+                    _updateDownloadState.value = UpdateDownloadState.Idle
+                }
+                throw e
+            } finally {
+                if (updateDownloadJob === thisJob) {
+                    updateDownloadJob = null
+                }
+            }
+        }
+        updateDownloadJob = job
+        job.start()
+    }
+
+    fun cancelUpdateDownload() {
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
+        _updateDownloadState.value = UpdateDownloadState.Idle
+    }
+
+    fun requestInstallReadyApk() {
+        val ready = _updateDownloadState.value as? UpdateDownloadState.ReadyToInstall ?: return
+        if (ready.apkFile.isFile && ready.apkFile.length() > 0L) {
+            _pendingInstallEvents.trySend(ready.apkFile)
+        } else {
+            _updateDownloadState.value = UpdateDownloadState.Idle
+            startUpdateDownload()
         }
     }
 
-    fun downloadAndInstallUpdate() {
-        val update = _uiState.value.availableUpdate ?: return
-        val url = update.apkDownloadUrl ?: update.releaseUrl
+    fun onInstallPermissionPromptState(awaiting: Boolean) {
+        _updateDownloadState.update { state ->
+            if (state is UpdateDownloadState.ReadyToInstall) {
+                state.copy(awaitingInstallPermission = awaiting)
+            } else {
+                state
+            }
+        }
+    }
+
+    fun onCachedApkMissing() {
+        val version = (_updateDownloadState.value as? UpdateDownloadState.ReadyToInstall)?.version
+            ?: _uiState.value.availableUpdate?.latestVersion
+        _updateDownloadState.value = if (version != null) {
+            UpdateDownloadState.Failed(
+                version = version,
+                reason = UpdateDownloadFailureReason.STORAGE_ERROR,
+            )
+        } else {
+            UpdateDownloadState.Idle
+        }
+    }
+
+    fun consumePendingInstallIfPermitted(canInstall: Boolean): File? {
+        val state = _updateDownloadState.value as? UpdateDownloadState.ReadyToInstall ?: return null
+        if (!state.awaitingInstallPermission || !canInstall) return null
+        if (!state.apkFile.isFile || state.apkFile.length() <= 0L) {
+            onCachedApkMissing()
+            return null
+        }
+        _updateDownloadState.value = state.copy(awaitingInstallPermission = false)
+        return state.apkFile
+    }
+
+    fun dismissAvailableUpdate() {
+        val current = _uiState.value.availableUpdate ?: return
+        if (updateDownloadJob?.isActive == true) {
+            cancelUpdateDownload()
+        } else {
+            _updateDownloadState.value = UpdateDownloadState.Idle
+        }
+        _uiState.update { it.copy(availableUpdate = null) }
         viewModelScope.launch {
-            val strings = currentStrings()
-            val ctx = getApplication<Application>()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.packageManager.canRequestPackageInstalls()) {
-                emitStatusFeedback(strings.updateInstallPermission)
-                runCatching {
-                    ctx.startActivity(
-                        android.content.Intent(
-                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            android.net.Uri.parse("package:${ctx.packageName}")
-                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-                return@launch
-            }
-            emitStatusFeedback(strings.updateDownloading)
-            val file = withContext(Dispatchers.IO) {
-                runCatching {
-                    val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
-                    dir.listFiles()?.forEach { it.delete() }
-                    val out = File(dir, "dpi-mobile-${update.latestVersion}.apk")
-                    (java.net.URL(url).openConnection() as java.net.HttpURLConnection).run {
-                        connectTimeout = 15_000
-                        readTimeout = 60_000
-                        connect()
-                        inputStream.use { input -> FileOutputStream(out).use { input.copyTo(it) } }
-                        disconnect()
-                    }
-                    out
-                }.getOrNull()
-            }
-            if (file == null || !file.exists()) {
-                emitStatusFeedback(strings.updateDownloadFailed)
-                return@launch
-            }
-            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
-            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            runCatching { ctx.startActivity(intent) }
-                .onFailure { emitStatusFeedback(strings.updateDownloadFailed) }
+            repo.setDismissedUpdateVersion(current.latestVersion)
         }
     }
 
@@ -932,6 +1107,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         runtime = tunnelState.value,
         doctorReport = doctorState.value.report,
         strings = currentStrings(),
+        autoProbeReport = doctorState.value.autoProbeReport,
     )
 
     private suspend fun emitStatusFeedback(message: String) {
@@ -1016,15 +1192,34 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     fun runDiagnostics() {
         if (_doctorState.value.running) return
         viewModelScope.launch {
-            _doctorState.value = DoctorUiState(running = true, report = null)
+            _doctorState.update { it.copy(running = true, report = null) }
             try {
                 val cfg = repo.current().toNativeConfig()
                 val report = withContext(Dispatchers.IO) {
                     NativeEngine.runDoctor(cfg)
                 }
-                _doctorState.value = DoctorUiState(running = false, report = report)
+                _doctorState.update { it.copy(running = false, report = report) }
             } catch (e: CancellationException) {
                 _doctorState.value = _doctorState.value.copy(running = false)
+                throw e
+            }
+        }
+    }
+
+    fun runAutoProbe() {
+        if (_doctorState.value.autoProbeRunning) return
+        viewModelScope.launch {
+            _doctorState.update { it.copy(autoProbeRunning = true) }
+            try {
+                val cfg = repo.current().toNativeConfig().copy(
+                    cachePath = File(getApplication<Application>().filesDir, "adaptive-cache.json").absolutePath,
+                )
+                val report = withContext(Dispatchers.IO) {
+                    NativeEngine.runAutoProbe(cfg)
+                }
+                _doctorState.update { it.copy(autoProbeRunning = false, autoProbeReport = report) }
+            } catch (e: CancellationException) {
+                _doctorState.update { it.copy(autoProbeRunning = false) }
                 throw e
             }
         }

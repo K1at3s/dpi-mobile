@@ -6,6 +6,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -47,7 +50,27 @@ jobs:
           cd app/build/outputs/apk/release
           apk=$(ls *.apk | head -n 1)
           unzip -l "$apk" | grep -q 'lib/arm64-v8a/libdpi_mobile_android.so'
+      - name: Stage release assets and checksum
+        run: |
+          cd app/build/outputs/apk/release
+          apk=$(ls *-release.apk | head -n 1)
+          cp "$apk" dpi-mobile-android-universal.apk
+          sha256sum dpi-mobile-android-universal.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd app/build/outputs/apk/release
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dpi-mobile-android-universal.apk SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" dpi-mobile-android-universal.apk SHA256SUMS.txt --title "$GITHUB_REF_NAME" --generate-notes -R "$GITHUB_REPOSITORY"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: dpi-mobile-release-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/release/SHA256SUMS.txt

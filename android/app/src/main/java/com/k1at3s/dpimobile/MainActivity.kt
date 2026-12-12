@@ -91,9 +91,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.k1at3s.dpimobile.data.ApkInstaller
 import com.k1at3s.dpimobile.data.GlassMode
+import com.k1at3s.dpimobile.data.InstallLaunchResult
 import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.ui.UpdateStatus
 import com.k1at3s.dpimobile.ui.DpiMobileViewModel
@@ -130,6 +134,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Locale
 
 private class SettingsFileTooLargeException : Exception()
@@ -321,6 +326,15 @@ class MainActivity : FragmentActivity() {
 
         val openSettings = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES ||
             intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.pendingInstallEvents.collect { apkFile ->
+                    launchApkInstall(apkFile)
+                }
+            }
+        }
+
         setContent {
             DpiMobileAppRoot(
                 viewModel = viewModel,
@@ -338,6 +352,34 @@ class MainActivity : FragmentActivity() {
                 onExportDiagnostics = ::launchExportDiagnostics,
                 onExportEncrypted = ::launchExportEncrypted,
             )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val pendingApk = viewModel.consumePendingInstallIfPermitted(
+            canInstall = ApkInstaller.canRequestPackageInstalls(this),
+        )
+        if (pendingApk != null) {
+            launchApkInstall(pendingApk)
+        }
+    }
+
+    private fun launchApkInstall(apkFile: File) {
+        when (ApkInstaller.installApk(this, apkFile)) {
+            InstallLaunchResult.LAUNCHED_INSTALLER -> {
+                viewModel.onInstallPermissionPromptState(awaiting = false)
+            }
+            InstallLaunchResult.NEEDS_UNKNOWN_SOURCES_PERMISSION -> {
+                viewModel.onInstallPermissionPromptState(awaiting = true)
+            }
+            InstallLaunchResult.APK_MISSING -> {
+                viewModel.onCachedApkMissing()
+            }
+            InstallLaunchResult.LAUNCH_FAILED -> {
+                viewModel.onInstallPermissionPromptState(awaiting = false)
+                uiFeedback.trySend(UiFeedbackEvent(message = localizedStrings().updateInstallLaunchFailed))
+            }
         }
     }
 
@@ -529,6 +571,7 @@ private fun DpiMobileAppRoot(
     val isCheckingUpdate by viewModel.isCheckingUpdate.collectAsStateWithLifecycle()
     val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
     val updateStatusMessage by viewModel.updateStatusMessage.collectAsStateWithLifecycle()
+    val updateDownloadState by viewModel.updateDownloadState.collectAsStateWithLifecycle()
     val apps by viewModel.installedApps.collectAsStateWithLifecycle()
     val appsLoading by viewModel.appsLoading.collectAsStateWithLifecycle()
     val doctorState by viewModel.doctorState.collectAsStateWithLifecycle()
@@ -771,6 +814,11 @@ private fun DpiMobileAppRoot(
                                             onReconnect = onTriggerReconnect,
                                             onRunDoctor = viewModel::runDiagnostics,
                                             availableUpdate = availableUpdateInfo,
+                                            updateDownloadState = updateDownloadState,
+                                            onDownloadUpdate = viewModel::startUpdateDownload,
+                                            onCancelUpdateDownload = viewModel::cancelUpdateDownload,
+                                            onInstallReadyUpdate = viewModel::requestInstallReadyApk,
+                                            onRunAutoProbe = viewModel::runAutoProbe,
                                             onFormatDiagnosticsReport = viewModel::formatDiagnosticsReport,
                                             onDismissUpdate = viewModel::dismissAvailableUpdate,
                                         )
@@ -841,10 +889,13 @@ private fun DpiMobileAppRoot(
                                                 }
                                             },
                                             availableUpdate = availableUpdateInfo,
+                                            updateDownloadState = updateDownloadState,
                                             isCheckingUpdate = isCheckingUpdate,
                                             updateStatusMessage = localizedUpdateStatus,
                                             onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
-                                            onDownloadUpdate = viewModel::downloadAndInstallUpdate,
+                                            onDownloadUpdate = viewModel::startUpdateDownload,
+                                            onCancelUpdateDownload = viewModel::cancelUpdateDownload,
+                                            onInstallReadyUpdate = viewModel::requestInstallReadyApk,
                                             onExportSettings = onExportSettings,
                                             onImportSettings = onImportSettings,
                                             onExportDiagnostics = onExportDiagnostics,

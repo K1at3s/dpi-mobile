@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +47,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -94,6 +97,7 @@ import com.k1at3s.dpimobile.engine.TelemetrySnapshot
 import com.k1at3s.dpimobile.ui.DoctorUiState
 import com.k1at3s.dpimobile.ui.SpeedHistory
 import com.k1at3s.dpimobile.ui.StagePoint
+import com.k1at3s.dpimobile.ui.UpdateDownloadState
 import com.k1at3s.dpimobile.ui.components.FloatingGlassIconButton
 import com.k1at3s.dpimobile.ui.components.HairlineRule
 import com.k1at3s.dpimobile.ui.components.InsetGroupedCard
@@ -138,6 +142,62 @@ internal fun formatVersionTag(version: String): String {
     return if (trimmed.startsWith("v", ignoreCase = true)) trimmed else "v$trimmed"
 }
 
+internal fun formatDownloadByteSubtitle(
+    versionTag: String,
+    downloadedBytes: Long,
+    totalBytes: Long,
+): String {
+    val downloadedLabel = formatBytes(downloadedBytes.coerceAtLeast(0L))
+    return when {
+        totalBytes > 0L -> "$versionTag \u00B7 $downloadedLabel / ${formatBytes(totalBytes)}"
+        downloadedBytes > 0L -> "$versionTag \u00B7 $downloadedLabel"
+        else -> versionTag
+    }
+}
+
+@Composable
+internal fun UpdateProgressTrack(
+    progressFraction: Float?,
+    modifier: Modifier = Modifier,
+) {
+    val palette = DpiMobileThemeTokens.palette
+    val reduceMotion = LocalReduceMotion.current
+    if (progressFraction != null) {
+        val animatedProgress by animateFloatAsState(
+            targetValue = progressFraction.coerceIn(0f, 1f),
+            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 120),
+            label = "updateDownloadProgress",
+        )
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(palette.surfaceRaised),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(animatedProgress)
+                    .clip(CircleShape)
+                    .background(palette.accent),
+            )
+        }
+    } else {
+        LinearProgressIndicator(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(CircleShape),
+            color = palette.accent,
+            trackColor = palette.surfaceRaised,
+            strokeCap = StrokeCap.Round,
+        )
+    }
+}
+
+// ── Tunnel Dashboard Screen ──
+
 // ── Tunnel Dashboard Screen ──
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,6 +218,11 @@ fun TunnelScreen(
     onRunDoctor: () -> Unit,
     modifier: Modifier = Modifier,
     availableUpdate: UpdateBannerInfo? = null,
+    updateDownloadState: UpdateDownloadState = UpdateDownloadState.Idle,
+    onDownloadUpdate: () -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
+    onRunAutoProbe: () -> Unit = {},
     onFormatDiagnosticsReport: () -> String = { "" },
     onDismissUpdate: () -> Unit = {},
 ) {
@@ -275,7 +340,11 @@ fun TunnelScreen(
             onOpenLogs = openLogs,
             onToggleTunnel = toggleTunnelWithHaptic,
             onReconnect = reconnectWithHaptic,
-            onDownloadUpdate = openUpdateRelease,
+            updateDownloadState = updateDownloadState,
+            onDownloadUpdate = onDownloadUpdate,
+            onCancelUpdateDownload = onCancelUpdateDownload,
+            onInstallReadyUpdate = onInstallReadyUpdate,
+            onOpenReleaseUrl = { openUpdateRelease(availableUpdate?.releaseUrl.orEmpty()) },
             onDismissUpdate = dismissUpdateWithHaptic,
             modifier = modifier,
         )
@@ -302,7 +371,11 @@ fun TunnelScreen(
             onOpenLogs = openLogs,
             onToggleTunnel = toggleTunnelWithHaptic,
             onReconnect = reconnectWithHaptic,
-            onDownloadUpdate = openUpdateRelease,
+            updateDownloadState = updateDownloadState,
+            onDownloadUpdate = onDownloadUpdate,
+            onCancelUpdateDownload = onCancelUpdateDownload,
+            onInstallReadyUpdate = onInstallReadyUpdate,
+            onOpenReleaseUrl = { openUpdateRelease(availableUpdate?.releaseUrl.orEmpty()) },
             onDismissUpdate = dismissUpdateWithHaptic,
             modifier = modifier,
         )
@@ -331,6 +404,7 @@ fun TunnelScreen(
                 doctorState = doctorState,
                 isLandscape = isLandscape,
                 onRerun = onRunDoctor,
+                onRunAutoProbe = onRunAutoProbe,
                 onFormatDiagnosticsReport = onFormatDiagnosticsReport,
                 onDismiss = { showDoctorSheet = false },
             )
@@ -383,7 +457,11 @@ private fun LandscapeTunnelLayout(
     onOpenLogs: () -> Unit,
     onToggleTunnel: () -> Unit,
     onReconnect: () -> Unit,
-    onDownloadUpdate: (String) -> Unit,
+    updateDownloadState: UpdateDownloadState = UpdateDownloadState.Idle,
+    onDownloadUpdate: () -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
+    onOpenReleaseUrl: () -> Unit = {},
     onDismissUpdate: () -> Unit,
     doctorState: DoctorUiState = DoctorUiState(),
     modifier: Modifier = Modifier,
@@ -428,7 +506,11 @@ private fun LandscapeTunnelLayout(
                 compact = true,
                 topSpacing = 0.dp,
                 bottomSpacing = 10.dp,
+                downloadState = updateDownloadState,
                 onDownload = onDownloadUpdate,
+                onCancelDownload = onCancelUpdateDownload,
+                onInstall = onInstallReadyUpdate,
+                onOpenReleaseUrl = onOpenReleaseUrl,
                 onDismiss = onDismissUpdate,
             )
 
@@ -498,7 +580,11 @@ private fun PortraitTunnelLayout(
     onOpenLogs: () -> Unit,
     onToggleTunnel: () -> Unit,
     onReconnect: () -> Unit,
-    onDownloadUpdate: (String) -> Unit,
+    updateDownloadState: UpdateDownloadState = UpdateDownloadState.Idle,
+    onDownloadUpdate: () -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
+    onOpenReleaseUrl: () -> Unit = {},
     onDismissUpdate: () -> Unit,
     doctorState: DoctorUiState = DoctorUiState(),
     modifier: Modifier = Modifier,
@@ -549,7 +635,11 @@ private fun PortraitTunnelLayout(
             update = availableUpdate,
             reduceMotion = reduceMotion,
             compact = false,
+            downloadState = updateDownloadState,
             onDownload = onDownloadUpdate,
+            onCancelDownload = onCancelUpdateDownload,
+            onInstall = onInstallReadyUpdate,
+            onOpenReleaseUrl = onOpenReleaseUrl,
             onDismiss = onDismissUpdate,
         )
 
@@ -680,7 +770,11 @@ private fun AvailableUpdateSection(
     update: UpdateBannerInfo?,
     reduceMotion: Boolean,
     compact: Boolean,
-    onDownload: (String) -> Unit,
+    downloadState: UpdateDownloadState = UpdateDownloadState.Idle,
+    onDownload: () -> Unit,
+    onCancelDownload: () -> Unit = {},
+    onInstall: () -> Unit = {},
+    onOpenReleaseUrl: () -> Unit = {},
     onDismiss: () -> Unit,
     topSpacing: Dp = if (compact) 10.dp else 12.dp,
     bottomSpacing: Dp = 0.dp,
@@ -710,8 +804,12 @@ private fun AvailableUpdateSection(
                 }
                 InlineUpdateRow(
                     update = current,
+                    downloadState = downloadState,
                     compact = compact,
-                    onDownload = { onDownload(current.releaseUrl) },
+                    onDownload = onDownload,
+                    onCancelDownload = onCancelDownload,
+                    onInstall = onInstall,
+                    onOpenReleaseUrl = onOpenReleaseUrl,
                     onDismiss = onDismiss,
                 )
                 if (bottomSpacing > 0.dp) {
@@ -1161,19 +1259,18 @@ private fun InlineReconnectRow(
 @Composable
 private fun InlineUpdateRow(
     update: UpdateBannerInfo,
+    downloadState: UpdateDownloadState,
     onDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstall: () -> Unit,
+    onOpenReleaseUrl: () -> Unit,
     onDismiss: () -> Unit,
     compact: Boolean = false,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
-    val downloadInteraction = remember { MutableInteractionSource() }
-    val downloadPressed by downloadInteraction.collectIsPressedAsState()
-    val downloadColor by animateColorAsState(
-        targetValue = if (downloadPressed) palette.accent.copy(alpha = 0.65f) else palette.accent,
-        animationSpec = tween(durationMillis = if (downloadPressed) 60 else 150),
-        label = "updateDownloadColor",
-    )
+    val actionInteraction = remember { MutableInteractionSource() }
+    val actionPressed by actionInteraction.collectIsPressedAsState()
     val dismissInteraction = remember { MutableInteractionSource() }
     val dismissPressed by dismissInteraction.collectIsPressedAsState()
     val dismissWash by animateColorAsState(
@@ -1183,94 +1280,220 @@ private fun InlineUpdateRow(
     )
     val versionTag = formatVersionTag(update.latestVersion)
 
+    val isBusy = downloadState is UpdateDownloadState.Downloading ||
+        downloadState is UpdateDownloadState.Verifying
+    val dotColor = when (downloadState) {
+        UpdateDownloadState.Idle,
+        is UpdateDownloadState.Downloading,
+        is UpdateDownloadState.Verifying,
+        -> palette.accent
+        is UpdateDownloadState.ReadyToInstall ->
+            if (downloadState.awaitingInstallPermission) palette.warning else palette.signal
+        is UpdateDownloadState.Failed -> palette.danger
+    }
+    val actionBaseColor = if (isBusy) palette.inkSecondary else palette.accent
+    val actionColor by animateColorAsState(
+        targetValue = if (actionPressed) actionBaseColor.copy(alpha = 0.65f) else actionBaseColor,
+        animationSpec = tween(durationMillis = if (actionPressed) 60 else 150),
+        label = "updateActionColor",
+    )
+
+    val titleText = when (downloadState) {
+        UpdateDownloadState.Idle -> strings.updateAvailable
+        is UpdateDownloadState.Downloading -> {
+            val percent = downloadState.progressPercent
+            if (percent != null) {
+                strings.updateDownloadingPercent(percent)
+            } else {
+                strings.updateDownloading
+            }
+        }
+        is UpdateDownloadState.Verifying -> strings.updateVerifying
+        is UpdateDownloadState.ReadyToInstall ->
+            if (downloadState.awaitingInstallPermission) strings.updatePermissionTitle else strings.updateReadyTitle
+        is UpdateDownloadState.Failed -> strings.updateFailedTitle
+    }
+
+    val subtitleText = when (downloadState) {
+        UpdateDownloadState.Idle -> strings.updateVersionOnGitHub(versionTag)
+        is UpdateDownloadState.Downloading -> formatDownloadByteSubtitle(
+            versionTag = versionTag,
+            downloadedBytes = downloadState.downloadedBytes,
+            totalBytes = downloadState.totalBytes,
+        )
+        is UpdateDownloadState.Verifying -> strings.updateVerifyingSubtitle(versionTag)
+        is UpdateDownloadState.ReadyToInstall ->
+            if (downloadState.awaitingInstallPermission) {
+                strings.updatePermissionSubtitle
+            } else {
+                strings.updateVerifiedSubtitle(versionTag)
+            }
+        is UpdateDownloadState.Failed -> strings.updateDownloadFailureReason(downloadState.reason)
+    }
+
+    val actionLabel = when (downloadState) {
+        UpdateDownloadState.Idle -> strings.actionDownload
+        is UpdateDownloadState.Downloading,
+        is UpdateDownloadState.Verifying,
+        -> strings.actionCancel
+        is UpdateDownloadState.ReadyToInstall ->
+            if (downloadState.awaitingInstallPermission) strings.updateActionAllowInstall else strings.updateActionInstall
+        is UpdateDownloadState.Failed -> strings.updateActionRetry
+    }
+
+    val onPrimaryAction: () -> Unit = when (downloadState) {
+        UpdateDownloadState.Idle -> onDownload
+        is UpdateDownloadState.Downloading,
+        is UpdateDownloadState.Verifying,
+        -> onCancelDownload
+        is UpdateDownloadState.ReadyToInstall -> onInstall
+        is UpdateDownloadState.Failed -> onDownload
+    }
+
+    val showDismiss = !isBusy
+    val showProgressTrack = isBusy
+    val progressFraction = (downloadState as? UpdateDownloadState.Downloading)?.progressFraction
+    val useTabular = downloadState is UpdateDownloadState.Downloading
+    val horizontalInset = if (compact) 12.dp else 16.dp
+
     InsetGroupedCard(
         modifier = Modifier
             .fillMaxWidth()
             .sculptedDarkCardBorder(16.dp),
         radius = 16.dp,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = if (compact) 12.dp else 16.dp,
-                    end = 4.dp,
-                    top = if (compact) 6.dp else 8.dp,
-                    bottom = if (compact) 6.dp else 8.dp,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent),
-            )
-
-            Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = strings.updateAvailable,
-                    style = DpiMobileTextStyles.body.copy(fontWeight = FontWeight.SemiBold),
-                    color = palette.inkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    text = strings.updateVersionOnGitHub(versionTag),
-                    style = DpiMobileTextStyles.caption,
-                    color = palette.inkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Spacer(Modifier.width(6.dp))
-
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .clickable(
-                        interactionSource = downloadInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onDownload,
-                    )
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = strings.actionDownload,
-                    fontFamily = GeistSans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = downloadColor,
-                    maxLines = 1,
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clickable(
-                        interactionSource = dismissInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onDismiss,
-                    )
-                    .semantics { contentDescription = strings.cdDismissUpdate },
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .padding(
+                        start = horizontalInset,
+                        end = if (showDismiss) 4.dp else 8.dp,
+                        top = if (compact) 6.dp else 8.dp,
+                        bottom = if (showProgressTrack) 6.dp else if (compact) 6.dp else 8.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(6.dp)
                         .clip(CircleShape)
-                        .background(dismissWash),
+                        .background(dotColor),
+                )
+
+                Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = titleText,
+                        style = if (useTabular) {
+                            DpiMobileTextStyles.body.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum",
+                            )
+                        } else {
+                            DpiMobileTextStyles.body.copy(fontWeight = FontWeight.SemiBold)
+                        },
+                        color = palette.inkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = subtitleText,
+                        style = if (useTabular) {
+                            DpiMobileTextStyles.caption.copy(fontFeatureSettings = "tnum")
+                        } else {
+                            DpiMobileTextStyles.caption
+                        },
+                        color = palette.inkSecondary,
+                        maxLines = if (downloadState is UpdateDownloadState.Failed) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Spacer(Modifier.width(6.dp))
+
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clickable(
+                            interactionSource = actionInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onPrimaryAction,
+                        )
+                        .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    DismissCrossGlyph(tint = palette.inkMuted)
+                    Text(
+                        text = actionLabel,
+                        fontFamily = GeistSans,
+                        fontWeight = if (isBusy) FontWeight.Medium else FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = actionColor,
+                        maxLines = 1,
+                    )
+                }
+
+                if (showDismiss) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clickable(
+                                interactionSource = dismissInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onDismiss,
+                            )
+                            .semantics { contentDescription = strings.cdDismissUpdate },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(dismissWash),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DismissCrossGlyph(tint = palette.inkMuted)
+                        }
+                    }
+                }
+            }
+
+            if (showProgressTrack) {
+                UpdateProgressTrack(
+                    progressFraction = progressFraction,
+                    modifier = Modifier
+                        .padding(horizontal = horizontalInset)
+                        .padding(bottom = if (compact) 8.dp else 10.dp),
+                )
+            }
+
+            if (downloadState is UpdateDownloadState.Failed) {
+                HairlineRule(startIndent = horizontalInset)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onOpenReleaseUrl,
+                        )
+                        .padding(horizontal = horizontalInset, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.updateActionOpenReleases,
+                        style = DpiMobileTextStyles.caption.copy(fontWeight = FontWeight.Medium),
+                        color = palette.accent,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    ArrowUpRightGlyph(tint = palette.accent)
                 }
             }
         }

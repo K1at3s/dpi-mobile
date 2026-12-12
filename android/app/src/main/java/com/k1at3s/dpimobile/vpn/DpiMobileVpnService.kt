@@ -1344,8 +1344,8 @@ class DpiMobileVpnService : VpnService() {
         private const val REQ_ACTION_RESUME = 5
         private const val PAUSE_MS = 5 * 60 * 1000L
         private const val TUN_MTU = 1400
-        private const val TUN_IPV4_ADDR = "198.18.0.2"
-        private const val TUN_IPV4_DNS = "198.18.0.1"
+        internal const val TUN_IPV4_ADDR = "198.18.0.2"
+        internal const val TUN_IPV4_DNS = "198.18.0.1"
         private const val TUN_IPV6_ADDR = "fd00:7664:7069::1"
         private const val TUN_IPV6_DNS = "fd00:7664:7069::2"
         private const val TELEMETRY_POLL_INTERACTIVE_MS = 1_000L
@@ -1356,12 +1356,14 @@ private const val MAX_RECONNECT_ATTEMPTS = 5
 private const val RECONNECT_BASE_BACKOFF_MS = 500L
 private const val RECONNECT_MAX_BACKOFF_MS = 8_000L
 
-        // LAN, loopback, link-local, CGNAT, DS-Lite/464XLAT, multicast, and reserved IPv4 ranges excluded on API 33+.
-        private val EXCLUDED_IPV4_ROUTES: List<Pair<String, Int>> = listOf(
+        // LAN, link-local, CGNAT, DS-Lite/464XLAT, multicast, and reserved IPv4 ranges excluded on API 33+.
+        // Loopback (127.0.0.0/8) is intentionally omitted: VpnService.Builder.excludeRoute() throws
+        // IllegalArgumentException("Bad address") for loopback prefixes, and the kernel local routing
+        // table (priority 0) already keeps 127.0.0.0/8 outside every VPN table.
+        internal val EXCLUDED_IPV4_ROUTES: List<Pair<String, Int>> = listOf(
             "0.0.0.0" to 8,
             "10.0.0.0" to 8,
             "100.64.0.0" to 10,
-            "127.0.0.0" to 8,
             "169.254.0.0" to 16,
             "172.16.0.0" to 12,
             "192.0.0.0" to 24,
@@ -1371,7 +1373,7 @@ private const val RECONNECT_MAX_BACKOFF_MS = 8_000L
         )
 
         // Exact public IPv4 complement of EXCLUDED_IPV4_ROUTES for API 26-32 (includes 198.18.0.0/30).
-        private val PUBLIC_IPV4_ROUTES: List<Pair<String, Int>> = listOf(
+        internal val PUBLIC_IPV4_ROUTES: List<Pair<String, Int>> = listOf(
             "1.0.0.0" to 8,
             "2.0.0.0" to 7,
             "4.0.0.0" to 6,

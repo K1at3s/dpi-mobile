@@ -412,7 +412,13 @@ fun <T> SegmentedControl(
             options.forEach { option ->
                 val isSelected = option == selected
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) palette.inkPrimary else palette.inkSecondary,
+                    targetValue = if (isSelected) {
+                        palette.inkPrimary
+                    } else if (palette.isDark) {
+                        palette.inkPrimary.copy(alpha = 0.78f)
+                    } else {
+                        palette.inkPrimary
+                    },
                     animationSpec = tween(150),
                     label = "segmentedLabelColor",
                 )

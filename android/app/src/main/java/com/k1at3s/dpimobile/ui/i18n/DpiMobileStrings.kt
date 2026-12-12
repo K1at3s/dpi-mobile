@@ -8,6 +8,7 @@ import com.k1at3s.dpimobile.data.SettingsImportException
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
+import com.k1at3s.dpimobile.data.UpdateDownloadFailureReason
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.vpn.TunnelPhase
 import kotlinx.serialization.KSerializer
@@ -113,6 +114,10 @@ class DpiMobileStrings internal constructor(
     val stageDeepStorm: String = values["stageDeepStorm"] ?: ""
     val stageSlowSni: String = values["stageSlowSni"] ?: ""
     val stagePassthrough: String = values["stagePassthrough"] ?: ""
+    val stageMicroPacedSni: String = values["stageMicroPacedSni"] ?: ""
+    val stageRecordFloodOob: String = values["stageRecordFloodOob"] ?: ""
+    val stageTlsHeaderSplit: String = values["stageTlsHeaderSplit"] ?: ""
+    val stageHybridMax: String = values["stageHybridMax"] ?: ""
     val diagnosticsTitle: String = values["diagnosticsTitle"] ?: ""
     val sectionDiagnostics: String = values["sectionDiagnostics"] ?: "Diagnostics"
     val actionRunDiagnostics: String = values["actionRunDiagnostics"] ?: "Run connectivity test"
@@ -128,6 +133,24 @@ class DpiMobileStrings internal constructor(
     val logsEmptyTitle: String = values["logsEmptyTitle"] ?: ""
     val logsEmptySubtitle: String = values["logsEmptySubtitle"] ?: ""
     val logsClipboardLabel: String = values["logsClipboardLabel"] ?: ""
+    val autoProbeSectionTitle: String = values["autoProbeSectionTitle"] ?: ""
+    val autoProbeActionRun: String = values["autoProbeActionRun"] ?: ""
+    val autoProbeActionRerun: String = values["autoProbeActionRerun"] ?: ""
+    val autoProbeRunningMessage: String = values["autoProbeRunningMessage"] ?: ""
+    val autoProbeIdleMessage: String = values["autoProbeIdleMessage"] ?: ""
+    val autoProbeEmptyMessage: String = values["autoProbeEmptyMessage"] ?: ""
+    val autoProbeFooterHint: String = values["autoProbeFooterHint"] ?: ""
+    val autoProbeWinningStageLabel: String = values["autoProbeWinningStageLabel"] ?: ""
+    val autoProbeDirectBlockedTag: String = values["autoProbeDirectBlockedTag"] ?: ""
+    val autoProbeStageUnresolved: String = values["autoProbeStageUnresolved"] ?: ""
+    val autoProbeReportSectionHeader: String = values["autoProbeReportSectionHeader"] ?: ""
+    val autoProbeReportWinningStageLabel: String = values["autoProbeReportWinningStageLabel"] ?: ""
+    val autoProbeReportNoStage: String = values["autoProbeReportNoStage"] ?: ""
+    val logsCopyFull: String = values["logsCopyFull"] ?: ""
+    val logsCopyUnavailable: String = values["logsCopyUnavailable"] ?: ""
+    val tplAutoProbeSummaryAll: String = values["tplAutoProbeSummaryAll"] ?: ""
+    val tplAutoProbeSummarySome: String = values["tplAutoProbeSummarySome"] ?: ""
+    val tplAutoProbeReportHeader: String = values["tplAutoProbeReportHeader"] ?: ""
     val reportHeader: String = values["reportHeader"] ?: ""
     val reportAppVersionLabel: String = values["reportAppVersionLabel"] ?: ""
     val reportEngineLabel: String = values["reportEngineLabel"] ?: ""
@@ -270,6 +293,27 @@ class DpiMobileStrings internal constructor(
     val updateDownloading: String = values["updateDownloading"] ?: "Downloading update…"
     val updateDownloadFailed: String = values["updateDownloadFailed"] ?: "Update download failed"
     val updateInstallPermission: String = values["updateInstallPermission"] ?: "Allow install from this app to update"
+    val updateActionRetry: String = values["updateActionRetry"] ?: ""
+    val updateActionInstall: String = values["updateActionInstall"] ?: ""
+    val updateActionAllowInstall: String = values["updateActionAllowInstall"] ?: ""
+    val updateActionOpenReleases: String = values["updateActionOpenReleases"] ?: ""
+    val updateSubtitleDownloadVerifyApk: String = values["updateSubtitleDownloadVerifyApk"] ?: ""
+    val updateSubtitleOpenReleasesManual: String = values["updateSubtitleOpenReleasesManual"] ?: ""
+    val updateVerifying: String = values["updateVerifying"] ?: ""
+    val updateReadyTitle: String = values["updateReadyTitle"] ?: ""
+    val updatePermissionTitle: String = values["updatePermissionTitle"] ?: ""
+    val updatePermissionSubtitle: String = values["updatePermissionSubtitle"] ?: ""
+    val updateFailedTitle: String = values["updateFailedTitle"] ?: ""
+    val updateErrorMissingAssets: String = values["updateErrorMissingAssets"] ?: ""
+    val updateErrorUntrustedUrl: String = values["updateErrorUntrustedUrl"] ?: ""
+    val updateErrorNetwork: String = values["updateErrorNetwork"] ?: ""
+    val updateErrorChecksumMissing: String = values["updateErrorChecksumMissing"] ?: ""
+    val updateErrorChecksumMismatch: String = values["updateErrorChecksumMismatch"] ?: ""
+    val updateErrorFileTooLarge: String = values["updateErrorFileTooLarge"] ?: ""
+    val updateErrorStorage: String = values["updateErrorStorage"] ?: ""
+    val tplUpdateDownloadingPercent: String = values["tplUpdateDownloadingPercent"] ?: ""
+    val tplUpdateVerifyingSubtitle: String = values["tplUpdateVerifyingSubtitle"] ?: ""
+    val tplUpdateVerifiedSubtitle: String = values["tplUpdateVerifiedSubtitle"] ?: ""
     val cdDismissUpdate: String = values["cdDismissUpdate"] ?: ""
     val sectionAbout: String = values["sectionAbout"] ?: ""
     val labelGitHubRepo: String = values["labelGitHubRepo"] ?: ""
@@ -430,11 +474,96 @@ class DpiMobileStrings internal constructor(
         "DeepRecordStorm" -> stageDeepStorm
         "SlowSniSlice" -> stageSlowSni
         "DirectPassthrough" -> stagePassthrough
+        "MicroPacedSniLead" -> stageMicroPacedSni
+        "TlsRecordFloodOob" -> stageRecordFloodOob
+        "ReverseTlsHeaderSplit" -> stageTlsHeaderSplit
+        "HybridMaxDesync" -> stageHybridMax
         else -> rawStageLabel
     }
 
-    fun stageShort(stageNumber: Int, rawStageLabel: String): String =
-        "$stageWord $stageNumber \u00B7 ${stageLabel(rawStageLabel)}"
+    fun stageShort(stageNumber: Int, rawStageLabel: String): String {
+        val resolvedKey = rawStageLabel.ifBlank { defaultStageKeyForNumber(stageNumber) }
+        val display = stageLabel(resolvedKey)
+        return if (display.isNotBlank()) "$stageWord $stageNumber \u00B7 $display" else "$stageWord $stageNumber"
+    }
+
+    private fun defaultStageKeyForNumber(stageNumber: Int): String = when (stageNumber) {
+        1 -> "ComboMultiRecord"
+        2 -> "OobSniDesync"
+        3 -> "MultiRecordOob"
+        4 -> "FineFragment"
+        5 -> "DeepRecordStorm"
+        6 -> "SlowSniSlice"
+        7 -> "DirectPassthrough"
+        8 -> "MicroPacedSniLead"
+        9 -> "TlsRecordFloodOob"
+        10 -> "ReverseTlsHeaderSplit"
+        11 -> "HybridMaxDesync"
+        else -> ""
+    }
+
+    fun autoProbeFormatElapsed(elapsedMs: Long): String {
+        val safe = elapsedMs.coerceAtLeast(0L)
+        if (safe < 1000L) return "$safe ms"
+        val secs = String.format(Locale.US, "%.1f", safe / 1000.0)
+        return if (languageCode == "tr") "$secs sn" else "${secs}s"
+    }
+
+    fun autoProbeSummary(reachableCount: Int, total: Int, elapsedMs: Long): String {
+        val elapsed = autoProbeFormatElapsed(elapsedMs)
+        return if (reachableCount == total && total > 0) {
+            fillTemplate(tplAutoProbeSummaryAll, "total" to total.toString(), "elapsed" to elapsed)
+        } else {
+            fillTemplate(
+                tplAutoProbeSummarySome,
+                "reachable" to reachableCount.toString(),
+                "total" to total.toString(),
+                "elapsed" to elapsed,
+            )
+        }
+    }
+
+    fun autoProbeWinningSummary(stageNumber: Int, rawStageLabel: String?): String =
+        "$autoProbeWinningStageLabel: ${stageShort(stageNumber, rawStageLabel.orEmpty())}"
+
+    fun autoProbeHostStageBadge(stageNumber: Int?, rawStageLabel: String?): String =
+        if (stageNumber != null && stageNumber in 1..11) {
+            stageShort(stageNumber, rawStageLabel.orEmpty())
+        } else {
+            autoProbeStageUnresolved
+        }
+
+    fun reportAutoProbeHeader(ok: Boolean, reachableCount: Int, total: Int, elapsedMs: Long): String {
+        val badge = if (ok) reportBadgePass else reportBadgeFail
+        val elapsed = autoProbeFormatElapsed(elapsedMs)
+        return fillTemplate(
+            tplAutoProbeReportHeader,
+            "header" to autoProbeReportSectionHeader,
+            "badge" to badge,
+            "reachable" to reachableCount.toString(),
+            "total" to total.toString(),
+            "elapsed" to elapsed,
+        )
+    }
+
+    fun updateDownloadingPercent(percent: Int): String =
+        fillTemplate(tplUpdateDownloadingPercent, "percent" to percent.toString())
+
+    fun updateVerifyingSubtitle(versionTag: String): String =
+        fillTemplate(tplUpdateVerifyingSubtitle, "version" to versionTag)
+
+    fun updateVerifiedSubtitle(versionTag: String): String =
+        fillTemplate(tplUpdateVerifiedSubtitle, "version" to versionTag)
+
+    fun updateDownloadFailureReason(reason: UpdateDownloadFailureReason): String = when (reason) {
+        UpdateDownloadFailureReason.MISSING_ASSETS -> updateErrorMissingAssets
+        UpdateDownloadFailureReason.UNTRUSTED_URL -> updateErrorUntrustedUrl
+        UpdateDownloadFailureReason.NETWORK_ERROR -> updateErrorNetwork
+        UpdateDownloadFailureReason.CHECKSUM_MISSING -> updateErrorChecksumMissing
+        UpdateDownloadFailureReason.CHECKSUM_MISMATCH -> updateErrorChecksumMismatch
+        UpdateDownloadFailureReason.FILE_TOO_LARGE -> updateErrorFileTooLarge
+        UpdateDownloadFailureReason.STORAGE_ERROR -> updateErrorStorage
+    }
 
     fun tileStage(stageNumber: Int): String =
         "$stageWord ${stageNumber.coerceAtLeast(1)}"
@@ -767,6 +896,10 @@ val EnglishStrings = DpiMobileStrings(
         "stageDeepStorm" to "Deep Storm",
         "stageSlowSni" to "Slow SNI",
         "stagePassthrough" to "Passthrough",
+        "stageMicroPacedSni" to "Micro-Paced SNI",
+        "stageRecordFloodOob" to "Record Flood + OOB",
+        "stageTlsHeaderSplit" to "TLS Header Split",
+        "stageHybridMax" to "Hybrid Max",
         "diagnosticsTitle" to "Diagnostics",
         "diagnosticsChecksHeader" to "Checks",
         "diagnosticsRunning" to "Verifying DNS, DoH, and TLS connectivity...",
@@ -779,6 +912,24 @@ val EnglishStrings = DpiMobileStrings(
         "logsEmptyTitle" to "No Engine Logs Yet",
         "logsEmptySubtitle" to "Connect the tunnel to record activity.",
         "logsClipboardLabel" to "DPI Mobile engine logs",
+        "autoProbeSectionTitle" to "5s ISP Auto-Probe",
+        "autoProbeActionRun" to "Run 5s Auto-Probe",
+        "autoProbeActionRerun" to "Re-run Auto-Probe",
+        "autoProbeRunningMessage" to "Probing stages 1-11 against your ISP (~5s)...",
+        "autoProbeIdleMessage" to "Detect and cache the fastest working desync stage (1-11) for your current network.",
+        "autoProbeEmptyMessage" to "No host results returned. Tap Re-run Auto-Probe to try again.",
+        "autoProbeFooterHint" to "Runs a 5-second local multi-stage probe across representative hosts and caches the winning stage.",
+        "autoProbeWinningStageLabel" to "Winning Stage",
+        "autoProbeDirectBlockedTag" to "DPI blocked direct",
+        "autoProbeStageUnresolved" to "No stage",
+        "autoProbeReportSectionHeader" to "5s ISP Auto-Probe",
+        "autoProbeReportWinningStageLabel" to "Winning Stage",
+        "autoProbeReportNoStage" to "none",
+        "logsCopyFull" to "Copy full logs",
+        "logsCopyUnavailable" to "Full logs aren't available.",
+        "tplAutoProbeSummaryAll" to "All {total} hosts reached ({elapsed})",
+        "tplAutoProbeSummarySome" to "{reachable} of {total} hosts reached ({elapsed})",
+        "tplAutoProbeReportHeader" to "{header}: {badge} ({reachable}/{total} hosts, {elapsed})",
         "reportHeader" to "DPI Mobile Android Diagnostics Report",
         "reportAppVersionLabel" to "App Version",
         "reportEngineLabel" to "Engine",
@@ -990,6 +1141,27 @@ val EnglishStrings = DpiMobileStrings(
         "updateDownloading" to "Downloading update…",
         "updateDownloadFailed" to "Update download failed",
         "updateInstallPermission" to "Allow install from this app to update",
+        "updateActionRetry" to "Retry",
+        "updateActionInstall" to "Install",
+        "updateActionAllowInstall" to "Allow install",
+        "updateActionOpenReleases" to "Open Releases",
+        "updateSubtitleDownloadVerifyApk" to "Download and verify APK",
+        "updateSubtitleOpenReleasesManual" to "Download manually from GitHub",
+        "updateVerifying" to "Verifying...",
+        "updateReadyTitle" to "Update ready",
+        "updatePermissionTitle" to "Install permission needed",
+        "updatePermissionSubtitle" to "Allow DPI Mobile to install updates",
+        "updateFailedTitle" to "Update failed",
+        "updateErrorMissingAssets" to "Release files unavailable for in-app update",
+        "updateErrorUntrustedUrl" to "Blocked untrusted download address",
+        "updateErrorNetwork" to "Download interrupted - check connection",
+        "updateErrorChecksumMissing" to "SHA-256 checksum missing for this APK",
+        "updateErrorChecksumMismatch" to "SHA-256 verification failed",
+        "updateErrorFileTooLarge" to "Update file exceeds size limit",
+        "updateErrorStorage" to "Could not save update file",
+        "tplUpdateDownloadingPercent" to "Downloading {percent}%",
+        "tplUpdateVerifyingSubtitle" to "Checking SHA-256 · {version}",
+        "tplUpdateVerifiedSubtitle" to "Verified · {version}",
         "labelChangelog" to "What's new",
         "subtitleChangelog" to "Recent changes in this build",
         "changelogBody" to "• Glass modes, profiles, encrypted backup import/export\n• Boot auto-connect, QS deep-link, better error mapping\n• Log search/export, connectivity test, i18n 106 locales\n• Widget/detail widget, notification pause/reconnect",
@@ -1106,6 +1278,10 @@ val TurkishStrings = DpiMobileStrings(
         "stageDeepStorm" to "Derin Fırtına",
         "stageSlowSni" to "Yavaş SNI",
         "stagePassthrough" to "Doğrudan Geçiş",
+        "stageMicroPacedSni" to "Mikro SNI",
+        "stageRecordFloodOob" to "Kayıt Akışı + OOB",
+        "stageTlsHeaderSplit" to "TLS Başlık Bölme",
+        "stageHybridMax" to "Hibrit Maks",
         "diagnosticsTitle" to "Tanılama",
         "diagnosticsChecksHeader" to "Kontroller",
         "diagnosticsRunning" to "DNS, DoH ve TLS bağlantısı doğrulanıyor...",
@@ -1118,6 +1294,24 @@ val TurkishStrings = DpiMobileStrings(
         "logsEmptyTitle" to "Henüz Motor Günlüğü Yok",
         "logsEmptySubtitle" to "Etkinliği kaydetmek için tüneli bağlayın.",
         "logsClipboardLabel" to "DPI Mobile motor günlükleri",
+        "autoProbeSectionTitle" to "5sn İSS Otomatik Tarama",
+        "autoProbeActionRun" to "5sn Otomatik Tarama",
+        "autoProbeActionRerun" to "Taramayı Tekrarla",
+        "autoProbeRunningMessage" to "İSS ağınız için 1-11 arası aşamalar taranıyor (~5sn)...",
+        "autoProbeIdleMessage" to "Mevcut ağınız için en hızlı çalışan desync aşamasını (1-11) algılar ve önbelleğe kaydeder.",
+        "autoProbeEmptyMessage" to "Sunucu sonucu alınamadı. Yeniden denemek için Taramayı Tekrarla'ya dokunun.",
+        "autoProbeFooterHint" to "Örnek sunucularda 5 saniyelik yerel çok aşamalı tarama yapar ve kazanan aşamayı önbelleğe kaydeder.",
+        "autoProbeWinningStageLabel" to "Kazanan Aşama",
+        "autoProbeDirectBlockedTag" to "Doğrudan erişim DPI engelli",
+        "autoProbeStageUnresolved" to "Aşama yok",
+        "autoProbeReportSectionHeader" to "5sn İSS Otomatik Tarama",
+        "autoProbeReportWinningStageLabel" to "Kazanan Aşama",
+        "autoProbeReportNoStage" to "yok",
+        "logsCopyFull" to "Tüm günlükleri kopyala",
+        "logsCopyUnavailable" to "Tüm günlükler kullanılamıyor.",
+        "tplAutoProbeSummaryAll" to "Tüm {total} sunucuya ulaşıldı ({elapsed})",
+        "tplAutoProbeSummarySome" to "{total} sunucudan {reachable} tanesine ulaşıldı ({elapsed})",
+        "tplAutoProbeReportHeader" to "{header}: {badge} ({reachable}/{total} sunucu, {elapsed})",
         "reportHeader" to "DPI Mobile Android Tanılama Raporu",
         "reportAppVersionLabel" to "Uygulama Sürümü",
         "reportEngineLabel" to "Motor",
@@ -1323,6 +1517,27 @@ val TurkishStrings = DpiMobileStrings(
         "updateDownloading" to "Güncelleme indiriliyor…",
         "updateDownloadFailed" to "Güncelleme indirilemedi",
         "updateInstallPermission" to "Güncellemek için bu uygulamadan yüklemeye izin ver",
+        "updateActionRetry" to "Tekrar Dene",
+        "updateActionInstall" to "Yükle",
+        "updateActionAllowInstall" to "İzin ver",
+        "updateActionOpenReleases" to "Sürümleri Aç",
+        "updateSubtitleDownloadVerifyApk" to "APK dosyasını indir ve doğrula",
+        "updateSubtitleOpenReleasesManual" to "GitHub üzerinden manuel indir",
+        "updateVerifying" to "Doğrulanıyor...",
+        "updateReadyTitle" to "Güncelleme hazır",
+        "updatePermissionTitle" to "Yükleme izni gerekli",
+        "updatePermissionSubtitle" to "DPI Mobile uygulamasının güncelleme yüklemesine izin verin",
+        "updateFailedTitle" to "Güncelleme başarısız",
+        "updateErrorMissingAssets" to "Uygulama içi güncelleme dosyaları bulunamadı",
+        "updateErrorUntrustedUrl" to "Güvenilmeyen indirme adresi engellendi",
+        "updateErrorNetwork" to "İndirme kesildi - bağlantıyı kontrol edin",
+        "updateErrorChecksumMissing" to "Bu APK için SHA-256 doğrulama kodu eksik",
+        "updateErrorChecksumMismatch" to "SHA-256 doğrulaması başarısız",
+        "updateErrorFileTooLarge" to "Güncelleme dosyası boyut sınırını aşıyor",
+        "updateErrorStorage" to "Güncelleme dosyası kaydedilemedi",
+        "tplUpdateDownloadingPercent" to "İndiriliyor %{percent}",
+        "tplUpdateVerifyingSubtitle" to "SHA-256 doğrulanıyor · {version}",
+        "tplUpdateVerifiedSubtitle" to "Doğrulandı · {version}",
         "labelChangelog" to "Yenilikler",
         "subtitleChangelog" to "Bu sürümdeki son değişiklikler",
         "changelogBody" to "• Cam modları, profiller, şifreli yedek içe/dışa aktarma\n• Açılışta otomatik bağlanma, hızlı ayar kısayolu, daha iyi hata eşleme\n• Günlük arama/dışa aktarma, bağlantı testi, 106 dil\n• Widget/detay widget'ı, bildirim duraklatma/yeniden bağlanma",

@@ -110,6 +110,7 @@ import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
 import com.k1at3s.dpimobile.data.DpiMobileSettings
 import com.k1at3s.dpimobile.ui.DoctorUiState
+import com.k1at3s.dpimobile.ui.UpdateDownloadState
 import com.k1at3s.dpimobile.ui.DnsLatencyResult
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.ui.components.HairlineRule
@@ -174,7 +175,10 @@ fun SettingsScreen(
     isCheckingUpdate: Boolean = false,
     updateStatusMessage: String? = null,
     onCheckForUpdates: () -> Unit = {},
+    updateDownloadState: UpdateDownloadState = UpdateDownloadState.Idle,
     onDownloadUpdate: () -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
     onExportSettings: () -> Unit = {},
     onImportSettings: () -> Unit = {},
     onExportDiagnostics: () -> Unit = {},
@@ -313,7 +317,10 @@ fun SettingsScreen(
                 isCheckingUpdate = isCheckingUpdate,
                 updateStatusMessage = updateStatusMessage,
                 onCheckForUpdates = onCheckForUpdates,
+                updateDownloadState = updateDownloadState,
                 onDownloadUpdate = onDownloadUpdate,
+                onCancelUpdateDownload = onCancelUpdateDownload,
+                onInstallUpdate = onInstallReadyUpdate,
                 onOpenReleaseUrl = ::openExternalUrl,
             )
             Spacer(Modifier.height(sectionGap))
@@ -1155,10 +1162,13 @@ private fun ProfilesSection(
 private fun UpdatesSettingsSection(
     appVersion: String,
     availableUpdate: UpdateBannerInfo?,
+    updateDownloadState: UpdateDownloadState,
     isCheckingUpdate: Boolean,
     updateStatusMessage: String?,
     onCheckForUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
+    onCancelUpdateDownload: () -> Unit,
+    onInstallUpdate: () -> Unit,
     onOpenReleaseUrl: (String) -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
@@ -1176,39 +1186,257 @@ private fun UpdatesSettingsSection(
         ) {
             if (availableUpdate != null) {
                 val latestTag = formatVersionTag(availableUpdate.latestVersion)
-                InsetGroupedRow(
-                    title = strings.updateAvailableWithTag(latestTag),
-                    subtitle = strings.subtitleOpenRelease,
-                    modifier = Modifier.heightIn(min = 52.dp),
-                    onClick = {
-                        if (availableUpdate.apkDownloadUrl != null) onDownloadUpdate()
-                        else onOpenReleaseUrl(availableUpdate.releaseUrl)
-                    },
-                    leading = {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(palette.accent),
+                when (updateDownloadState) {
+                    UpdateDownloadState.Idle -> {
+                        InsetGroupedRow(
+                            title = strings.updateAvailableWithTag(latestTag),
+                            subtitle = strings.updateSubtitleDownloadVerifyApk,
+                            modifier = Modifier.heightIn(min = 52.dp),
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDownloadUpdate()
+                            },
+                            leading = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.accent),
+                                )
+                            },
+                            trailing = {
+                                Text(
+                                    text = strings.actionDownload,
+                                    fontFamily = GeistSans,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = palette.accent,
+                                    maxLines = 1,
+                                )
+                            },
                         )
-                    },
-                    trailing = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Text(
-                                text = strings.actionDownload,
-                                fontFamily = GeistSans,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp,
-                                color = palette.accent,
-                                maxLines = 1,
-                            )
-                            ArrowUpRightGlyph(tint = palette.accent)
+                    }
+
+                    is UpdateDownloadState.Downloading -> {
+                        val percent = updateDownloadState.progressPercent
+                        val title = if (percent != null) {
+                            strings.updateDownloadingPercent(percent)
+                        } else {
+                            strings.updateDownloading
                         }
-                    },
-                )
+                        val subtitle = formatDownloadByteSubtitle(
+                            versionTag = latestTag,
+                            downloadedBytes = updateDownloadState.downloadedBytes,
+                            totalBytes = updateDownloadState.totalBytes,
+                        )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.accent),
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = title,
+                                        style = DpiMobileTextStyles.rowTitle.copy(fontFeatureSettings = "tnum"),
+                                        color = palette.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = subtitle,
+                                        style = DpiMobileTextStyles.caption.copy(fontFeatureSettings = "tnum"),
+                                        color = palette.inkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 44.dp)
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onCancelUpdateDownload()
+                                            },
+                                        )
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = strings.actionCancel,
+                                        fontFamily = GeistSans,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp,
+                                        color = palette.inkSecondary,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            UpdateProgressTrack(
+                                progressFraction = updateDownloadState.progressFraction,
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp)
+                                    .padding(bottom = 12.dp),
+                            )
+                        }
+                    }
+
+                    is UpdateDownloadState.Verifying -> {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.accent),
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = strings.updateVerifying,
+                                        style = DpiMobileTextStyles.rowTitle,
+                                        color = palette.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = strings.updateVerifyingSubtitle(latestTag),
+                                        style = DpiMobileTextStyles.caption,
+                                        color = palette.inkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 44.dp)
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onCancelUpdateDownload()
+                                            },
+                                        )
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = strings.actionCancel,
+                                        fontFamily = GeistSans,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp,
+                                        color = palette.inkSecondary,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            UpdateProgressTrack(
+                                progressFraction = null,
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp)
+                                    .padding(bottom = 12.dp),
+                            )
+                        }
+                    }
+
+                    is UpdateDownloadState.ReadyToInstall -> {
+                        val awaitingPerm = updateDownloadState.awaitingInstallPermission
+                        InsetGroupedRow(
+                            title = if (awaitingPerm) strings.updatePermissionTitle else strings.updateReadyTitle,
+                            subtitle = if (awaitingPerm) {
+                                strings.updatePermissionSubtitle
+                            } else {
+                                strings.updateVerifiedSubtitle(latestTag)
+                            },
+                            modifier = Modifier.heightIn(min = 52.dp),
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onInstallUpdate()
+                            },
+                            leading = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (awaitingPerm) palette.warning else palette.signal),
+                                )
+                            },
+                            trailing = {
+                                Text(
+                                    text = if (awaitingPerm) strings.updateActionAllowInstall else strings.updateActionInstall,
+                                    fontFamily = GeistSans,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = palette.accent,
+                                    maxLines = 1,
+                                )
+                            },
+                        )
+                    }
+
+                    is UpdateDownloadState.Failed -> {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            InsetGroupedRow(
+                                title = strings.updateFailedTitle,
+                                subtitle = strings.updateDownloadFailureReason(updateDownloadState.reason),
+                                modifier = Modifier.heightIn(min = 52.dp),
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onDownloadUpdate()
+                                },
+                                leading = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(palette.danger),
+                                    )
+                                },
+                                trailing = {
+                                    Text(
+                                        text = strings.updateActionRetry,
+                                        fontFamily = GeistSans,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        color = palette.accent,
+                                        maxLines = 1,
+                                    )
+                                },
+                            )
+                            HairlineRule(startIndent = 16.dp)
+                            InsetGroupedRow(
+                                title = strings.updateActionOpenReleases,
+                                subtitle = strings.updateSubtitleOpenReleasesManual,
+                                modifier = Modifier.heightIn(min = 50.dp),
+                                onClick = { onOpenReleaseUrl(availableUpdate.releaseUrl) },
+                                trailing = {
+                                    ArrowUpRightGlyph(tint = palette.accent)
+                                },
+                            )
+                        }
+                    }
+                }
             } else {
                 val statusText = updateStatusMessage?.trim()?.takeIf { it.isNotEmpty() }
                 val shortStatus = statusText?.takeIf { it.length <= 18 }
