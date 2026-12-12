@@ -335,15 +335,49 @@ class DpiMobileStrings internal constructor(
     val logLevelError: String = values["logLevelError"] ?: "Error"
     val logLevelWarn: String = values["logLevelWarn"] ?: "Warn"
     val logLevelInfo: String = values["logLevelInfo"] ?: "Info"
+    val tplFastestDns: String = values["tplFastestDns"] ?: "Fastest: {name} ({ms} ms)"
+    val tplSpeedHistory: String = values["tplSpeedHistory"] ?: "1m {one}  •  5m {five}  •  15m {fifteen}"
+    val tplUpdateOnGitHub: String = values["tplUpdateOnGitHub"] ?: "{tag} on GitHub"
+    val tplUpdateAvailable: String = values["tplUpdateAvailable"] ?: "Update {tag} available"
+    val tplDiagnosticsAllPassed: String = values["tplDiagnosticsAllPassed"] ?: "All {total} checks passed"
+    val tplDiagnosticsPartialPassed: String = values["tplDiagnosticsPartialPassed"] ?: "{passed} of {total} passed"
+    val tplDiagnosticsIssuesOne: String = values["tplDiagnosticsIssuesOne"] ?: "{count} issue detected - check DNS or network settings"
+    val tplDiagnosticsIssuesMany: String = values["tplDiagnosticsIssuesMany"] ?: "{count} issues detected - check DNS or network settings"
+    val tplDuplicateDomain: String = values["tplDuplicateDomain"] ?: "{domain} is already in the bypass list"
+    val tplRemoveDomainCd: String = values["tplRemoveDomainCd"] ?: "Remove {domain}"
+    val tplClearedAppsOne: String = values["tplClearedAppsOne"] ?: "Cleared {count} selected app"
+    val tplClearedAppsMany: String = values["tplClearedAppsMany"] ?: "Cleared {count} selected apps"
+    val tplDnsUpdated: String = values["tplDnsUpdated"] ?: "DNS updated to {addr}"
+    val tplAddedBypassDomain: String = values["tplAddedBypassDomain"] ?: "Added {domain} to bypass list"
+    val tplRemovedBypassDomain: String = values["tplRemovedBypassDomain"] ?: "Removed {domain}"
+    val tplImportFailed: String = values["tplImportFailed"] ?: "Import failed: {reason}"
+    val doctorEngineInit: String = values["doctorEngineInit"] ?: "Engine Init"
+    val doctorDnsRing: String = values["doctorDnsRing"] ?: "DNS Ring"
+    val doctorNativeLibrary: String = values["doctorNativeLibrary"] ?: "Native Library"
+    val tplReportBypassDomains: String = values["tplReportBypassDomains"] ?: "{count} configured (redacted)"
+    val tplReportSplitValue: String = values["tplReportSplitValue"] ?: "{mode} ({count} apps, redacted)"
+    val tplReportProbes: String = values["tplReportProbes"] ?: "{label}: {badge} ({count} checks)"
+    val friendlyDnsError: String = values["friendlyDnsError"] ?: "DNS error: check DNS/DoH settings"
+    val friendlyVpnError: String = values["friendlyVpnError"] ?: "VPN interface error: try reconnect"
+    val friendlyNetworkError: String = values["friendlyNetworkError"] ?: "Network unavailable: waiting for connection"
+    val friendlyTimeoutError: String = values["friendlyTimeoutError"] ?: "Timeout: check network or DNS"
+    val notificationConnectionsShort: String = values["notificationConnectionsShort"] ?: "conn"
+    val tileProfileLabel: String = values["tileProfileLabel"] ?: "DPI Mobile profile"
+    val tileProfileNone: String = values["tileProfileNone"] ?: "No profiles"
+    val exportEncryptedSubject: String = values["exportEncryptedSubject"] ?: "DPI Mobile Encrypted Backup"
+    val exportEncryptedTitle: String = values["exportEncryptedTitle"] ?: "Encrypted Backup"
 
     val isTurkish: Boolean
         get() = languageCode == "tr"
 
+    private fun fillTemplate(template: String, vararg pairs: Pair<String, String>): String =
+        pairs.fold(template) { acc, (key, value) -> acc.replace("{$key}", value) }
+
     fun fastestDns(name: String, ms: Long): String =
-        if (isTurkish) "En hızlı: $name ($ms ms)" else "Fastest: $name ($ms ms)"
+        fillTemplate(tplFastestDns, "name" to name, "ms" to ms.toString())
 
     fun speedHistoryValues(one: String, five: String, fifteen: String): String =
-        if (isTurkish) "1dk $one  •  5dk $five  •  15dk $fifteen" else "1m $one  •  5m $five  •  15m $fifteen"
+        fillTemplate(tplSpeedHistory, "one" to one, "five" to five, "fifteen" to fifteen)
 
     fun desyncModeLabel(mode: DesyncMode): String = when (mode) {
         DesyncMode.COMBO -> desyncComboLabel
@@ -408,7 +442,7 @@ class DpiMobileStrings internal constructor(
     fun notificationConnectedSubtitle(stageNumber: Int, rxText: String, txText: String, activeConnections: Int = 0): String =
         buildString {
             append("$stageWord ${stageNumber.coerceAtLeast(1)}")
-            if (activeConnections > 0) append(" \u00B7 $activeConnections conn")
+            if (activeConnections > 0) append(" \u00B7 $activeConnections $notificationConnectionsShort")
             append(" \u00B7 \u2193 $rxText  \u2191 $txText")
         }
 
@@ -450,57 +484,53 @@ class DpiMobileStrings internal constructor(
     fun splitRoutedCount(count: Int): String = "$count $splitRoutedSuffix"
 
     fun updateVersionOnGitHub(versionTag: String): String =
-        if (isTurkish) "GitHub'da $versionTag" else "$versionTag on GitHub"
+        fillTemplate(tplUpdateOnGitHub, "tag" to versionTag)
 
     fun updateAvailableWithTag(versionTag: String): String =
         "$updateAvailableTitle \u00B7 $versionTag"
 
     fun updateVersionAvailable(version: String): String {
         val tag = if (version.startsWith("v", ignoreCase = true)) version else "v$version"
-        return if (isTurkish) "$tag sürümü mevcut" else "Update $tag available"
+        return fillTemplate(tplUpdateAvailable, "tag" to tag)
     }
 
     fun cdLiveThroughput(rateLabel: String): String = "$cdLiveThroughputPrefix $rateLabel"
 
     fun diagnosticsAllPassed(total: Int): String =
-        if (isTurkish) "$total kontrolün tamamı geçti" else "All $total checks passed"
+        fillTemplate(tplDiagnosticsAllPassed, "total" to total.toString())
 
     fun diagnosticsPartialPassed(passedCount: Int, total: Int): String =
-        if (isTurkish) "$total kontrolden $passedCount geçti" else "$passedCount of $total passed"
+        fillTemplate(tplDiagnosticsPartialPassed, "passed" to passedCount.toString(), "total" to total.toString())
 
     fun diagnosticsIssuesDetected(failedCount: Int): String =
-        if (isTurkish) {
-            "$failedCount sorun algılandı - DNS veya ağ ayarlarını kontrol edin"
-        } else {
-            val noun = if (failedCount == 1) "issue" else "issues"
-            "$failedCount $noun detected - check DNS or network settings"
-        }
+        fillTemplate(
+            if (failedCount == 1) tplDiagnosticsIssuesOne else tplDiagnosticsIssuesMany,
+            "count" to failedCount.toString(),
+        )
 
     fun errorDuplicateDomain(domain: String): String =
-        if (isTurkish) "$domain zaten istisna listesinde" else "$domain is already in the bypass list"
+        fillTemplate(tplDuplicateDomain, "domain" to domain)
 
     fun cdRemoveDomain(domain: String): String =
-        if (isTurkish) "$domain kaldır" else "Remove $domain"
+        fillTemplate(tplRemoveDomainCd, "domain" to domain)
 
     fun clearedSelectedApps(count: Int): String =
-        if (isTurkish) {
-            "$count seçili uygulama temizlendi"
-        } else {
-            val noun = if (count == 1) "app" else "apps"
-            "Cleared $count selected $noun"
-        }
+        fillTemplate(
+            if (count == 1) tplClearedAppsOne else tplClearedAppsMany,
+            "count" to count.toString(),
+        )
 
     fun dnsUpdatedTo(displayAddr: String): String =
-        if (isTurkish) "DNS güncellendi: $displayAddr" else "DNS updated to $displayAddr"
+        fillTemplate(tplDnsUpdated, "addr" to displayAddr)
 
     fun addedBypassDomain(domain: String): String =
-        if (isTurkish) "$domain istisna listesine eklendi" else "Added $domain to bypass list"
+        fillTemplate(tplAddedBypassDomain, "domain" to domain)
 
     fun removedBypassDomain(domain: String): String =
-        if (isTurkish) "$domain kaldırıldı" else "Removed $domain"
+        fillTemplate(tplRemovedBypassDomain, "domain" to domain)
 
     fun importFailed(reason: String): String =
-        if (isTurkish) "İçe aktarma başarısız: $reason" else "Import failed: $reason"
+        fillTemplate(tplImportFailed, "reason" to reason)
 
     fun importErrorReason(error: SettingsImportException): String = when (error) {
         is SettingsImportException.Empty -> importEmpty
@@ -530,47 +560,41 @@ class DpiMobileStrings internal constructor(
     private fun withOptionalDetail(prefix: String, detail: String): String =
         if (detail.isNotBlank()) "$prefix: $detail" else prefix
 
-    fun doctorCheckName(rawName: String): String {
-        if (!isTurkish) return rawName
-        return when (rawName) {
-            "Engine Init" -> "Motor Başlatma"
-            "DNS Ring" -> "DNS Halkası"
-            "Native Library" -> "Yerel Kütüphane"
-            else -> rawName
-        }
+    fun doctorCheckName(rawName: String): String = when (rawName) {
+        "Engine Init" -> doctorEngineInit
+        "DNS Ring" -> doctorDnsRing
+        "Native Library" -> doctorNativeLibrary
+        else -> rawName
     }
 
-    fun reportTunnelPhase(phase: TunnelPhase): String = if (isTurkish) {
-        when (phase) {
-            TunnelPhase.CONNECTED -> statusConnected
-            TunnelPhase.CONNECTING -> statusConnecting
-            TunnelPhase.DISCONNECTED -> statusNotConnected
-            TunnelPhase.ERROR -> statusTunnelError
-        }
-    } else {
-        phase.name
+    fun reportTunnelPhase(phase: TunnelPhase): String = when (phase) {
+        TunnelPhase.CONNECTED -> statusConnected
+        TunnelPhase.CONNECTING -> statusConnecting
+        TunnelPhase.DISCONNECTED -> statusNotConnected
+        TunnelPhase.ERROR -> statusTunnelError
     }
 
     fun reportBypassDomainsValue(count: Int): String =
-        if (isTurkish) "$count yapılandırıldı (gizlendi)" else "$count configured (redacted)"
+        fillTemplate(tplReportBypassDomains, "count" to count.toString())
 
     fun reportSplitTunnelMode(mode: SplitTunnelMode): String =
-        if (isTurkish) splitTunnelModeLabel(mode) else mode.label
+        if (languageCode == "en") mode.label else splitTunnelModeLabel(mode)
 
     fun reportSplitTunnelValue(mode: SplitTunnelMode, appCount: Int): String =
-        if (isTurkish) {
-            "${reportSplitTunnelMode(mode)} ($appCount uygulama, gizlendi)"
-        } else {
-            "${reportSplitTunnelMode(mode)} ($appCount apps, redacted)"
-        }
+        fillTemplate(
+            tplReportSplitValue,
+            "mode" to reportSplitTunnelMode(mode),
+            "count" to appCount.toString(),
+        )
 
     fun reportProbesSummary(ok: Boolean, checkCount: Int): String {
         val badge = if (ok) reportBadgePass else reportBadgeFail
-        return if (isTurkish) {
-            "$reportProbesLabel: $badge ($checkCount kontrol)"
-        } else {
-            "$reportProbesLabel: $badge ($checkCount checks)"
-        }
+        return fillTemplate(
+            tplReportProbes,
+            "label" to reportProbesLabel,
+            "badge" to badge,
+            "count" to checkCount.toString(),
+        )
     }
 
     fun friendlyError(raw: String?): String {
@@ -579,10 +603,10 @@ class DpiMobileStrings internal constructor(
         val lower = msg.lowercase(Locale.ROOT)
         return when {
             "permission" in lower || "prepare" in lower -> feedbackVpnPermissionRequired
-            "dns" in lower -> if (isTurkish) "DNS hatası: DNS/DoH ayarını kontrol et" else "DNS error: check DNS/DoH settings"
-            "tun" in lower || "vpn interface" in lower -> if (isTurkish) "VPN arayüzü hatası: yeniden bağlanmayı dene" else "VPN interface error: try reconnect"
-            "network" in lower || "unreachable" in lower || "no route" in lower -> if (isTurkish) "Ağ yok: bağlantı gelince tekrar dene" else "Network unavailable: waiting for connection"
-            "timeout" in lower -> if (isTurkish) "Zaman aşımı: ağı veya DNS'i kontrol et" else "Timeout: check network or DNS"
+            "dns" in lower -> friendlyDnsError
+            "tun" in lower || "vpn interface" in lower -> friendlyVpnError
+            "network" in lower || "unreachable" in lower || "no route" in lower -> friendlyNetworkError
+            "timeout" in lower -> friendlyTimeoutError
             else -> msg.take(120)
         }
     }
@@ -592,7 +616,16 @@ class DpiMobileStrings internal constructor(
         private val cache = java.util.concurrent.ConcurrentHashMap<String, DpiMobileStrings>()
 
         private fun assetCode(language: AppLanguage, systemLocale: Locale): String = when {
-            language == AppLanguage.SYSTEM -> systemLocale.language.lowercase(Locale.ROOT).let { if (it == "tr") "tr" else it }
+            language == AppLanguage.SYSTEM -> {
+                // Use the full language tag so zh-CN/zh-TW/pt-BR resolve to their own
+                // assets instead of the bare "zh"/"pt" prefix (no file / wrong variant).
+                val tag = systemLocale.toLanguageTag().lowercase(Locale.ROOT)
+                when {
+                    tag == "tr" || tag.startsWith("tr-") -> "tr"
+                    tag == "en" || tag.startsWith("en-") -> "en"
+                    else -> tag
+                }
+            }
             else -> language.code.lowercase(Locale.ROOT)
         }
 
@@ -912,6 +945,86 @@ val EnglishStrings = DpiMobileStrings(
         "logLevelError" to "Error",
         "logLevelWarn" to "Warn",
         "logLevelInfo" to "Info",
+        "actionCancel" to "Cancel",
+        "actionGotIt" to "Got it",
+        "onboardingTitle" to "Welcome to DPI Mobile",
+        "onboardingBody" to "Connect uses Android VPN permission. Allow notifications for status, and use Always-on VPN in System settings if you want automatic protection.",
+        "labelOn" to "On",
+        "labelOff" to "Off",
+        "sectionDiagnostics" to "Diagnostics",
+        "actionRunDiagnostics" to "Run connectivity test",
+        "diagnosticsRunHint" to "Check DNS, DoH, and TLS connectivity",
+        "glassModeOff" to "Off",
+        "glassModeFrosted" to "Frosted",
+        "glassModeSoft" to "Soft",
+        "glassModeLiquid" to "Liquid",
+        "labelConnectionMode" to "Connection Mode",
+        "labelDesyncMode" to "Desync Mode",
+        "labelSplitTunnel" to "Split Tunnel",
+        "labelNone" to "None",
+        "labelBiometricLock" to "Biometric lock",
+        "subtitleBiometricLock" to "Require fingerprint/face when opening the app",
+        "biometricPromptTitle" to "DPI Mobile lock",
+        "biometricPromptSubtitle" to "Authenticate to open the app",
+        "biometricFallback" to "Use screen lock PIN",
+        "lockedMessage" to "App locked - authenticate",
+        "labelSplitDomains" to "Split domains",
+        "labelAutoConnectBoot" to "Auto-connect on boot",
+        "subtitleAutoConnectBoot" to "Reconnect after device restart if VPN permission is granted",
+        "labelExportEncrypted" to "Export encrypted backup",
+        "subtitleExportEncrypted" to "Password-protected JSON backup",
+        "labelBackupPassword" to "Backup password",
+        "importEncryptedFailed" to "Encrypted import failed (wrong password or corrupt file)",
+        "crashLogCleared" to "Crash log cleared",
+        "errorNoNetworkWaiting" to "No network. Waiting for connection…",
+        "actionTestDnsLatency" to "Test DNS latency",
+        "subtitleTestDnsLatency" to "Find the fastest DNS for you",
+        "labelSpeedHistory" to "Speed history (1/5/15 min)",
+        "labelStageTimeline" to "Stage timeline",
+        "labelClearCrashLog" to "Clear crash log",
+        "subtitleClearCrashLog" to "Delete last crash report",
+        "actionRename" to "Rename",
+        "actionDuplicate" to "Copy",
+        "labelRenameProfile" to "Rename profile",
+        "profileActive" to "Active",
+        "updateDownloading" to "Downloading update…",
+        "updateDownloadFailed" to "Update download failed",
+        "updateInstallPermission" to "Allow install from this app to update",
+        "labelChangelog" to "What's new",
+        "subtitleChangelog" to "Recent changes in this build",
+        "changelogBody" to "• Glass modes, profiles, encrypted backup import/export\n• Boot auto-connect, QS deep-link, better error mapping\n• Log search/export, connectivity test, i18n 106 locales\n• Widget/detail widget, notification pause/reconnect",
+        "importEncryptedBackup" to "Encrypted backup: enter password in encrypted import",
+        "tplFastestDns" to "Fastest: {name} ({ms} ms)",
+        "tplSpeedHistory" to "1m {one}  •  5m {five}  •  15m {fifteen}",
+        "tplUpdateOnGitHub" to "{tag} on GitHub",
+        "tplUpdateAvailable" to "Update {tag} available",
+        "tplDiagnosticsAllPassed" to "All {total} checks passed",
+        "tplDiagnosticsPartialPassed" to "{passed} of {total} passed",
+        "tplDiagnosticsIssuesOne" to "{count} issue detected - check DNS or network settings",
+        "tplDiagnosticsIssuesMany" to "{count} issues detected - check DNS or network settings",
+        "tplDuplicateDomain" to "{domain} is already in the bypass list",
+        "tplRemoveDomainCd" to "Remove {domain}",
+        "tplClearedAppsOne" to "Cleared {count} selected app",
+        "tplClearedAppsMany" to "Cleared {count} selected apps",
+        "tplDnsUpdated" to "DNS updated to {addr}",
+        "tplAddedBypassDomain" to "Added {domain} to bypass list",
+        "tplRemovedBypassDomain" to "Removed {domain}",
+        "tplImportFailed" to "Import failed: {reason}",
+        "doctorEngineInit" to "Engine Init",
+        "doctorDnsRing" to "DNS Ring",
+        "doctorNativeLibrary" to "Native Library",
+        "tplReportBypassDomains" to "{count} configured (redacted)",
+        "tplReportSplitValue" to "{mode} ({count} apps, redacted)",
+        "tplReportProbes" to "{label}: {badge} ({count} checks)",
+        "friendlyDnsError" to "DNS error: check DNS/DoH settings",
+        "friendlyVpnError" to "VPN interface error: try reconnect",
+        "friendlyNetworkError" to "Network unavailable: waiting for connection",
+        "friendlyTimeoutError" to "Timeout: check network or DNS",
+        "notificationConnectionsShort" to "conn",
+        "tileProfileLabel" to "DPI Mobile profile",
+        "tileProfileNone" to "No profiles",
+        "exportEncryptedSubject" to "DPI Mobile Encrypted Backup",
+        "exportEncryptedTitle" to "Encrypted Backup",
     ),
 )
 
@@ -1220,6 +1333,37 @@ val TurkishStrings = DpiMobileStrings(
         "logLevelError" to "Hata",
         "logLevelWarn" to "Uyarı",
         "logLevelInfo" to "Bilgi",
+        "tplFastestDns" to "En hızlı: {name} ({ms} ms)",
+        "tplSpeedHistory" to "1dk {one}  •  5dk {five}  •  15dk {fifteen}",
+        "tplUpdateOnGitHub" to "GitHub'da {tag}",
+        "tplUpdateAvailable" to "{tag} sürümü mevcut",
+        "tplDiagnosticsAllPassed" to "{total} kontrolün tamamı geçti",
+        "tplDiagnosticsPartialPassed" to "{total} kontrolden {passed} geçti",
+        "tplDiagnosticsIssuesOne" to "{count} sorun algılandı - DNS veya ağ ayarlarını kontrol edin",
+        "tplDiagnosticsIssuesMany" to "{count} sorun algılandı - DNS veya ağ ayarlarını kontrol edin",
+        "tplDuplicateDomain" to "{domain} zaten istisna listesinde",
+        "tplRemoveDomainCd" to "{domain} kaldır",
+        "tplClearedAppsOne" to "{count} seçili uygulama temizlendi",
+        "tplClearedAppsMany" to "{count} seçili uygulama temizlendi",
+        "tplDnsUpdated" to "DNS güncellendi: {addr}",
+        "tplAddedBypassDomain" to "{domain} istisna listesine eklendi",
+        "tplRemovedBypassDomain" to "{domain} kaldırıldı",
+        "tplImportFailed" to "İçe aktarma başarısız: {reason}",
+        "doctorEngineInit" to "Motor Başlatma",
+        "doctorDnsRing" to "DNS Halkası",
+        "doctorNativeLibrary" to "Yerel Kütüphane",
+        "tplReportBypassDomains" to "{count} yapılandırıldı (gizlendi)",
+        "tplReportSplitValue" to "{mode} ({count} uygulama, gizlendi)",
+        "tplReportProbes" to "{label}: {badge} ({count} kontrol)",
+        "friendlyDnsError" to "DNS hatası: DNS/DoH ayarını kontrol et",
+        "friendlyVpnError" to "VPN arayüzü hatası: yeniden bağlanmayı dene",
+        "friendlyNetworkError" to "Ağ yok: bağlantı gelince tekrar dene",
+        "friendlyTimeoutError" to "Zaman aşımı: ağı veya DNS'i kontrol et",
+        "notificationConnectionsShort" to "bağlantı",
+        "tileProfileLabel" to "DPI Mobile profili",
+        "tileProfileNone" to "Profil yok",
+        "exportEncryptedSubject" to "DPI Mobile Şifreli Yedeği",
+        "exportEncryptedTitle" to "Şifreli Yedek",
     ),
 )
 

@@ -123,6 +123,59 @@ class I18nTest {
     }
 
     @Test
+    fun englishAndTurkishMapsCoverEveryStringField() {
+        fun valuesOf(strings: DpiMobileStrings): Map<String, String> {
+            val field = DpiMobileStrings::class.java.getDeclaredField("values")
+            field.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            return field.get(strings) as Map<String, String>
+        }
+
+        val fieldNames = DpiMobileStrings::class.java.declaredFields
+            .filter { field ->
+                !Modifier.isStatic(field.modifiers) && field.type == String::class.java
+            }
+            .map { it.name }
+            .toSet()
+
+        assertEquals(fieldNames, valuesOf(EnglishStrings).keys)
+        assertEquals(fieldNames, valuesOf(TurkishStrings).keys)
+    }
+
+    @Test
+    fun localeAssetsCoverEveryEnglishKey() {
+        fun valuesOf(strings: DpiMobileStrings): Set<String> {
+            val field = DpiMobileStrings::class.java.getDeclaredField("values")
+            field.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            return (field.get(strings) as Map<String, String>).keys
+        }
+
+        val enKeys = valuesOf(EnglishStrings)
+        var dir: java.io.File? = java.io.File(System.getProperty("user.dir") ?: ".")
+        var assetsDir: java.io.File? = null
+        repeat(6) {
+            val base = dir ?: return@repeat
+            val candidates = listOf(
+                java.io.File(base, "src/main/assets/i18n"),
+                java.io.File(base, "app/src/main/assets/i18n"),
+                java.io.File(base, "android/app/src/main/assets/i18n"),
+            )
+            assetsDir = candidates.firstOrNull { it.isDirectory } ?: assetsDir
+            dir = base.parentFile
+        }
+        assertTrue("i18n assets directory not found from ${System.getProperty("user.dir")}", assetsDir != null)
+
+        val files = assetsDir!!.listFiles { f -> f.isFile && f.extension == "json" }!!.toList()
+        assertTrue("Expected 100+ locale assets, found ${files.size}", files.size >= 100)
+        val keyLine = Regex("""^\\s*"([^"]+)"\\s*:""", RegexOption.MULTILINE)
+        for (file in files) {
+            val keys = keyLine.findAll(file.readText()).map { it.groupValues[1] }.toSet()
+            assertEquals("Locale asset ${file.name} must cover every English key", enKeys, keys)
+        }
+    }
+
+    @Test
     fun localizedFormattingHelpersProduceExpectedEnglishAndTurkishStrings() {
         assertEquals("Mode, DNS, Bypass, Apps", EnglishStrings.localizeChangeSummary("Mode, DNS, Bypass, Apps"))
         assertEquals("Mod, DNS, İstisna, Uygulamalar", TurkishStrings.localizeChangeSummary("Mode, DNS, Bypass, Apps"))

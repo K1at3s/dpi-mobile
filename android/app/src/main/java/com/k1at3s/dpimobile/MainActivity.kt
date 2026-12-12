@@ -88,6 +88,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -453,24 +455,26 @@ class MainActivity : FragmentActivity() {
     private fun launchExportDiagnostics() {
         lifecycleScope.launch {
             val text = viewModel.exportDiagnosticsText()
+            val strings = localizedStrings()
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.diagnostics_subject))
+                putExtra(Intent.EXTRA_SUBJECT, strings.diagnosticsShareSubject)
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            runCatching { startActivity(Intent.createChooser(intent, getString(R.string.diagnostics_chooser_title))) }
+            runCatching { startActivity(Intent.createChooser(intent, strings.diagnosticsShareChooser)) }
         }
     }
 
     private fun launchExportEncrypted(password: String) {
         lifecycleScope.launch {
             val text = viewModel.exportEncryptedSettingsJsonSnapshot(password)
+            val strings = localizedStrings()
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/json"
-                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.export_encrypted_subject))
+                putExtra(Intent.EXTRA_SUBJECT, strings.exportEncryptedSubject)
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            runCatching { startActivity(Intent.createChooser(intent, getString(R.string.export_encrypted_title))) }
+            runCatching { startActivity(Intent.createChooser(intent, strings.exportEncryptedTitle)) }
         }
     }
 
@@ -500,6 +504,8 @@ class MainActivity : FragmentActivity() {
         @Volatile private var crashLoggerInstalled = false
     }
 }
+
+private val RTL_LANGUAGE_CODES = setOf("ar", "fa", "he", "ur", "ps", "sd", "ug", "yi")
 
 @Composable
 private fun DpiMobileAppRoot(
@@ -697,8 +703,13 @@ private fun DpiMobileAppRoot(
             null
         }
 
+        // Honour the in-app language's direction, not just the system one: picking an RTL
+        // language (ar/fa/he/ur/ps/sd/ug/yi) flips the whole UI even on an LTR system.
+        val isRtlLanguage = strings.languageCode.substringBefore('-') in RTL_LANGUAGE_CODES
+
         CompositionLocalProvider(
             LocalDpiMobileStrings provides strings,
+            LocalLayoutDirection provides if (isRtlLanguage) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalGlassBackdropLayer provides sharedBackdropLayer,
             LocalBottomChromePadding provides bottomChromePadding,
             LocalTopOverlayPadding provides topOverlayPadding,

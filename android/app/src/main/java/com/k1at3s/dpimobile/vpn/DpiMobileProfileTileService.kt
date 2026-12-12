@@ -88,9 +88,10 @@ class DpiMobileProfileTileService : TileService() {
             val settings = repo.current()
             val currentPayload = SettingsRepository.settingsToPayload(settings)
             val idx = profiles.indexOfFirst { it.settings == currentPayload }
-            tile.label = getString(R.string.tile_profile_label)
+            val strings = SettingsRepository.resolveStrings(applicationContext)
+            tile.label = strings.tileProfileLabel
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = if (profiles.isEmpty()) getString(R.string.tile_profile_none) else
+                tile.subtitle = if (profiles.isEmpty()) strings.tileProfileNone else
                     "${profiles[(idx + 1).coerceAtMost(profiles.lastIndex)].name} →"
             }
             tile.state = if (profiles.isEmpty()) Tile.STATE_UNAVAILABLE else Tile.STATE_INACTIVE
