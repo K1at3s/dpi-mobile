@@ -105,14 +105,15 @@ val LightDpiMobilePalette = DpiMobilePalette(
     danger = Color(0xFFD70015),
     dangerTint = Color(0x14FF3B30),
     accent = Color(0xFF0066CC),
-    // Light glass cannot be pure white: on the near-white canvas it disappears entirely.
-    // Apple's light materials use a cool translucent tint, a dark hairline separator at the
-    // sides/bottom, a bright top specular and a soft shadow to stay legible on white.
-    glassFill = Color(0x73EAF1F8),
-    glassFillElevated = Color(0x80EAF1F8),
+    // Apple's light Liquid Glass is bright white translucent, not grey: it separates from a
+    // white canvas with a bright top specular, edge refraction of the backdrop, a faint
+    // slate hairline only at the very rim, and a soft shadow. Any stronger tint, rim or
+    // dimming reads as a dirty grey bar on white (the clear variant must never darken).
+    glassFill = Color(0x8CFFFFFF),
+    glassFillElevated = Color(0x99FFFFFF),
     glassRimTop = Color(0xD9FFFFFF),
-    glassRimSide = Color(0x402E4059),
-    glassRimBottom = Color(0x592E4059),
+    glassRimSide = Color(0x1F2E4059),
+    glassRimBottom = Color(0x332E4059),
     signalThumbInk = Color(0xFFFFFFFF),
 )
 

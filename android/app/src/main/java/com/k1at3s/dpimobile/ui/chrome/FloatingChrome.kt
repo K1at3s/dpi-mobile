@@ -696,11 +696,12 @@ internal fun FloatingLiquidGlassTabBar(
     val lensRimColor = when {
         strongLensBorder -> palette.borderStrong
         palette.isDark -> Color.White.copy(alpha = 0.16f)
-        // A white rim is invisible on the white pill in light theme; use the same slate
-        // hairline as the bar material so the selected lens is delineated.
-        else -> Color(0xFF2E4059).copy(alpha = 0.28f)
+        // A white rim is invisible on the white pill in light theme; use the same faint
+        // slate hairline as the bar material so the selected lens is delineated without
+        // greying the pill.
+        else -> Color(0xFF2E4059).copy(alpha = 0.14f)
     }
-    val lensShadowColor = Color.Black.copy(alpha = if (palette.isDark) 0.12f else 0.16f)
+    val lensShadowColor = Color.Black.copy(alpha = if (palette.isDark) 0.12f else 0.10f)
 
     val currentActiveTab by rememberUpdatedState(activeTab)
     val currentOnSelect by rememberUpdatedState(onSelect)

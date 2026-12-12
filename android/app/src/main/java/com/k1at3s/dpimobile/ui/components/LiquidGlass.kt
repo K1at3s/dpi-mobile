@@ -99,11 +99,12 @@ object DpiMobileMotion {
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
-private fun createBackdropBlurEffect(radiusPx: Float): RenderEffect {
+private fun createBackdropBlurEffect(radiusPx: Float, saturationValue: Float = 1.6f): RenderEffect {
     val blur = AndroidRenderEffect
         .createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP)
-    // iOS glass lifts backdrop saturation instead of just fogging it.
-    val saturation = ColorMatrix().apply { setSaturation(1.85f) }
+    // iOS glass lifts backdrop saturation instead of just fogging it. The lift stays modest
+    // in light theme, where a big boost turns the pale backdrop into a murky coloured bar.
+    val saturation = ColorMatrix().apply { setSaturation(saturationValue) }
     return AndroidRenderEffect
         .createColorFilterEffect(ColorMatrixColorFilter(saturation), blur)
         .asComposeRenderEffect()
@@ -171,10 +172,10 @@ half4 main(float2 coord) {
         // Convex edge: the backdrop is pulled toward the rim by a fraction of the band, as if
         // seen through the rounded glass thickness. No RGB split, no neon fringe.
         float2 dir = p / max(length(p), 0.0001);
-        float2 sp = coord + dir * (uBand * 0.55 * band * band);
+        float2 sp = coord + dir * (uBand * mix(0.55, 0.9, uClear) * band * band);
         half3 sharp = content.eval(sp).rgb;
 
-        float rim = smoothstep(0.45, 1.0, band) * mix(0.22, 0.34, uClear);
+        float rim = smoothstep(0.45, 1.0, band) * mix(0.22, 0.42, uClear);
         premul = premul * (1.0 - rim) + sharp * rim;
         alpha = alpha * (1.0 - rim) + rim;
 
@@ -182,10 +183,10 @@ half4 main(float2 coord) {
         float bottom = clamp(dir.y, 0.0, 1.0);
         float side = 1.0 - abs(dir.y);
 
-        // Light theme only: a faint darkening at the very edge (the glass thickness shadow).
-        // Pure-white highlights are invisible on a white canvas, so the lower/side rim carries
-        // a soft slate shade instead, exactly like Apple's light materials separate from white.
-        float shade = pow(band, 6.0) * (1.0 - uDarkTheme) * mix(0.10, 0.16, uClear)
+        // Light theme only: the faintest possible edge definition at the very rim. Anything
+        // stronger turns the clear bar grey on a white canvas, which is exactly the bug this
+        // replaces; separation comes from the specular line, refraction and shadow instead.
+        float shade = pow(band, 6.0) * (1.0 - uDarkTheme) * mix(0.03, 0.05, uClear)
             * (0.55 + 0.45 * bottom + 0.25 * side);
         premul *= (1.0 - shade);
         alpha = alpha * (1.0 - shade) + shade;
@@ -193,7 +194,7 @@ half4 main(float2 coord) {
         // One very thin specular line: strongest on the top edge, a faint bounce at the bottom,
         // barely there on the sides. This is what makes the material read as glass.
         float spec = pow(band, 14.0) * (0.28 + 0.55 * top + 0.10 * bottom);
-        spec *= mix(0.55, 0.75, uClear) * (1.0 - uDarkTheme * 0.45);
+        spec *= mix(0.55, 0.85, uClear) * (1.0 - uDarkTheme * 0.45);
         premul = premul * (1.0 - spec) + half3(spec);
         alpha = alpha * (1.0 - spec) + spec;
     }
@@ -221,7 +222,9 @@ private fun createGlassLensEffect(
     shader.setFloatUniform("uTintStrength", tintStrength)
     shader.setFloatUniform("uDarkTheme", if (darkTheme) 1f else 0f)
     shader.setFloatUniform("uClear", if (clearVariant) 1f else 0f)
-    shader.setFloatUniform("uDimMax", 0.35f)
+    // The bright-content dimming layer exists to keep *light* glyphs legible over bright
+    // media. Light theme draws dark glyphs, so dimming there only greys the bar: never dim.
+    shader.setFloatUniform("uDimMax", if (darkTheme) 0.35f else 0f)
     return AndroidRenderEffect
         .createRuntimeShaderEffect(shader, "content")
         .asComposeRenderEffect()
@@ -286,9 +289,11 @@ fun Modifier.liquidGlass(
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
     }
-    val cachedBlurEffect = remember(useRealBlur, blurRadiusPx) {
+    val cachedBlurEffect = remember(useRealBlur, blurRadiusPx, palette.isDark) {
         if (useRealBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            runCatching { createBackdropBlurEffect(blurRadiusPx) }.getOrNull()
+            runCatching {
+                createBackdropBlurEffect(blurRadiusPx, if (palette.isDark) 1.6f else 1.25f)
+            }.getOrNull()
         } else {
             null
         }
@@ -396,8 +401,8 @@ fun Modifier.liquidGlass(
     // Bottom edge shade: in light theme this is what separates the capsule from a white canvas
     // (a soft slate gradient hugging the lower rim); in dark theme it is a faint bounce shadow.
     val bottomShadeAlpha = when (variant) {
-        GlassVariant.REGULAR -> if (palette.isDark) 0.03f else 0.10f
-        GlassVariant.CLEAR -> if (palette.isDark) 0.04f else 0.14f
+        GlassVariant.REGULAR -> if (palette.isDark) 0.03f else 0.05f
+        GlassVariant.CLEAR -> if (palette.isDark) 0.04f else 0.05f
     }
     val bottomShadeBrush = remember(bottomShadeAlpha) {
         Brush.verticalGradient(
@@ -445,12 +450,12 @@ fun Modifier.liquidGlass(
     }
 
     val neutralShadow = remember(palette.isDark) {
-        Color.Black.copy(alpha = if (palette.isDark) 0.40f else 0.22f)
+        Color.Black.copy(alpha = if (palette.isDark) 0.40f else 0.14f)
     }
 
     val shadowModifier = if (elevated) {
         Modifier.shadow(
-            elevation = if (palette.isDark) 12.dp else 14.dp,
+            elevation = if (palette.isDark) 12.dp else 10.dp,
             shape = shape,
             clip = false,
             ambientColor = neutralShadow,
@@ -624,14 +629,14 @@ fun Modifier.ambientCanvasBackground(): Modifier = composed {
     // nothing for the glass to blur/refract and a white translucent bar vanishes on white.
     // Saturated pastel fields (indigo / orange / mint / violet) mimic colourful app content
     // scrolling under iOS chrome.
-    val topRight = if (palette.isDark) Color(0xFF342C72) else Color(0xFF6E8FFF)
-    val bottomLeft = if (palette.isDark) Color(0xFF0A3F45) else Color(0xFFFF8F4D)
-    val bottomCentre = if (palette.isDark) Color(0xFF16345C) else Color(0xFF2FD3A6)
-    val topLeft = if (palette.isDark) Color(0xFF2A1C47) else Color(0xFFA87CFF)
-    val aTopRight = if (palette.isDark) 0.30f else 0.52f
-    val aBottomLeft = if (palette.isDark) 0.30f else 0.46f
-    val aBottomCentre = if (palette.isDark) 0.30f else 0.42f
-    val aTopLeft = if (palette.isDark) 0.20f else 0.40f
+    val topRight = if (palette.isDark) Color(0xFF342C72) else Color(0xFFA9BFFF)
+    val bottomLeft = if (palette.isDark) Color(0xFF0A3F45) else Color(0xFFFFB37C)
+    val bottomCentre = if (palette.isDark) Color(0xFF16345C) else Color(0xFF7FE3C3)
+    val topLeft = if (palette.isDark) Color(0xFF2A1C47) else Color(0xFFC4A6FF)
+    val aTopRight = if (palette.isDark) 0.30f else 0.38f
+    val aBottomLeft = if (palette.isDark) 0.30f else 0.34f
+    val aBottomCentre = if (palette.isDark) 0.30f else 0.32f
+    val aTopLeft = if (palette.isDark) 0.20f else 0.30f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(
