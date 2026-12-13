@@ -572,8 +572,7 @@ pub fn run_auto_probe_json(config_json: &str) -> String {
                         binder_for_cache,
                     )
                     .await
-                    .ok()
-                    .map(Arc::new),
+                    .ok(),
                 };
                 if let Some(ctx) = ctx_opt {
                     if !host_wins.is_empty() {
