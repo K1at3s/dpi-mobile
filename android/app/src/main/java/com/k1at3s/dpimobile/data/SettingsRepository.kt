@@ -363,6 +363,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setBiometricLock(enabled: Boolean) {
+        writeBiometricMirror(context, enabled)
         context.vdpiDataStore.edit { it[Keys.BIOMETRIC_LOCK] = enabled }
     }
 
@@ -430,6 +431,7 @@ class SettingsRepository(private val context: Context) {
             .filter { isValidBypassDomain(it) }
             .toSet()
         writeLanguageMirror(context, settings.language)
+        writeBiometricMirror(context, settings.biometricLock)
         context.vdpiDataStore.edit { prefs ->
             prefs[Keys.DESYNC_MODE] = settings.desyncMode.wireName
             prefs[Keys.CHUNK_SIZE] = settings.chunkSize.coerceIn(1, 64)
@@ -546,6 +548,7 @@ class SettingsRepository(private val context: Context) {
     companion object {
         private const val LANGUAGE_MIRROR_PREFS = "vdpi_language_mirror"
         private const val LANGUAGE_MIRROR_KEY = "language"
+        private const val BIOMETRIC_MIRROR_KEY = "biometric_lock"
 
         @Volatile
         private var cachedLanguage: AppLanguage? = null
@@ -558,6 +561,30 @@ class SettingsRepository(private val context: Context) {
                     .getString(LANGUAGE_MIRROR_KEY, null)
             }.getOrNull()
             return AppLanguage.fromCode(raw).also { cachedLanguage = it }
+        }
+
+        /**
+         * Synchronous mirror of the biometric-lock flag (same prefs file as the
+         * language mirror). MainActivity reads it in onCreate so the UI starts
+         * locked before the async DataStore value arrives; the DataStore value
+         * remains authoritative and re-unlocks if the mirror is stale.
+         */
+        fun readBiometricLockSync(context: Context): Boolean {
+            val appContext = context.applicationContext ?: context
+            return runCatching {
+                appContext.getSharedPreferences(LANGUAGE_MIRROR_PREFS, Context.MODE_PRIVATE)
+                    .getBoolean(BIOMETRIC_MIRROR_KEY, false)
+            }.getOrDefault(false)
+        }
+
+        internal fun writeBiometricMirror(context: Context, enabled: Boolean) {
+            val appContext = context.applicationContext ?: context
+            runCatching {
+                appContext.getSharedPreferences(LANGUAGE_MIRROR_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(BIOMETRIC_MIRROR_KEY, enabled)
+                    .apply()
+            }
         }
 
         internal fun writeLanguageMirror(context: Context, language: AppLanguage) {

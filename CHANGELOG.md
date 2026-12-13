@@ -24,10 +24,12 @@ All notable changes to **DPI Mobile** (Android) are documented here.
   DNS latency test row.
 - Fixed biometric app lock not engaging on cold start: the persisted
   setting is now read from storage instead of the not-yet-loaded
-  StateFlow seed value. Cancelling the prompt no longer unlocks the app,
-  and the lock screen gained a Retry action (previously a dismissed
-  prompt left a dead-end lock screen). Class-2 (weak) face unlock is now
-  accepted alongside strong biometrics and the device credential.
+  StateFlow seed value, and a synchronous mirror pre-locks the UI from
+  the first frame. Cancelling the prompt no longer unlocks the app, and
+  the lock screen gained a Retry action (previously a dismissed prompt
+  left a dead-end lock screen). Authenticator selection now uses a valid
+  combination (STRONG, else WEAK for class-2 face unlock) — combining
+  STRONG|WEAK made the framework reject the prompt and skip the lock.
 - GitHub Release notes are generated from this changelog; commit lists are
   no longer published.
 

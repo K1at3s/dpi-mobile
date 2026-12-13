@@ -181,17 +181,14 @@ class MainActivity : FragmentActivity() {
             // silently never engage at launch.
             val enabled = runCatching { viewModel.currentSettings().biometricLock }
                 .getOrDefault(false)
+            // Self-heal the synchronous mirror for installs predating it.
+            SettingsRepository.writeBiometricMirror(this@MainActivity, enabled)
             if (!enabled) {
                 isUnlocked.value = true
                 return@launch
             }
-            val manager = BiometricManager.from(this@MainActivity)
-            // WEAK included so class-2 face unlock (common on Xiaomi/HyperOS)
-            // also satisfies the prompt; DEVICE_CREDENTIAL is the PIN fallback.
-            val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            val authenticators = resolveBiometricAuthenticators()
+            if (authenticators == null) {
                 // No usable authenticator enrolled: never brick the user out.
                 isUnlocked.value = true
                 return@launch
@@ -199,6 +196,30 @@ class MainActivity : FragmentActivity() {
             isUnlocked.value = false
             showBiometricPrompt(authenticators)
         }
+    }
+
+    /**
+     * Picks a *valid* authenticator combination. BIOMETRIC_STRONG and
+     * BIOMETRIC_WEAK are mutually exclusive strength tiers: combining them
+     * (STRONG|WEAK|DEVICE_CREDENTIAL) is rejected by the framework, which
+     * previously made canAuthenticate() fail and silently skipped the lock.
+     * Prefer STRONG (fingerprint / class-3 face); fall back to WEAK
+     * (class-2 face, common on Xiaomi/HyperOS). DEVICE_CREDENTIAL (PIN)
+     * is the fallback in both cases.
+     */
+    private fun resolveBiometricAuthenticators(): Int? {
+        val manager = BiometricManager.from(this)
+        val strong = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (manager.canAuthenticate(strong) == BiometricManager.BIOMETRIC_SUCCESS) {
+            return strong
+        }
+        val weak = BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (manager.canAuthenticate(weak) == BiometricManager.BIOMETRIC_SUCCESS) {
+            return weak
+        }
+        return null
     }
 
     private fun showBiometricPrompt(authenticators: Int) {
@@ -354,6 +375,13 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         installCrashLogger()
         enableEdgeToEdge()
+        // Start locked when the synchronous mirror says the lock is on, so
+        // there is no unlocked window before the async DataStore read lands.
+        // (DataStore remains authoritative: maybePromptBiometric() re-unlocks
+        // if the persisted setting is actually off.)
+        if (SettingsRepository.readBiometricLockSync(this)) {
+            isUnlocked.value = false
+        }
         notificationPermissionRequestedThisSession =
             savedInstanceState?.getBoolean(KEY_NOTIF_PERMISSION_REQUESTED, false) ?: false
 
