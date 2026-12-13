@@ -335,16 +335,19 @@ fun <T> SegmentedControl(
         Brush.verticalGradient(listOf(thumbTop, thumbBottom))
     }
     val thumbShadow = remember(palette.isDark) {
-        Color.Black.copy(alpha = if (palette.isDark) 0.28f else 0.12f)
+        Color.Black.copy(alpha = if (palette.isDark) 0.28f else 0.16f)
     }
     val dividerColor = palette.inkPrimary.copy(alpha = if (palette.isDark) 0.14f else 0.12f)
+    // Light theme track is white (surface), not the grey raised surface: the grey bar read as
+    // a dirty strip on the grouped canvas. The white thumb separates via shadow + hairline.
+    val trackColor = if (palette.isDark) palette.surfaceRaised else palette.surface
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 42.dp)
             .clip(trackShape)
-            .background(palette.surfaceRaised)
+            .background(trackColor)
             .border(
                 width = 0.5.dp,
                 color = palette.inkPrimary.copy(alpha = if (palette.isDark) 0.08f else 0.05f),
@@ -399,7 +402,11 @@ fun <T> SegmentedControl(
                     .background(thumbBrush)
                     .border(
                         width = 0.5.dp,
-                        color = Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.85f),
+                        color = if (palette.isDark) {
+                            Color.White.copy(alpha = 0.10f)
+                        } else {
+                            palette.borderStrong.copy(alpha = 0.45f)
+                        },
                         shape = thumbShape,
                     ),
             )
