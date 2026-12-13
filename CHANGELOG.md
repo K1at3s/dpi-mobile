@@ -4,6 +4,13 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+### Added
+- Low-end devices now start with glass OFF on first run (device-capability
+  heuristic: low-RAM flag, ≤3 GiB RAM, weak CPU+RAM combo, pre-GLES3 GPU).
+  Saved user preference always wins.
+- GitHub Release notes are generated from this changelog; commit lists are
+  no longer published.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added

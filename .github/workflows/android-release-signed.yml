@@ -63,10 +63,37 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd app/build/outputs/apk/release
+          # Release notes come from CHANGELOG.md (matching section for this tag),
+          # never from auto-generated commit lists.
+          python3 - <<'PY'
+          import os, pathlib, re
+          tag = os.environ["GITHUB_REF_NAME"]
+          version = tag.lstrip("vV")
+          text = pathlib.Path("../../CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(
+              r"^## \[" + re.escape(version) + r"\][^\n]*\n(.*?)(?=^## \[|\Z)",
+              text, re.M | re.S,
+          )
+          body = m.group(1).strip() if m else ""
+          lines = [f"## DPI Mobile {tag}", ""]
+          if body:
+              lines += [body, ""]
+          lines += [
+              "### Download & verify",
+              "",
+              "- `dpi-mobile-android-universal.apk` — signed universal build (arm64-v8a, armeabi-v7a, x86_64)",
+              "- `SHA256SUMS.txt` — verify with `sha256sum -c SHA256SUMS.txt` (Linux/macOS) or `Get-FileHash -Algorithm SHA256` (PowerShell)",
+              "",
+              "Full changelog: [CHANGELOG.md](https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/blob/main/CHANGELOG.md)",
+          ]
+          pathlib.Path("release-notes.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(pathlib.Path("release-notes.md").read_text(encoding="utf-8"))
+          PY
           if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dpi-mobile-android-universal.apk SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md -R "$GITHUB_REPOSITORY"
           else
-            gh release create "$GITHUB_REF_NAME" dpi-mobile-android-universal.apk SHA256SUMS.txt --title "$GITHUB_REF_NAME" --generate-notes -R "$GITHUB_REPOSITORY"
+            gh release create "$GITHUB_REF_NAME" dpi-mobile-android-universal.apk SHA256SUMS.txt --title "$GITHUB_REF_NAME" --notes-file release-notes.md -R "$GITHUB_REPOSITORY"
           fi
       - uses: actions/upload-artifact@v4
         with:
