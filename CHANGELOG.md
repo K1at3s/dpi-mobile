@@ -11,6 +11,17 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 - Adaptive glass rendering cost by device tier: LOW tier skips backdrop
   capture/blur (cheap translucent fill), MID tier shrinks the blur radius
   and skips the lens shader pass, HIGH tier keeps the full material stack.
+- ISP auto-probe now persists the winning stage even when the tunnel is
+  disconnected (previously the result was only applied to a live session);
+  it is restored from the adaptive cache on the next connection.
+- DNS latency test probes all resolvers concurrently and automatically
+  applies the fastest reachable one.
+- Live throughput sparkline shows separate download (↓) and upload (↑)
+  series with per-direction rates.
+- Performance: 1 Hz telemetry now recomposes only the telemetry card
+  (flows collected at the card boundary) instead of the whole dashboard.
+- Haptic feedback added to the Diagnostics/Logs header actions and the
+  DNS latency test row.
 - GitHub Release notes are generated from this changelog; commit lists are
   no longer published.
 

@@ -206,6 +206,10 @@ fun TunnelScreen(
     tunnelState: StateFlow<TunnelRuntimeSnapshot>,
     throughputSamples: StateFlow<List<Long>>,
     currentRateBytesPerSec: StateFlow<Long>,
+    downloadSamples: StateFlow<List<Long>> = kotlinx.coroutines.flow.MutableStateFlow(emptyList()),
+    uploadSamples: StateFlow<List<Long>> = kotlinx.coroutines.flow.MutableStateFlow(emptyList()),
+    downRateBytesPerSec: StateFlow<Long> = kotlinx.coroutines.flow.MutableStateFlow(0L),
+    upRateBytesPerSec: StateFlow<Long> = kotlinx.coroutines.flow.MutableStateFlow(0L),
     speedHistory: StateFlow<SpeedHistory> = kotlinx.coroutines.flow.MutableStateFlow(SpeedHistory(0, 0, 0)),
     networkAvailable: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     stageTimeline: StateFlow<List<StagePoint>> = kotlinx.coroutines.flow.MutableStateFlow(emptyList()),
@@ -229,11 +233,11 @@ fun TunnelScreen(
     // Scoped locally so 1Hz telemetry updates never recompose MainActivity, Apps, or Settings.
     val runtime by tunnelState.collectAsStateWithLifecycle()
     val appliedSettings by TunnelRuntimeState.appliedSettings.collectAsStateWithLifecycle()
-    val samples by throughputSamples.collectAsStateWithLifecycle()
-    val currentRate by currentRateBytesPerSec.collectAsStateWithLifecycle()
-    val speedHistoryState by speedHistory.collectAsStateWithLifecycle()
+    // 1 Hz telemetry flows (throughput, speed history, stage timeline) are NOT
+    // collected here: they are passed down as StateFlow instances and collected
+    // only inside LiveTelemetrySectionHost, so each tick recomposes just the
+    // telemetry card instead of the whole dashboard.
     val networkAvailableState by networkAvailable.collectAsStateWithLifecycle()
-    val stageTimelineState by stageTimeline.collectAsStateWithLifecycle()
     val captivePortalState by captivePortal.collectAsStateWithLifecycle()
     val palette = DpiMobileThemeTokens.palette
     val context = LocalContext.current
@@ -273,6 +277,7 @@ fun TunnelScreen(
     val hasLogAlert = latestAlertSeq > lastSeenAlertSeq
 
     val openDiagnostics: () -> Unit = {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         showLogSheet = false
         showDoctorSheet = true
         if (doctorState.report == null && !doctorState.running) {
@@ -281,6 +286,7 @@ fun TunnelScreen(
     }
 
     val openLogs: () -> Unit = {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         showDoctorSheet = false
         showLogSheet = true
         lastSeenAlertSeq = maxOf(lastSeenAlertSeq, latestAlertSeq)
@@ -321,12 +327,17 @@ fun TunnelScreen(
             runtime = runtime,
             settings = settings,
             appliedSettings = appliedSettings,
-            throughputSamples = samples,
-            currentRateBytesPerSec = currentRate,
-            speedHistory = speedHistoryState,
+            tunnelState = tunnelState,
+            throughputSamples = throughputSamples,
+            currentRateBytesPerSec = currentRateBytesPerSec,
+            downloadSamples = downloadSamples,
+            uploadSamples = uploadSamples,
+            downRateBytesPerSec = downRateBytesPerSec,
+            upRateBytesPerSec = upRateBytesPerSec,
+            speedHistory = speedHistory,
             networkAvailable = networkAvailableState,
             captivePortal = captivePortalState,
-            stageTimeline = stageTimelineState,
+            stageTimeline = stageTimeline,
             doctorState = doctorState,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
@@ -353,12 +364,17 @@ fun TunnelScreen(
             runtime = runtime,
             settings = settings,
             appliedSettings = appliedSettings,
-            throughputSamples = samples,
-            currentRateBytesPerSec = currentRate,
-            speedHistory = speedHistoryState,
+            tunnelState = tunnelState,
+            throughputSamples = throughputSamples,
+            currentRateBytesPerSec = currentRateBytesPerSec,
+            downloadSamples = downloadSamples,
+            uploadSamples = uploadSamples,
+            downRateBytesPerSec = downRateBytesPerSec,
+            upRateBytesPerSec = upRateBytesPerSec,
+            speedHistory = speedHistory,
             networkAvailable = networkAvailableState,
             captivePortal = captivePortalState,
-            stageTimeline = stageTimelineState,
+            stageTimeline = stageTimeline,
             availableUpdate = availableUpdate,
             isConnected = isConnected,
             pendingReconnect = pendingReconnect,
@@ -439,12 +455,17 @@ private fun LandscapeTunnelLayout(
     runtime: TunnelRuntimeSnapshot,
     settings: DpiMobileSettings,
     appliedSettings: DpiMobileSettings?,
-    throughputSamples: List<Long>,
-    currentRateBytesPerSec: Long,
-    speedHistory: SpeedHistory,
+    tunnelState: StateFlow<TunnelRuntimeSnapshot>,
+    throughputSamples: StateFlow<List<Long>>,
+    currentRateBytesPerSec: StateFlow<Long>,
+    downloadSamples: StateFlow<List<Long>>,
+    uploadSamples: StateFlow<List<Long>>,
+    downRateBytesPerSec: StateFlow<Long>,
+    upRateBytesPerSec: StateFlow<Long>,
+    speedHistory: StateFlow<SpeedHistory>,
     networkAvailable: Boolean,
     captivePortal: Boolean,
-    stageTimeline: List<StagePoint>,
+    stageTimeline: StateFlow<List<StagePoint>>,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -539,9 +560,13 @@ private fun LandscapeTunnelLayout(
                 Box(modifier = Modifier.weight(0.54f)) {
                     TunnelDetailsSection(
                         isConnected = isConnected,
-                        telemetry = runtime.telemetry,
+                        tunnelState = tunnelState,
                         throughputSamples = throughputSamples,
                         currentRateBytesPerSec = currentRateBytesPerSec,
+                        downloadSamples = downloadSamples,
+                        uploadSamples = uploadSamples,
+                        downRateBytesPerSec = downRateBytesPerSec,
+                        upRateBytesPerSec = upRateBytesPerSec,
                         speedHistory = speedHistory,
                         settings = settings,
                         appliedSettings = appliedSettings,
@@ -562,12 +587,17 @@ private fun PortraitTunnelLayout(
     runtime: TunnelRuntimeSnapshot,
     settings: DpiMobileSettings,
     appliedSettings: DpiMobileSettings?,
-    throughputSamples: List<Long>,
-    currentRateBytesPerSec: Long,
-    speedHistory: SpeedHistory,
+    tunnelState: StateFlow<TunnelRuntimeSnapshot>,
+    throughputSamples: StateFlow<List<Long>>,
+    currentRateBytesPerSec: StateFlow<Long>,
+    downloadSamples: StateFlow<List<Long>>,
+    uploadSamples: StateFlow<List<Long>>,
+    downRateBytesPerSec: StateFlow<Long>,
+    upRateBytesPerSec: StateFlow<Long>,
+    speedHistory: StateFlow<SpeedHistory>,
     networkAvailable: Boolean,
     captivePortal: Boolean,
-    stageTimeline: List<StagePoint>,
+    stageTimeline: StateFlow<List<StagePoint>>,
     availableUpdate: UpdateBannerInfo?,
     isConnected: Boolean,
     pendingReconnect: Boolean,
@@ -648,9 +678,13 @@ private fun PortraitTunnelLayout(
         // Inset Grouped Telemetry or Standby Profile
         TunnelDetailsSection(
             isConnected = isConnected,
-            telemetry = runtime.telemetry,
+            tunnelState = tunnelState,
             throughputSamples = throughputSamples,
             currentRateBytesPerSec = currentRateBytesPerSec,
+            downloadSamples = downloadSamples,
+            uploadSamples = uploadSamples,
+            downRateBytesPerSec = downRateBytesPerSec,
+            upRateBytesPerSec = upRateBytesPerSec,
             speedHistory = speedHistory,
             stageTimeline = stageTimeline,
             settings = settings,
@@ -823,11 +857,15 @@ private fun AvailableUpdateSection(
 @Composable
 private fun TunnelDetailsSection(
     isConnected: Boolean,
-    telemetry: TelemetrySnapshot,
-    throughputSamples: List<Long>,
-    currentRateBytesPerSec: Long,
-    speedHistory: SpeedHistory,
-    stageTimeline: List<StagePoint>,
+    tunnelState: StateFlow<TunnelRuntimeSnapshot>,
+    throughputSamples: StateFlow<List<Long>>,
+    currentRateBytesPerSec: StateFlow<Long>,
+    downloadSamples: StateFlow<List<Long>>,
+    uploadSamples: StateFlow<List<Long>>,
+    downRateBytesPerSec: StateFlow<Long>,
+    upRateBytesPerSec: StateFlow<Long>,
+    speedHistory: StateFlow<SpeedHistory>,
+    stageTimeline: StateFlow<List<StagePoint>>,
     settings: DpiMobileSettings,
     appliedSettings: DpiMobileSettings?,
     reduceMotion: Boolean,
@@ -841,10 +879,14 @@ private fun TunnelDetailsSection(
         label = transitionLabel,
     ) { live ->
         if (live) {
-            LiveTelemetrySection(
-                telemetry = telemetry,
+            LiveTelemetrySectionHost(
+                tunnelState = tunnelState,
                 throughputSamples = throughputSamples,
                 currentRateBytesPerSec = currentRateBytesPerSec,
+                downloadSamples = downloadSamples,
+                uploadSamples = uploadSamples,
+                downRateBytesPerSec = downRateBytesPerSec,
+                upRateBytesPerSec = upRateBytesPerSec,
                 speedHistory = speedHistory,
                 stageTimeline = stageTimeline,
                 settings = settings,
@@ -857,6 +899,51 @@ private fun TunnelDetailsSection(
             )
         }
     }
+}
+
+/**
+ * Collects the 1 Hz telemetry flows at the deepest possible boundary so each
+ * tick recomposes only this card, never the hero/header/layout around it.
+ */
+@Composable
+private fun LiveTelemetrySectionHost(
+    tunnelState: StateFlow<TunnelRuntimeSnapshot>,
+    throughputSamples: StateFlow<List<Long>>,
+    currentRateBytesPerSec: StateFlow<Long>,
+    downloadSamples: StateFlow<List<Long>>,
+    uploadSamples: StateFlow<List<Long>>,
+    downRateBytesPerSec: StateFlow<Long>,
+    upRateBytesPerSec: StateFlow<Long>,
+    speedHistory: StateFlow<SpeedHistory>,
+    stageTimeline: StateFlow<List<StagePoint>>,
+    settings: DpiMobileSettings,
+    appliedSettings: DpiMobileSettings?,
+    reduceMotion: Boolean,
+) {
+    val runtime by tunnelState.collectAsStateWithLifecycle()
+    val samples by throughputSamples.collectAsStateWithLifecycle()
+    val currentRate by currentRateBytesPerSec.collectAsStateWithLifecycle()
+    val downSamples by downloadSamples.collectAsStateWithLifecycle()
+    val upSamples by uploadSamples.collectAsStateWithLifecycle()
+    val downRate by downRateBytesPerSec.collectAsStateWithLifecycle()
+    val upRate by upRateBytesPerSec.collectAsStateWithLifecycle()
+    val history by speedHistory.collectAsStateWithLifecycle()
+    val timeline by stageTimeline.collectAsStateWithLifecycle()
+
+    LiveTelemetrySection(
+        telemetry = runtime.telemetry,
+        throughputSamples = samples,
+        currentRateBytesPerSec = currentRate,
+        downloadSamples = downSamples,
+        uploadSamples = upSamples,
+        downRateBytesPerSec = downRate,
+        upRateBytesPerSec = upRate,
+        speedHistory = history,
+        stageTimeline = timeline,
+        settings = settings,
+        appliedSettings = appliedSettings,
+        reduceMotion = reduceMotion,
+    )
 }
 
 // ── Hero Card ──
@@ -1507,6 +1594,10 @@ private fun LiveTelemetrySection(
     telemetry: TelemetrySnapshot,
     throughputSamples: List<Long>,
     currentRateBytesPerSec: Long,
+    downloadSamples: List<Long>,
+    uploadSamples: List<Long>,
+    downRateBytesPerSec: Long,
+    upRateBytesPerSec: Long,
     speedHistory: SpeedHistory,
     stageTimeline: List<StagePoint>,
     settings: DpiMobileSettings,
@@ -1565,8 +1656,10 @@ private fun LiveTelemetrySection(
             )
             HairlineRule(startIndent = 16.dp)
             ThroughputSparkline(
-                samples = throughputSamples,
-                currentRateBytesPerSec = currentRateBytesPerSec,
+                downSamples = downloadSamples,
+                upSamples = uploadSamples,
+                downRateBytesPerSec = downRateBytesPerSec,
+                upRateBytesPerSec = upRateBytesPerSec,
                 reduceMotion = reduceMotion,
             )
             HairlineRule(startIndent = 16.dp)
@@ -1617,18 +1710,23 @@ private fun LiveTelemetrySection(
 
 @Composable
 private fun ThroughputSparkline(
-    samples: List<Long>,
-    currentRateBytesPerSec: Long,
+    downSamples: List<Long>,
+    upSamples: List<Long>,
+    downRateBytesPerSec: Long,
+    upRateBytesPerSec: Long,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
-    val lineColor = palette.signal
+    val downColor = palette.signal
+    val upColor = palette.accent
     val baselineColor = palette.border.copy(alpha = 0.55f)
-    val rateLabel = formatRate(currentRateBytesPerSec)
-    val strokePath = remember { Path() }
-    val fillPath = remember { Path() }
+    val rateLabel = "↓ ${formatRate(downRateBytesPerSec)} · ↑ ${formatRate(upRateBytesPerSec)}"
+    val downStrokePath = remember { Path() }
+    val downFillPath = remember { Path() }
+    val upStrokePath = remember { Path() }
+    val upFillPath = remember { Path() }
 
     Column(
         modifier = modifier
@@ -1678,8 +1776,10 @@ private fun ThroughputSparkline(
                 strokeWidth = baselineStrokePx,
             )
 
-            val maxSample = samples.maxOrNull()?.coerceAtLeast(0L) ?: 0L
-            if (samples.isEmpty() || maxSample <= 0L) {
+            val maxDown = downSamples.maxOrNull()?.coerceAtLeast(0L) ?: 0L
+            val maxUp = upSamples.maxOrNull()?.coerceAtLeast(0L) ?: 0L
+            val maxSample = maxOf(maxDown, maxUp)
+            if (maxSample <= 0L) {
                 return@Canvas
             }
 
@@ -1691,71 +1791,95 @@ private fun ThroughputSparkline(
                 join = StrokeJoin.Round,
             )
 
-            strokePath.reset()
-            fillPath.reset()
-
-            if (samples.size == 1) {
-                val ratio = (samples[0].coerceAtLeast(0L).toDouble() / maxSample.toDouble()).toFloat()
-                val y = baselineY - ratio * usableH
-                strokePath.moveTo(0f, y)
-                strokePath.lineTo(w, y)
-
-                fillPath.moveTo(0f, y)
-                fillPath.lineTo(w, y)
-                fillPath.lineTo(w, baselineY)
-                fillPath.lineTo(0f, baselineY)
-                fillPath.close()
-            } else {
-                val count = samples.size
-                val stepX = w / (count - 1).toFloat()
-                var prevX = 0f
-                var prevY = baselineY - (samples[0].coerceAtLeast(0L).toDouble() / maxSample.toDouble()).toFloat() * usableH
-
-                strokePath.moveTo(prevX, prevY)
-                fillPath.moveTo(prevX, prevY)
-
-                for (i in 1 until count) {
-                    val currX = i * stepX
-                    val ratio = (samples[i].coerceAtLeast(0L).toDouble() / maxSample.toDouble()).toFloat()
-                    val currY = baselineY - ratio * usableH
-                    val midX = (prevX + currX) * 0.5f
-                    val midY = (prevY + currY) * 0.5f
-                    if (i == 1) {
-                        strokePath.lineTo(midX, midY)
-                        fillPath.lineTo(midX, midY)
-                    } else {
-                        strokePath.quadraticTo(prevX, prevY, midX, midY)
-                        fillPath.quadraticTo(prevX, prevY, midX, midY)
-                    }
-                    prevX = currX
-                    prevY = currY
-                }
-
-                strokePath.lineTo(prevX, prevY)
-                fillPath.lineTo(prevX, prevY)
-                fillPath.lineTo(prevX, baselineY)
-                fillPath.lineTo(0f, baselineY)
-                fillPath.close()
+            // Upload series first (accent), then download (signal) on top, so
+            // the primary series stays readable where the two overlap.
+            if (upSamples.isNotEmpty() && maxUp > 0L) {
+                buildSparklinePath(upSamples, maxSample, w, baselineY, usableH, upStrokePath, upFillPath)
+                drawPath(
+                    path = upFillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(upColor.copy(alpha = 0.08f), Color.Transparent),
+                        startY = topPad,
+                        endY = baselineY,
+                    ),
+                )
+                drawPath(path = upStrokePath, color = upColor, style = lineStroke)
             }
 
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        lineColor.copy(alpha = 0.10f),
-                        Color.Transparent,
+            if (downSamples.isNotEmpty()) {
+                buildSparklinePath(downSamples, maxSample, w, baselineY, usableH, downStrokePath, downFillPath)
+                drawPath(
+                    path = downFillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(downColor.copy(alpha = 0.10f), Color.Transparent),
+                        startY = topPad,
+                        endY = baselineY,
                     ),
-                    startY = topPad,
-                    endY = baselineY,
-                ),
-            )
-            drawPath(
-                path = strokePath,
-                color = lineColor,
-                style = lineStroke,
-            )
+                )
+                drawPath(path = downStrokePath, color = downColor, style = lineStroke)
+            }
         }
     }
+}
+
+/** Builds smoothed stroke + area-fill paths for one sparkline series (shared y scale). */
+private fun buildSparklinePath(
+    samples: List<Long>,
+    maxSample: Long,
+    widthPx: Float,
+    baselineY: Float,
+    usableH: Float,
+    strokePath: Path,
+    fillPath: Path,
+) {
+    strokePath.reset()
+    fillPath.reset()
+    val max = maxSample.coerceAtLeast(1L).toDouble()
+
+    if (samples.size == 1) {
+        val ratio = (samples[0].coerceAtLeast(0L).toDouble() / max).toFloat()
+        val y = baselineY - ratio * usableH
+        strokePath.moveTo(0f, y)
+        strokePath.lineTo(widthPx, y)
+
+        fillPath.moveTo(0f, y)
+        fillPath.lineTo(widthPx, y)
+        fillPath.lineTo(widthPx, baselineY)
+        fillPath.lineTo(0f, baselineY)
+        fillPath.close()
+        return
+    }
+
+    val count = samples.size
+    val stepX = widthPx / (count - 1).toFloat()
+    var prevX = 0f
+    var prevY = baselineY - (samples[0].coerceAtLeast(0L).toDouble() / max).toFloat() * usableH
+
+    strokePath.moveTo(prevX, prevY)
+    fillPath.moveTo(prevX, prevY)
+
+    for (i in 1 until count) {
+        val currX = i * stepX
+        val ratio = (samples[i].coerceAtLeast(0L).toDouble() / max).toFloat()
+        val currY = baselineY - ratio * usableH
+        val midX = (prevX + currX) * 0.5f
+        val midY = (prevY + currY) * 0.5f
+        if (i == 1) {
+            strokePath.lineTo(midX, midY)
+            fillPath.lineTo(midX, midY)
+        } else {
+            strokePath.quadraticTo(prevX, prevY, midX, midY)
+            fillPath.quadraticTo(prevX, prevY, midX, midY)
+        }
+        prevX = currX
+        prevY = currY
+    }
+
+    strokePath.lineTo(prevX, prevY)
+    fillPath.lineTo(prevX, prevY)
+    fillPath.lineTo(prevX, baselineY)
+    fillPath.lineTo(0f, baselineY)
+    fillPath.close()
 }
 
 @Composable

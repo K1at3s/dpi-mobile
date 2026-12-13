@@ -65,6 +65,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -131,7 +133,11 @@ sealed interface UpdateDownloadState {
 
 data class DpiMobileUiState(
     val throughputSamples: List<Long> = emptyList(),
+    val downloadSamples: List<Long> = emptyList(),
+    val uploadSamples: List<Long> = emptyList(),
     val currentRateBytesPerSec: Long = 0L,
+    val currentDownRateBytesPerSec: Long = 0L,
+    val currentUpRateBytesPerSec: Long = 0L,
     val availableUpdate: ReleaseUpdateInfo? = null,
     val isCheckingUpdate: Boolean = false,
     val updateStatus: UpdateStatus? = null,
@@ -353,6 +359,21 @@ data class DnsLatencyResult(
     val latencyMs: Long?,
 )
 
+/** Fastest reachable resolver from a latency sweep, or null if none responded. */
+internal fun pickFastestDns(results: List<DnsLatencyResult>): DnsLatencyResult? =
+    results.filter { it.latencyMs != null }.minByOrNull { it.latencyMs!! }
+
+/** Bytes/sec from a counter delta; saturating and safe for non-positive inputs. */
+internal fun rateBytesPerSec(deltaBytes: Long, dtMs: Long): Long {
+    if (dtMs <= 0L || deltaBytes <= 0L) return 0L
+    val rateDouble = (deltaBytes.toDouble() * 1000.0) / dtMs.toDouble()
+    return when {
+        !rateDouble.isFinite() || rateDouble <= 0.0 -> 0L
+        rateDouble >= Long.MAX_VALUE.toDouble() -> Long.MAX_VALUE
+        else -> rateDouble.toLong().coerceAtLeast(0L)
+    }
+}
+
 data class RatePoint(val tsMs: Long, val bytesPerSec: Long)
 
 data class SpeedHistory(val avg1m: Long, val avg5m: Long, val avg15m: Long)
@@ -474,23 +495,31 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                 "Cloudflare DoH" to "https://cloudflare-dns.com/dns-query",
                 "Google DoH" to "https://dns.google/dns-query",
             )
+            // Probe all targets concurrently: total time is one timeout, not six.
             val results = withContext(Dispatchers.IO) {
                 targets.map { (name, address) ->
-                    val (host, port) = if (address.startsWith("https://", ignoreCase = true)) {
-                        val url = runCatching { URL(address) }.getOrNull()
-                        (url?.host ?: address) to (url?.port?.takeIf { it > 0 } ?: 443)
-                    } else address to 53
-                    val ms = runCatching {
-                        val start = System.currentTimeMillis()
-                        Socket().use { socket ->
-                            socket.connect(InetSocketAddress(host, port), 1500)
-                        }
-                        System.currentTimeMillis() - start
-                    }.getOrNull()
-                    DnsLatencyResult(name, address, ms)
-                }
+                    async {
+                        val (host, port) = if (address.startsWith("https://", ignoreCase = true)) {
+                            val url = runCatching { URL(address) }.getOrNull()
+                            (url?.host ?: address) to (url?.port?.takeIf { it > 0 } ?: 443)
+                        } else address to 53
+                        val ms = runCatching {
+                            val start = System.currentTimeMillis()
+                            Socket().use { socket ->
+                                socket.connect(InetSocketAddress(host, port), 1500)
+                            }
+                            System.currentTimeMillis() - start
+                        }.getOrNull()
+                        DnsLatencyResult(name, address, ms)
+                    }
+                }.awaitAll()
             }
             _dnsLatencies.value = results
+            // Apply the fastest reachable resolver right away (same path as a
+            // manual preset tap, including reconnect prompt while connected).
+            pickFastestDns(results)?.let { fastest ->
+                setDnsAddr(fastest.address)
+            }
         }
     }
 
@@ -542,6 +571,26 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     val currentRateBytesPerSec: StateFlow<Long> = uiState
         .map { it.currentRateBytesPerSec }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+
+    val downloadSamples: StateFlow<List<Long>> = uiState
+        .map { it.downloadSamples }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val uploadSamples: StateFlow<List<Long>> = uiState
+        .map { it.uploadSamples }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val downRateBytesPerSec: StateFlow<Long> = uiState
+        .map { it.currentDownRateBytesPerSec }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+
+    val upRateBytesPerSec: StateFlow<Long> = uiState
+        .map { it.currentUpRateBytesPerSec }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
 
@@ -621,52 +670,59 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun observeThroughput() {
         viewModelScope.launch {
-            var prevTotalBytes: Long? = null
+            var prevRxBytes: Long? = null
+            var prevTxBytes: Long? = null
             var prevElapsedMs: Long? = null
+
+            fun clearedState(state: DpiMobileUiState): DpiMobileUiState =
+                if (state.throughputSamples.isEmpty() &&
+                    state.downloadSamples.isEmpty() &&
+                    state.uploadSamples.isEmpty() &&
+                    state.currentRateBytesPerSec == 0L &&
+                    state.currentDownRateBytesPerSec == 0L &&
+                    state.currentUpRateBytesPerSec == 0L
+                ) {
+                    state
+                } else {
+                    state.copy(
+                        throughputSamples = emptyList(),
+                        downloadSamples = emptyList(),
+                        uploadSamples = emptyList(),
+                        currentRateBytesPerSec = 0L,
+                        currentDownRateBytesPerSec = 0L,
+                        currentUpRateBytesPerSec = 0L,
+                    )
+                }
 
             tunnelState.collect { snapshot ->
                 if (snapshot.phase != TunnelPhase.CONNECTED) {
-                    prevTotalBytes = null
+                    prevRxBytes = null
+                    prevTxBytes = null
                     prevElapsedMs = null
-                    _uiState.update { state ->
-                        if (state.throughputSamples.isEmpty() && state.currentRateBytesPerSec == 0L) {
-                            state
-                        } else {
-                            state.copy(
-                                throughputSamples = emptyList(),
-                                currentRateBytesPerSec = 0L,
-                            )
-                        }
-                    }
+                    _uiState.update { state -> clearedState(state) }
                     return@collect
                 }
 
                 val tx = snapshot.telemetry.bytesTx.coerceAtLeast(0L)
                 val rx = snapshot.telemetry.bytesRx.coerceAtLeast(0L)
-                val totalBytes = if (tx > Long.MAX_VALUE - rx) Long.MAX_VALUE else tx + rx
                 val nowMs = SystemClock.elapsedRealtime()
-                val lastBytes = prevTotalBytes
+                val lastRx = prevRxBytes
+                val lastTx = prevTxBytes
                 val lastMs = prevElapsedMs
 
-                if (lastBytes == null || lastMs == null) {
-                    prevTotalBytes = totalBytes
+                if (lastRx == null || lastTx == null || lastMs == null) {
+                    prevRxBytes = rx
+                    prevTxBytes = tx
                     prevElapsedMs = nowMs
                     return@collect
                 }
 
-                if (totalBytes < lastBytes) {
-                    prevTotalBytes = totalBytes
+                // Counter reset (tunnel restarted under the same session): re-baseline.
+                if (rx < lastRx || tx < lastTx) {
+                    prevRxBytes = rx
+                    prevTxBytes = tx
                     prevElapsedMs = nowMs
-                    _uiState.update { state ->
-                        if (state.throughputSamples.isEmpty() && state.currentRateBytesPerSec == 0L) {
-                            state
-                        } else {
-                            state.copy(
-                                throughputSamples = emptyList(),
-                                currentRateBytesPerSec = 0L,
-                            )
-                        }
-                    }
+                    _uiState.update { state -> clearedState(state) }
                     return@collect
                 }
 
@@ -675,30 +731,41 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                     return@collect
                 }
 
-                val deltaBytes = totalBytes - lastBytes
-                val rateDouble = (deltaBytes.toDouble() * 1000.0) / dtMs.toDouble()
-                val rateBytesPerSec = if (!rateDouble.isFinite() || rateDouble <= 0.0) {
-                    0L
-                } else if (rateDouble >= Long.MAX_VALUE.toDouble()) {
+                val downRate = rateBytesPerSec(rx - lastRx, dtMs)
+                val upRate = rateBytesPerSec(tx - lastTx, dtMs)
+                val totalRate = if (downRate > Long.MAX_VALUE - upRate) {
                     Long.MAX_VALUE
                 } else {
-                    rateDouble.toLong().coerceAtLeast(0L)
+                    downRate + upRate
                 }
-                prevTotalBytes = totalBytes
+                prevRxBytes = rx
+                prevTxBytes = tx
                 prevElapsedMs = nowMs
 
                 _rateHistory.update { hist ->
-                    val next = hist + RatePoint(System.currentTimeMillis(), rateBytesPerSec)
+                    val next = hist + RatePoint(System.currentTimeMillis(), totalRate)
                     if (next.size > 3600) next.takeLast(3600) else next
                 }
                 _uiState.update { state ->
                     state.copy(
                         throughputSamples = appendThroughputSample(
                             samples = state.throughputSamples,
-                            rateBytesPerSec = rateBytesPerSec,
+                            rateBytesPerSec = totalRate,
                             maxSamples = MAX_THROUGHPUT_SAMPLES,
                         ),
-                        currentRateBytesPerSec = rateBytesPerSec,
+                        downloadSamples = appendThroughputSample(
+                            samples = state.downloadSamples,
+                            rateBytesPerSec = downRate,
+                            maxSamples = MAX_THROUGHPUT_SAMPLES,
+                        ),
+                        uploadSamples = appendThroughputSample(
+                            samples = state.uploadSamples,
+                            rateBytesPerSec = upRate,
+                            maxSamples = MAX_THROUGHPUT_SAMPLES,
+                        ),
+                        currentRateBytesPerSec = totalRate,
+                        currentDownRateBytesPerSec = downRate,
+                        currentUpRateBytesPerSec = upRate,
                     )
                 }
             }

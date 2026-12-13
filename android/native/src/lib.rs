@@ -533,6 +533,8 @@ pub fn run_auto_probe_json(config_json: &str) -> String {
         return FALLBACK.to_string();
     };
     let binder = active_outbound_binder(mgr);
+    let binder_for_cache = binder.clone();
+    let cfg_for_cache = cfg.clone();
     let mut runtime_cfg = cfg.into_runtime_config();
     runtime_cfg.disable_system_dns_fallback = true;
     mgr.events
@@ -548,36 +550,51 @@ pub fn run_auto_probe_json(config_json: &str) -> String {
             .unwrap_or_else(|e| e.into_inner())
             .as_ref()
             .map(|t| t.ctx.clone());
-        if let Some(ctx) = active_ctx {
-            let winning = report.winning_stage;
-            let host_wins: Vec<(String, u8)> = report
-                .hosts
-                .iter()
-                .filter_map(|h| {
-                    h.winning_stage
-                        .filter(|&s| (1..=11).contains(&s))
-                        .map(|s| (h.host.to_ascii_lowercase(), s))
-                })
-                .collect();
+        let winning = report.winning_stage;
+        let host_wins: Vec<(String, u8)> = report
+            .hosts
+            .iter()
+            .filter_map(|h| {
+                h.winning_stage
+                    .filter(|&s| (1..=11).contains(&s))
+                    .map(|s| (h.host.to_ascii_lowercase(), s))
+            })
+            .collect();
+        if winning.filter(|&s| (1..=11).contains(&s)).is_some() || !host_wins.is_empty() {
             mgr.runtime.block_on(async move {
-                if !host_wins.is_empty() {
-                    let mut guard = ctx.adaptive_cache.write().await;
-                    for (host, stage_num) in host_wins {
-                        guard.insert(
-                            host,
-                            vdpi_core::desync::LearnedStrategy::from_u8(stage_num - 1),
-                        );
+                // Connected: update the live engine context. Disconnected: build a
+                // throwaway context backed by the same adaptive-cache file so the
+                // probe result is persisted and restored on the next tunnel start.
+                let ctx_opt = match active_ctx {
+                    Some(ctx) => Some(ctx),
+                    None => vdpi_tun::build_engine_context_with_binder(
+                        cfg_for_cache,
+                        binder_for_cache,
+                    )
+                    .await
+                    .ok()
+                    .map(Arc::new),
+                };
+                if let Some(ctx) = ctx_opt {
+                    if !host_wins.is_empty() {
+                        let mut guard = ctx.adaptive_cache.write().await;
+                        for (host, stage_num) in host_wins {
+                            guard.insert(
+                                host,
+                                vdpi_core::desync::LearnedStrategy::from_u8(stage_num - 1),
+                            );
+                        }
+                        ctx.telemetry
+                            .learned_hosts
+                            .store(guard.len(), std::sync::atomic::Ordering::Relaxed);
                     }
-                    ctx.telemetry
-                        .learned_hosts
-                        .store(guard.len(), std::sync::atomic::Ordering::Relaxed);
+                    if let Some(stage_num) = winning.filter(|&s| (1..=11).contains(&s)) {
+                        let strat = vdpi_core::desync::LearnedStrategy::from_u8(stage_num - 1);
+                        ctx.preferred_isp_stage
+                            .store(strat as u8, std::sync::atomic::Ordering::Relaxed);
+                    }
+                    vdpi_tun::flush_engine_cache(&ctx).await;
                 }
-                if let Some(stage_num) = winning.filter(|&s| (1..=11).contains(&s)) {
-                    let strat = vdpi_core::desync::LearnedStrategy::from_u8(stage_num - 1);
-                    ctx.preferred_isp_stage
-                        .store(strat as u8, std::sync::atomic::Ordering::Relaxed);
-                }
-                vdpi_tun::flush_engine_cache(&ctx).await;
             });
         }
     }

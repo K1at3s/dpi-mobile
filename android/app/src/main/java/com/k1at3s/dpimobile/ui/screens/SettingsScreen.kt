@@ -524,7 +524,10 @@ private fun DnsSettingsSection(
                     val best = dnsLatencies.filter { it.latencyMs != null }.minByOrNull { it.latencyMs!! }
                     if (best != null) strings.fastestDns(best.name, best.latencyMs!!) else strings.subtitleTestDnsLatency
                 },
-                onClick = onTestDnsLatency,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onTestDnsLatency()
+                },
                 trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
             )
 
