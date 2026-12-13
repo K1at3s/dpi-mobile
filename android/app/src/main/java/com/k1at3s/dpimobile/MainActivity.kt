@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
 import androidx.lifecycle.repeatOnLifecycle
 import com.k1at3s.dpimobile.data.ApkInstaller
 import com.k1at3s.dpimobile.data.GlassMode
@@ -156,6 +157,8 @@ class MainActivity : FragmentActivity() {
     private val uiFeedbackEvents: Flow<UiFeedbackEvent> = uiFeedback.receiveAsFlow()
     private var notificationPermissionRequestedThisSession = false
     private val isUnlocked = kotlinx.coroutines.flow.MutableStateFlow(true)
+    private var biometricPromptJob: Job? = null
+    private var biometricPromptShowing = false
 
     override fun onResume() {
         super.onResume()
@@ -169,30 +172,52 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun maybePromptBiometric() {
-        if (!viewModel.settings.value.biometricLock) {
-            isUnlocked.value = true
-            return
+        if (biometricPromptShowing) return
+        biometricPromptJob?.cancel()
+        biometricPromptJob = lifecycleScope.launch {
+            // Read the persisted setting from storage, NOT viewModel.settings.value:
+            // on cold start that StateFlow still holds its seed default
+            // (biometricLock=false) until DataStore emits, which made the lock
+            // silently never engage at launch.
+            val enabled = runCatching { viewModel.currentSettings().biometricLock }
+                .getOrDefault(false)
+            if (!enabled) {
+                isUnlocked.value = true
+                return@launch
+            }
+            val manager = BiometricManager.from(this@MainActivity)
+            // WEAK included so class-2 face unlock (common on Xiaomi/HyperOS)
+            // also satisfies the prompt; DEVICE_CREDENTIAL is the PIN fallback.
+            val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+                // No usable authenticator enrolled: never brick the user out.
+                isUnlocked.value = true
+                return@launch
+            }
+            isUnlocked.value = false
+            showBiometricPrompt(authenticators)
         }
-        val manager = BiometricManager.from(this)
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-            isUnlocked.value = true
-            return
-        }
-        isUnlocked.value = false
+    }
+
+    private fun showBiometricPrompt(authenticators: Int) {
+        biometricPromptShowing = true
         val strings = localizedStrings()
         val prompt = BiometricPrompt(
             this,
             ContextCompat.getMainExecutor(this),
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    biometricPromptShowing = false
                     isUnlocked.value = true
                 }
+
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
-                        errorCode == BiometricPrompt.ERROR_CANCELED
-                    ) isUnlocked.value = true
+                    // Any dismissal (back/cancel/timeout/lockout) keeps the app
+                    // locked; the lock screen's Retry action re-prompts. The
+                    // previous behaviour unlocked on cancel, defeating the lock.
+                    biometricPromptShowing = false
                 }
             },
         )
@@ -202,7 +227,11 @@ class MainActivity : FragmentActivity() {
             .setAllowedAuthenticators(authenticators)
             .setConfirmationRequired(false)
             .build()
-        prompt.authenticate(info)
+        try {
+            prompt.authenticate(info)
+        } catch (_: Exception) {
+            biometricPromptShowing = false
+        }
     }
 
     private fun localizedStrings(): DpiMobileStrings = SettingsRepository.resolveStrings(this)
@@ -349,6 +378,7 @@ class MainActivity : FragmentActivity() {
                 viewModel = viewModel,
                 uiFeedback = uiFeedbackEvents,
                 unlocked = isUnlocked,
+                onRetryBiometric = ::maybePromptBiometric,
                 initialTab = if (openSettings) MainTab.SETTINGS else MainTab.TUNNEL,
                 onSystemBarStyleChange = ::applySystemBarStyle,
                 onToggleTunnel = ::toggleTunnel,
@@ -553,6 +583,7 @@ private fun DpiMobileAppRoot(
     viewModel: DpiMobileViewModel,
     uiFeedback: Flow<UiFeedbackEvent>,
     unlocked: Flow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
+    onRetryBiometric: () -> Unit = {},
     initialTab: MainTab = MainTab.TUNNEL,
     onSystemBarStyleChange: (isDark: Boolean) -> Unit,
     onToggleTunnel: () -> Unit,
@@ -1103,7 +1134,18 @@ private fun DpiMobileAppRoot(
                                 .clickable(enabled = false, onClick = {}),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(text = strings.lockedMessage, style = DpiMobileTextStyles.body, color = palette.inkSecondary)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(text = strings.lockedMessage, style = DpiMobileTextStyles.body, color = palette.inkSecondary)
+                                Spacer(Modifier.height(16.dp))
+                                Text(
+                                    text = strings.updateActionRetry.ifBlank { strings.biometricPromptTitle },
+                                    style = DpiMobileTextStyles.body,
+                                    color = palette.accent,
+                                    modifier = Modifier
+                                        .clickable { onRetryBiometric() }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                )
+                            }
                         }
                     }
                 }

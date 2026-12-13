@@ -22,6 +22,12 @@ All notable changes to **DPI Mobile** (Android) are documented here.
   (flows collected at the card boundary) instead of the whole dashboard.
 - Haptic feedback added to the Diagnostics/Logs header actions and the
   DNS latency test row.
+- Fixed biometric app lock not engaging on cold start: the persisted
+  setting is now read from storage instead of the not-yet-loaded
+  StateFlow seed value. Cancelling the prompt no longer unlocks the app,
+  and the lock screen gained a Retry action (previously a dismissed
+  prompt left a dead-end lock screen). Class-2 (weak) face unlock is now
+  accepted alongside strong biometrics and the device credential.
 - GitHub Release notes are generated from this changelog; commit lists are
   no longer published.
 
