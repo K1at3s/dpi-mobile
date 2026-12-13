@@ -159,6 +159,12 @@ class MainActivity : FragmentActivity() {
     private val isUnlocked = kotlinx.coroutines.flow.MutableStateFlow(true)
     private var biometricPromptJob: Job? = null
     private var biometricPromptShowing = false
+    private var lastAuthDebug: String = ""
+
+    private fun recordBiometricDebug(info: String) {
+        lastAuthDebug = info
+        SettingsRepository.writeBiometricDebug(this, info)
+    }
 
     override fun onResume() {
         super.onResume()
@@ -183,6 +189,7 @@ class MainActivity : FragmentActivity() {
                 .getOrDefault(false)
             // Self-heal the synchronous mirror for installs predating it.
             SettingsRepository.writeBiometricMirror(this@MainActivity, enabled)
+            recordBiometricDebug("enabled=$enabled")
             if (!enabled) {
                 isUnlocked.value = true
                 return@launch
@@ -211,15 +218,17 @@ class MainActivity : FragmentActivity() {
         val manager = BiometricManager.from(this)
         val strong = BiometricManager.Authenticators.BIOMETRIC_STRONG or
             BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        if (manager.canAuthenticate(strong) == BiometricManager.BIOMETRIC_SUCCESS) {
+        val strongCode = manager.canAuthenticate(strong)
+        if (strongCode == BiometricManager.BIOMETRIC_SUCCESS) {
+            recordBiometricDebug("enabled=true strong=$strongCode chosen=strong")
             return strong
         }
         val weak = BiometricManager.Authenticators.BIOMETRIC_WEAK or
             BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        if (manager.canAuthenticate(weak) == BiometricManager.BIOMETRIC_SUCCESS) {
-            return weak
-        }
-        return null
+        val weakCode = manager.canAuthenticate(weak)
+        val chosen = if (weakCode == BiometricManager.BIOMETRIC_SUCCESS) "weak" else "none"
+        recordBiometricDebug("enabled=true strong=$strongCode weak=$weakCode chosen=$chosen")
+        return if (weakCode == BiometricManager.BIOMETRIC_SUCCESS) weak else null
     }
 
     private fun showBiometricPrompt(authenticators: Int) {
@@ -239,6 +248,7 @@ class MainActivity : FragmentActivity() {
                     // locked; the lock screen's Retry action re-prompts. The
                     // previous behaviour unlocked on cancel, defeating the lock.
                     biometricPromptShowing = false
+                    recordBiometricDebug("$lastAuthDebug promptError=$errorCode")
                 }
             },
         )
@@ -250,8 +260,9 @@ class MainActivity : FragmentActivity() {
             .build()
         try {
             prompt.authenticate(info)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             biometricPromptShowing = false
+            recordBiometricDebug("$lastAuthDebug authenticateException=${e.javaClass.simpleName}")
         }
     }
 
@@ -610,7 +621,7 @@ private val RTL_LANGUAGE_CODES = setOf("ar", "fa", "he", "ur", "ps", "sd", "ug",
 private fun DpiMobileAppRoot(
     viewModel: DpiMobileViewModel,
     uiFeedback: Flow<UiFeedbackEvent>,
-    unlocked: Flow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
+    unlocked: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     onRetryBiometric: () -> Unit = {},
     initialTab: MainTab = MainTab.TUNNEL,
     onSystemBarStyleChange: (isDark: Boolean) -> Unit,
@@ -647,6 +658,36 @@ private fun DpiMobileAppRoot(
     val systemLocale = configuration.locales.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
     val strings = remember(settings.language, systemLocale, context) {
         DpiMobileStrings.resolve(settings.language, systemLocale, context)
+    }
+
+    // Locked: render ONLY the lock screen and return. The full UI is not
+    // composed at all underneath, so there is nothing to tap through to,
+    // focus, or read while authentication is pending. (Previously the app
+    // was composed under a translucent overlay whose disabled clickable did
+    // not consume touches, letting interaction fall through to the UI.)
+    val isUnlockedState by unlocked.collectAsStateWithLifecycle()
+    if (!isUnlockedState) {
+        DpiMobileTheme(preference = settings.theme) {
+            val palette = DpiMobileThemeTokens.palette
+            Box(
+                modifier = Modifier.fillMaxSize().background(palette.canvas),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = strings.lockedMessage, style = DpiMobileTextStyles.body, color = palette.inkSecondary)
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = strings.updateActionRetry.ifBlank { strings.biometricPromptTitle },
+                        style = DpiMobileTextStyles.body,
+                        color = palette.accent,
+                        modifier = Modifier
+                            .clickable { onRetryBiometric() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                }
+            }
+        }
+        return
     }
     var showOnboarding by remember { mutableStateOf(false) }
     var encImportPw by remember { mutableStateOf("") }
@@ -1153,29 +1194,8 @@ private fun DpiMobileAppRoot(
                         )
                     }
 
-                    val isUnlockedState by unlocked.collectAsStateWithLifecycle(initialValue = true)
-                    if (!isUnlockedState) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(palette.canvas.copy(alpha = 0.96f))
-                                .clickable(enabled = false, onClick = {}),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(text = strings.lockedMessage, style = DpiMobileTextStyles.body, color = palette.inkSecondary)
-                                Spacer(Modifier.height(16.dp))
-                                Text(
-                                    text = strings.updateActionRetry.ifBlank { strings.biometricPromptTitle },
-                                    style = DpiMobileTextStyles.body,
-                                    color = palette.accent,
-                                    modifier = Modifier
-                                        .clickable { onRetryBiometric() }
-                                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                                )
-                            }
-                        }
-                    }
+                    // Lock gate lives at the top of DpiMobileAppRoot (content is
+                    // not composed at all while locked); nothing to render here.
                 }
             }
         }

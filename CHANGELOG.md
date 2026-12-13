@@ -30,6 +30,10 @@ All notable changes to **DPI Mobile** (Android) are documented here.
   left a dead-end lock screen). Authenticator selection now uses a valid
   combination (STRONG, else WEAK for class-2 face unlock) — combining
   STRONG|WEAK made the framework reject the prompt and skip the lock.
+  While locked, the app content is no longer composed at all (previously
+  it sat under a translucent overlay whose disabled clickable let touches
+  fall through to the UI beneath). Biometric diagnostic codes are now
+  recorded in the diagnostics report.
 - GitHub Release notes are generated from this changelog; commit lists are
   no longer published.
 

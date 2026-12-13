@@ -1175,7 +1175,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         doctorReport = doctorState.value.report,
         strings = currentStrings(),
         autoProbeReport = doctorState.value.autoProbeReport,
-    )
+    ) + "\nbiometricDebug: " + SettingsRepository.readBiometricDebug(getApplication())
 
     private suspend fun emitStatusFeedback(message: String) {
         val hasCollector = _userMessages.subscriptionCount.value > 0

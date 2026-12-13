@@ -549,6 +549,7 @@ class SettingsRepository(private val context: Context) {
         private const val LANGUAGE_MIRROR_PREFS = "vdpi_language_mirror"
         private const val LANGUAGE_MIRROR_KEY = "language"
         private const val BIOMETRIC_MIRROR_KEY = "biometric_lock"
+        private const val BIOMETRIC_DEBUG_KEY = "biometric_debug"
 
         @Volatile
         private var cachedLanguage: AppLanguage? = null
@@ -583,6 +584,25 @@ class SettingsRepository(private val context: Context) {
                 appContext.getSharedPreferences(LANGUAGE_MIRROR_PREFS, Context.MODE_PRIVATE)
                     .edit()
                     .putBoolean(BIOMETRIC_MIRROR_KEY, enabled)
+                    .apply()
+            }
+        }
+
+        /** Last biometric-lock diagnostic snapshot (canAuthenticate/prompt codes). */
+        fun readBiometricDebug(context: Context): String {
+            val appContext = context.applicationContext ?: context
+            return runCatching {
+                appContext.getSharedPreferences(LANGUAGE_MIRROR_PREFS, Context.MODE_PRIVATE)
+                    .getString(BIOMETRIC_DEBUG_KEY, null)
+            }.getOrNull().orEmpty()
+        }
+
+        internal fun writeBiometricDebug(context: Context, info: String) {
+            val appContext = context.applicationContext ?: context
+            runCatching {
+                appContext.getSharedPreferences(LANGUAGE_MIRROR_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(BIOMETRIC_DEBUG_KEY, info)
                     .apply()
             }
         }
