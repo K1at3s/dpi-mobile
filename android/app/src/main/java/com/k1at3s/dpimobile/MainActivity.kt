@@ -110,6 +110,7 @@ import com.k1at3s.dpimobile.ui.components.LocalBottomChromePadding
 import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
 import com.k1at3s.dpimobile.ui.components.ambientCanvasBackground
 import com.k1at3s.dpimobile.ui.components.LocalGlassMode
+import com.k1at3s.dpimobile.ui.components.LocalPerfTier
 import com.k1at3s.dpimobile.ui.components.LocalIncreaseContrast
 import com.k1at3s.dpimobile.ui.components.LocalReduceMotion
 import com.k1at3s.dpimobile.ui.components.LocalReduceTransparency
@@ -125,6 +126,8 @@ import com.k1at3s.dpimobile.ui.screens.UpdateBannerInfo
 import com.k1at3s.dpimobile.ui.theme.DpiMobileTextStyles
 import com.k1at3s.dpimobile.ui.theme.DpiMobileTheme
 import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
+import com.k1at3s.dpimobile.util.DevicePerformance
+import com.k1at3s.dpimobile.util.PerfTier
 import com.k1at3s.dpimobile.vpn.TunnelPhase
 import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
 import kotlinx.coroutines.Dispatchers
@@ -734,8 +737,12 @@ private fun DpiMobileAppRoot(
         }
 
         val powerSave by rememberPowerSaveMode()
+        // LOW-tier devices skip the full-screen backdrop capture entirely (see
+        // DevicePerformance): glass still renders, but as a cheap translucent fill.
+        val perfTier = remember(context) { DevicePerformance.perfTier(context) }
         val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !chromeA11y.reduceTransparency && settings.glassMode != GlassMode.OFF && !powerSave
+            !chromeA11y.reduceTransparency && settings.glassMode != GlassMode.OFF && !powerSave &&
+            perfTier != PerfTier.LOW
         val sharedBackdropLayer = if (useBackdropBlur) {
             rememberGraphicsLayer()
         } else {
@@ -756,6 +763,7 @@ private fun DpiMobileAppRoot(
             LocalReduceTransparency provides (chromeA11y.reduceTransparency || settings.glassMode == GlassMode.OFF),
             LocalIncreaseContrast provides chromeA11y.increaseContrast,
             LocalGlassMode provides settings.glassMode,
+            LocalPerfTier provides perfTier,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // Z0: Full-bleed content layer on canvas (recorded into backdropLayer on API 31+).

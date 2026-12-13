@@ -1,6 +1,7 @@
 package com.k1at3s.dpimobile.util
 
 import com.k1at3s.dpimobile.data.GlassMode
+import com.k1at3s.dpimobile.util.PerfTier
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -77,6 +78,50 @@ class DevicePerformanceTest {
         assertEquals(
             GlassMode.SOFT,
             DevicePerformance.recommendedDefaultGlassMode(false, 0L, 0, 0),
+        )
+    }
+
+    @Test
+    fun `low signals map to LOW tier`() {
+        assertEquals(
+            PerfTier.LOW,
+            DevicePerformance.perfTier(true, 8 * gib, 8, 0x00032000),
+        )
+        assertEquals(
+            PerfTier.LOW,
+            DevicePerformance.perfTier(false, 2 * gib, 8, 0x00032000),
+        )
+        assertEquals(
+            PerfTier.LOW,
+            DevicePerformance.perfTier(false, 6 * gib, 8, 0x00020000),
+        )
+        assertEquals(
+            PerfTier.LOW,
+            DevicePerformance.perfTier(false, 4 * gib, 4, 0x00032000),
+        )
+    }
+
+    @Test
+    fun `middling signals map to MID tier`() {
+        assertEquals(
+            PerfTier.MID,
+            DevicePerformance.perfTier(false, 4 * gib, 8, 0x00032000),
+        )
+        assertEquals(
+            PerfTier.MID,
+            DevicePerformance.perfTier(false, 6 * gib, 4, 0x00032000),
+        )
+    }
+
+    @Test
+    fun `strong or unknown signals map to HIGH tier`() {
+        assertEquals(
+            PerfTier.HIGH,
+            DevicePerformance.perfTier(false, 8 * gib, 8, 0x00032000),
+        )
+        assertEquals(
+            PerfTier.HIGH,
+            DevicePerformance.perfTier(false, 0L, 0, 0),
         )
     }
 }

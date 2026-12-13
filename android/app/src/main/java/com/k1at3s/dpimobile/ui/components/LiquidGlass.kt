@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.k1at3s.dpimobile.data.GlassMode
+import com.k1at3s.dpimobile.util.PerfTier
 import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -80,6 +81,12 @@ val LocalReduceTransparency = compositionLocalOf { false }
 val LocalIncreaseContrast = compositionLocalOf { false }
 val LocalReduceMotion = compositionLocalOf { false }
 val LocalGlassMode = compositionLocalOf { GlassMode.SOFT }
+
+/**
+ * Device rendering-cost tier (see DevicePerformance). LOW/MID devices render
+ * cheaper glass variants instead of the full backdrop-blur + lens stack.
+ */
+val LocalPerfTier = compositionLocalOf { PerfTier.HIGH }
 
 /**
  * The two Liquid Glass variants defined by the Apple HIG. `regular` blurs the backdrop and
@@ -277,14 +284,26 @@ fun Modifier.liquidGlass(
 
     val backdropLayer = LocalGlassBackdropLayer.current
     val density = LocalDensity.current
-    val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null
+    val perfTier = LocalPerfTier.current
+    // LOW tier never pays for backdrop capture/blur: the translucent fill below
+    // (already the pre-blur fallback look) replaces it at near-zero GPU cost.
+    val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        backdropLayer != null &&
+        perfTier != PerfTier.LOW
     val blurLayer = if (useRealBlur) rememberGraphicsLayer() else null
     val variant = if (preferRegularVariant) GlassVariant.REGULAR else glassMode.glassVariant()
     // HIG: regular blurs enough to protect text while keeping colour shapes recognisable;
     // clear keeps much more of the backdrop's detail. Oversized radii flatten the material.
-    val blurDp = when (variant) {
+    // MID tier shrinks the radius: blur cost grows with kernel size, and a smaller
+    // radius on a mid-range GPU reads nearly identical behind the chrome.
+    val baseBlurDp = when (variant) {
         GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 34.dp else 24.dp
         GlassVariant.CLEAR -> 14.dp
+    }
+    val blurDp = baseBlurDp * when (perfTier) {
+        PerfTier.HIGH -> 1f
+        PerfTier.MID -> 0.55f
+        PerfTier.LOW -> 0f
     }
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
@@ -300,7 +319,13 @@ fun Modifier.liquidGlass(
     }
     var boundsInRoot by remember { mutableStateOf(Rect.Zero) }
 
-    val lensLayer = if (useRealBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    // The AGSL lens pass is a second full-bounds backdrop draw + shader per element;
+    // keep it for HIGH tier only. MID keeps blur+fill+rim, LOW has no backdrop at all.
+    val lensLayer = if (
+        useRealBlur &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        perfTier == PerfTier.HIGH
+    ) {
         rememberGraphicsLayer()
     } else {
         null

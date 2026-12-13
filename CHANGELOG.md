@@ -8,6 +8,9 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 - Low-end devices now start with glass OFF on first run (device-capability
   heuristic: low-RAM flag, ≤3 GiB RAM, weak CPU+RAM combo, pre-GLES3 GPU).
   Saved user preference always wins.
+- Adaptive glass rendering cost by device tier: LOW tier skips backdrop
+  capture/blur (cheap translucent fill), MID tier shrinks the blur radius
+  and skips the lens shader pass, HIGH tier keeps the full material stack.
 - GitHub Release notes are generated from this changelog; commit lists are
   no longer published.
 
