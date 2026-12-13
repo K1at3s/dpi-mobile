@@ -17,6 +17,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.k1at3s.dpimobile.engine.DesyncMode
 import com.k1at3s.dpimobile.engine.NativeEngineConfig
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
+import com.k1at3s.dpimobile.util.DevicePerformance
 import com.k1at3s.dpimobile.util.isValidBypassDomain
 import com.k1at3s.dpimobile.util.isValidDnsInput
 import com.k1at3s.dpimobile.util.sanitizeDomainInput
@@ -273,6 +274,16 @@ class SettingsRepository(private val context: Context) {
         val PROFILES_JSON = stringPreferencesKey("connection_profiles_json")
     }
 
+    /**
+     * First-run glass default from device capability (weak hardware starts
+     * with glass OFF so the UI does not jank; the user can enable it in
+     * Settings). Computed lazily once and only consulted while no explicit
+     * glass preference has been stored yet.
+     */
+    private val defaultGlassMode: GlassMode by lazy {
+        DevicePerformance.recommendedDefaultGlassMode(context.applicationContext)
+    }
+
     val settingsFlow: Flow<DpiMobileSettings> = context.vdpiDataStore.data
         .catch { err ->
             if (err is IOException) emit(emptyPreferences()) else throw err
@@ -308,7 +319,7 @@ class SettingsRepository(private val context: Context) {
                 language = language,
                 glassMode = prefs[Keys.GLASS_MODE]?.let { GlassMode.fromWire(it) }
                     ?: prefs[Keys.GLASS_ENABLED]?.let { if (it) GlassMode.SOFT else GlassMode.OFF }
-                    ?: GlassMode.SOFT,
+                    ?: defaultGlassMode,
             )
         }
 
