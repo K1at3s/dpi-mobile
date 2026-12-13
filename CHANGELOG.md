@@ -4,6 +4,21 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+### Added
+- Upstream v0.7.3 sync without design changes: desync stages 8-11
+  (Micro-Paced SNI, Record Flood + OOB, TLS Header Split, Hybrid Max),
+  UDP low-TTL decoy pre-burst, ISP auto-probe in Diagnostics.
+- In-app update download with SHA-256 verification (`SHA256SUMS.txt`),
+  URL allowlist, cancel/retry/install states; GitHub Release assets on tags.
+- Full engine console log copy (sensitive-clip marked) from the log sheet.
+- 378 localization keys fully translated in all 107 locales.
+
+### Changed
+- Segmented control: full-contrast labels and white track in light theme.
+- Diagnostics report now includes the auto-probe section when available.
+
 ## [0.6.5] - 2026-12-09
 
 ### Added
