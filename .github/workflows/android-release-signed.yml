@@ -69,7 +69,7 @@ jobs:
           import os, pathlib, re
           tag = os.environ["GITHUB_REF_NAME"]
           version = tag.lstrip("vV")
-          text = pathlib.Path("../../CHANGELOG.md").read_text(encoding="utf-8")
+          text = pathlib.Path(os.environ["GITHUB_WORKSPACE"], "CHANGELOG.md").read_text(encoding="utf-8")
           m = re.search(
               r"^## \[" + re.escape(version) + r"\][^\n]*\n(.*?)(?=^## \[|\Z)",
               text, re.M | re.S,
