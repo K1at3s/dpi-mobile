@@ -42,12 +42,12 @@ val hasReleaseSigning = releaseKeystorePath != null &&
 
 android {
     namespace = "com.k1at3s.dpimobile"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.k1at3s.dpimobile"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = resolvedVersionCode
         versionName = resolvedVersionName
 
