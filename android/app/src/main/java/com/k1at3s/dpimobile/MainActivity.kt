@@ -81,10 +81,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -108,6 +105,9 @@ import com.k1at3s.dpimobile.ui.chrome.MainTab
 import com.k1at3s.dpimobile.ui.chrome.TopReconnectGlassPopup
 import com.k1at3s.dpimobile.ui.chrome.rememberChromeAccessibilityState
 import com.k1at3s.dpimobile.ui.components.LocalBottomChromePadding
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
 import com.k1at3s.dpimobile.ui.components.ambientCanvasBackground
 import com.k1at3s.dpimobile.ui.components.LocalGlassMode
@@ -843,8 +843,8 @@ private fun DpiMobileAppRoot(
         val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !chromeA11y.reduceTransparency && settings.glassMode != GlassMode.OFF && !powerSave &&
             perfTier != PerfTier.LOW
-        val sharedBackdropLayer = if (useBackdropBlur) {
-            rememberGraphicsLayer()
+        val sharedBackdrop: LayerBackdrop? = if (useBackdropBlur) {
+            rememberLayerBackdrop()
         } else {
             null
         }
@@ -856,7 +856,7 @@ private fun DpiMobileAppRoot(
         CompositionLocalProvider(
             LocalDpiMobileStrings provides strings,
             LocalLayoutDirection provides if (isRtlLanguage) LayoutDirection.Rtl else LayoutDirection.Ltr,
-            LocalGlassBackdropLayer provides sharedBackdropLayer,
+            LocalGlassBackdropLayer provides sharedBackdrop,
             LocalBottomChromePadding provides bottomChromePadding,
             LocalTopOverlayPadding provides topOverlayPadding,
             LocalReduceMotion provides chromeA11y.reduceMotion,
@@ -868,13 +868,8 @@ private fun DpiMobileAppRoot(
             Box(modifier = Modifier.fillMaxSize()) {
                 // Z0: Full-bleed content layer on canvas (recorded into backdropLayer on API 31+).
                 // Override LocalGlassBackdropLayer to null inside recorded content so zero feedback loops occur.
-                val contentBackdropModifier = if (sharedBackdropLayer != null) {
-                    Modifier.drawWithContent {
-                        sharedBackdropLayer.record {
-                            this@drawWithContent.drawContent()
-                        }
-                        drawLayer(sharedBackdropLayer)
-                    }
+                val contentBackdropModifier = if (sharedBackdrop != null) {
+                    Modifier.layerBackdrop(sharedBackdrop)
                 } else {
                     Modifier
                 }

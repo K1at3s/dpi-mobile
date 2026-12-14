@@ -4,6 +4,13 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+### Added
+- Liquid Glass rendering now uses the Kyant Backdrop library (vendored
+  Apache-2.0 source, see `com/kyant/backdrop/NOTICE.md`): shared layer
+  capture with blur, saturation lift and lens-refraction effects replaces
+  the hand-rolled RenderEffect/AGSL passes. Visual design, glass modes
+  and device tiers unchanged.
+
 ## [0.7.1] - 2026-12-13
 
 ### Added

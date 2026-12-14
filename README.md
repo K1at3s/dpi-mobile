@@ -189,7 +189,9 @@ docs/screenshots/  README screenshots
 ## License
 
 MIT — see [`LICENSE`](LICENSE). Upstream engine originates from
-[Vuln-Inc/vdpi](https://github.com/Vuln-Inc/vdpi) (MIT).
+[Vuln-Inc/vdpi](https://github.com/Vuln-Inc/vdpi) (MIT). The Liquid Glass
+backdrop effects use the [Kyant Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
+library (Apache-2.0, vendored — see `android/app/src/main/java/com/kyant/backdrop/NOTICE.md`).
 
 ---
 
@@ -384,4 +386,7 @@ docs/screenshots/  README ekran görüntüleri
 ## Lisans
 
 MIT — bkz. [`LICENSE`](LICENSE). Upstream motoru
-[Vuln-Inc/vdpi](https://github.com/Vuln-Inc/vdpi) kökenlidir (MIT).
+[Vuln-Inc/vdpi](https://github.com/Vuln-Inc/vdpi) kökenlidir (MIT). Liquid Glass
+backdrop efektleri [Kyant Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
+kütüphanesini kullanır (Apache-2.0, vendored — bkz.
+`android/app/src/main/java/com/kyant/backdrop/NOTICE.md`).

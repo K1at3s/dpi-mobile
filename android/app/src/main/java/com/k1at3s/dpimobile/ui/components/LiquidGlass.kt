@@ -1,12 +1,6 @@
 package com.k1at3s.dpimobile.ui.components
 
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.RenderEffect as AndroidRenderEffect
-import android.graphics.RuntimeShader
-import android.graphics.Shader
 import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -40,23 +34,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -65,18 +48,21 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CornerBasedShape
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
+import com.kyant.backdrop.effects.lens
+
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.util.PerfTier
 import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 val LocalBottomChromePadding = compositionLocalOf { 100.dp }
 val LocalTopOverlayPadding = compositionLocalOf { 0.dp }
-val LocalGlassBackdropLayer = compositionLocalOf<GraphicsLayer?> { null }
+val LocalGlassBackdropLayer = compositionLocalOf<LayerBackdrop?> { null }
 val LocalReduceTransparency = compositionLocalOf { false }
 val LocalIncreaseContrast = compositionLocalOf { false }
 val LocalReduceMotion = compositionLocalOf { false }
@@ -105,137 +91,13 @@ object DpiMobileMotion {
     val popupSpring = spring<IntOffset>(dampingRatio = 0.82f, stiffness = 340f)
 }
 
-@RequiresApi(Build.VERSION_CODES.S)
-private fun createBackdropBlurEffect(radiusPx: Float, saturationValue: Float = 1.6f): RenderEffect {
-    val blur = AndroidRenderEffect
-        .createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP)
-    // iOS glass lifts backdrop saturation instead of just fogging it. The lift stays modest
-    // in light theme, where a big boost turns the pale backdrop into a murky coloured bar.
-    val saturation = ColorMatrix().apply { setSaturation(saturationValue) }
-    return AndroidRenderEffect
-        .createColorFilterEffect(ColorMatrixColorFilter(saturation), blur)
-        .asComposeRenderEffect()
-}
-
-/**
- * Backdrop adaptation + a restrained edge lens for the Liquid Glass material, modelled on Apple's
- * iOS 26 chrome:
- *
- *  - `regular` (Buzlu / Yumuşak): a matte, cloudy film that adapts its luminosity for legibility.
- *  - `clear` (Sıvı): almost invisible; only dims (up to ~35%) when the content behind is bright.
- *
- * Apple's material has no thick outline and no glossy sheen: the edge is a very thin specular
- * line where the rounded glass thickness catches the light. The lens band samples the sharp
- * backdrop and pulls it toward the rim, but stays gentle so the material never reads as a stroke.
+/*
+ * Backdrop blur + lens refraction are rendered by the vendored Kyant
+ * Backdrop library (com.kyant.backdrop, Apache-2.0, see
+ * com/kyant/backdrop/LICENSE.txt): Modifier.liquidGlass feeds it a shared
+ * LayerBackdrop plus blur / saturation / lens effects, replacing the
+ * previous hand-rolled RenderEffect + AGSL lens passes.
  */
-private const val GLASS_LENS_AGSL = """
-uniform shader content;
-uniform float2 uSize;
-uniform float uCorner;
-uniform float uBand;
-uniform float uMargin;
-uniform float uTintStrength;
-uniform float uDarkTheme;
-uniform float uClear;
-uniform float uDimMax;
-
-half4 main(float2 coord) {
-    float2 halfSize = uSize * 0.5;
-    float2 p = coord - halfSize;
-    float corner = min(uCorner, min(halfSize.x, halfSize.y));
-    float2 q = abs(p) - (halfSize - corner);
-    float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - corner + uMargin;
-
-    // HIG, regular variant: adjust the luminosity of the backdrop. The material reads lighter
-    // over bright content and darker over dark content while still following the interface style.
-    half3 s0 = content.eval(float2(uSize.x * 0.22, uSize.y * 0.25)).rgb;
-    half3 s1 = content.eval(float2(uSize.x * 0.78, uSize.y * 0.25)).rgb;
-    half3 s2 = content.eval(float2(uSize.x * 0.50, uSize.y * 0.50)).rgb;
-    half3 s3 = content.eval(float2(uSize.x * 0.22, uSize.y * 0.78)).rgb;
-    half3 s4 = content.eval(float2(uSize.x * 0.78, uSize.y * 0.78)).rgb;
-    half3 avg = (s0 + s1 + s2 + s3 + s4) * 0.2;
-    float luma = dot(avg, half3(0.299, 0.587, 0.114));
-
-    float themed = mix(0.86, 0.16, uDarkTheme);
-    float adapted = clamp(mix(themed, luma, 0.58), 0.0, 1.0);
-    half3 tint = mix(half3(0.0), half3(1.0), adapted);
-
-    float tintAlpha = uTintStrength * mix(1.0, 0.45, uClear);
-
-    // HIG: clear Liquid Glass adds a dark dimming layer only when the content beneath it is
-    // bright (35% opacity is the recommended cap); never over dark content.
-    float dim = uClear * clamp((luma - 0.55) / 0.45, 0.0, 1.0) * uDimMax;
-
-    float band = clamp(1.0 + dist / uBand, 0.0, 1.0);
-
-    // Black dim layer at alpha `dim` composited over the adaptive tint.
-    half3 interiorPremul = tint * tintAlpha * (1.0 - dim);
-    float interiorAlpha = tintAlpha * (1.0 - dim) + dim;
-
-    half3 premul = interiorPremul;
-    float alpha = interiorAlpha;
-
-    if (band > 0.001) {
-        // Convex edge: the backdrop is pulled toward the rim by a fraction of the band, as if
-        // seen through the rounded glass thickness. No RGB split, no neon fringe.
-        float2 dir = p / max(length(p), 0.0001);
-        float2 sp = coord + dir * (uBand * mix(0.55, 0.9, uClear) * band * band);
-        half3 sharp = content.eval(sp).rgb;
-
-        float rim = smoothstep(0.45, 1.0, band) * mix(0.22, 0.42, uClear);
-        premul = premul * (1.0 - rim) + sharp * rim;
-        alpha = alpha * (1.0 - rim) + rim;
-
-        float top = clamp(-dir.y, 0.0, 1.0);
-        float bottom = clamp(dir.y, 0.0, 1.0);
-        float side = 1.0 - abs(dir.y);
-
-        // Light theme only: the faintest possible edge definition at the very rim. Anything
-        // stronger turns the clear bar grey on a white canvas, which is exactly the bug this
-        // replaces; separation comes from the specular line, refraction and shadow instead.
-        float shade = pow(band, 6.0) * (1.0 - uDarkTheme) * mix(0.03, 0.05, uClear)
-            * (0.55 + 0.45 * bottom + 0.25 * side);
-        premul *= (1.0 - shade);
-        alpha = alpha * (1.0 - shade) + shade;
-
-        // One very thin specular line: strongest on the top edge, a faint bounce at the bottom,
-        // barely there on the sides. This is what makes the material read as glass.
-        float spec = pow(band, 14.0) * (0.28 + 0.55 * top + 0.10 * bottom);
-        spec *= mix(0.55, 0.85, uClear) * (1.0 - uDarkTheme * 0.45);
-        premul = premul * (1.0 - spec) + half3(spec);
-        alpha = alpha * (1.0 - spec) + spec;
-    }
-
-    return half4(premul, alpha);
-}
-"""
-
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun createGlassLensEffect(
-    widthPx: Float,
-    heightPx: Float,
-    cornerPx: Float,
-    bandPx: Float,
-    marginPx: Float,
-    tintStrength: Float,
-    darkTheme: Boolean,
-    clearVariant: Boolean,
-): RenderEffect {
-    val shader = RuntimeShader(GLASS_LENS_AGSL)
-    shader.setFloatUniform("uSize", widthPx, heightPx)
-    shader.setFloatUniform("uCorner", cornerPx)
-    shader.setFloatUniform("uBand", bandPx)
-    shader.setFloatUniform("uMargin", marginPx)
-    shader.setFloatUniform("uTintStrength", tintStrength)
-    shader.setFloatUniform("uDarkTheme", if (darkTheme) 1f else 0f)
-    shader.setFloatUniform("uClear", if (clearVariant) 1f else 0f)
-    // The bright-content dimming layer exists to keep *light* glyphs legible over bright
-    // media. Light theme draws dark glyphs, so dimming there only greys the bar: never dim.
-    shader.setFloatUniform("uDimMax", if (darkTheme) 0.35f else 0f)
-    return AndroidRenderEffect
-        .createRuntimeShaderEffect(shader, "content")
-        .asComposeRenderEffect()
-}
 
 fun Modifier.springPress(
     interactionSource: MutableInteractionSource,
@@ -282,15 +144,17 @@ fun Modifier.liquidGlass(
             .border(width = 1.dp, color = borderColor, shape = shape)
     }
 
-    val backdropLayer = LocalGlassBackdropLayer.current
+    val backdrop = LocalGlassBackdropLayer.current
     val density = LocalDensity.current
     val perfTier = LocalPerfTier.current
     // LOW tier never pays for backdrop capture/blur: the translucent fill below
     // (already the pre-blur fallback look) replaces it at near-zero GPU cost.
+    // Rendering is done by the vendored Kyant Backdrop library
+    // (com.kyant.backdrop, Apache-2.0): shared LayerBackdrop capture plus
+    // blur / saturation / lens-refraction effects.
     val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        backdropLayer != null &&
+        backdrop != null &&
         perfTier != PerfTier.LOW
-    val blurLayer = if (useRealBlur) rememberGraphicsLayer() else null
     val variant = if (preferRegularVariant) GlassVariant.REGULAR else glassMode.glassVariant()
     // HIG: regular blurs enough to protect text while keeping colour shapes recognisable;
     // clear keeps much more of the backdrop's detail. Oversized radii flatten the material.
@@ -308,84 +172,14 @@ fun Modifier.liquidGlass(
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
     }
-    val cachedBlurEffect = remember(useRealBlur, blurRadiusPx, palette.isDark) {
-        if (useRealBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            runCatching {
-                createBackdropBlurEffect(blurRadiusPx, if (palette.isDark) 1.6f else 1.25f)
-            }.getOrNull()
-        } else {
-            null
-        }
-    }
-    var boundsInRoot by remember { mutableStateOf(Rect.Zero) }
-
-    // The AGSL lens pass is a second full-bounds backdrop draw + shader per element;
-    // keep it for HIGH tier only. MID keeps blur+fill+rim, LOW has no backdrop at all.
-    val lensLayer = if (
-        useRealBlur &&
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        perfTier == PerfTier.HIGH
-    ) {
-        rememberGraphicsLayer()
-    } else {
-        null
-    }
-    val lensBandPx = remember(density) { with(density) { 5.dp.toPx() } }
-    val lensMarginPx = lensBandPx * 1.6f
-    val glassTintStrength = if (palette.isDark) 0.12f else 0.20f
-    val lensCornerPx = remember(shape, boundsInRoot.width, boundsInRoot.height, density) {
-        val w = boundsInRoot.width
-        val h = boundsInRoot.height
-        if (w <= 0f || h <= 0f) {
-            0f
-        } else {
-            runCatching {
-                when (
-                    val outline = shape.createOutline(
-                        Size(w, h),
-                        LayoutDirection.Ltr,
-                        density,
-                    )
-                ) {
-                    is Outline.Rounded -> outline.roundRect.topLeftCornerRadius.x
-                    else -> min(w, h) / 2f
-                }
-            }.getOrDefault(min(w, h) / 2f)
-        }
-    }
-    val lensEffect = remember(
-        lensLayer,
-        boundsInRoot.width,
-        boundsInRoot.height,
-        lensCornerPx,
-        lensBandPx,
-        lensMarginPx,
-        glassTintStrength,
-        palette.isDark,
-        variant,
-    ) {
-        if (
-            lensLayer != null &&
-            boundsInRoot.width > 0f &&
-            boundsInRoot.height > 0f &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        ) {
-            runCatching {
-                createGlassLensEffect(
-                    widthPx = boundsInRoot.width + lensMarginPx * 2f,
-                    heightPx = boundsInRoot.height + lensMarginPx * 2f,
-                    cornerPx = lensCornerPx + lensMarginPx,
-                    bandPx = lensBandPx,
-                    marginPx = lensMarginPx,
-                    tintStrength = glassTintStrength,
-                    darkTheme = palette.isDark,
-                    clearVariant = variant == GlassVariant.CLEAR,
-                )
-            }.getOrNull()
-        } else {
-            null
-        }
-    }
+    // iOS glass lifts backdrop saturation instead of just fogging it. The lift stays modest
+    // in light theme, where a big boost turns the pale backdrop into a murky coloured bar.
+    val saturation = if (palette.isDark) 1.6f else 1.25f
+    // Lens refraction is the priciest pass; HIGH tier only (the library also
+    // gates it on API 33+ internally). CornerBasedShape guard keeps
+    // non-SDF shapes on the plain blur path instead of throwing.
+    val useLens = perfTier == PerfTier.HIGH && shape is CornerBasedShape
+    val lensBandDp = if (variant == GlassVariant.CLEAR) 12.dp else 8.dp
 
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
     // HIG: clear Liquid Glass is highly translucent; regular keeps a thicker fill for legibility.
@@ -490,16 +284,6 @@ fun Modifier.liquidGlass(
         Modifier
     }
 
-    val positionModifier = if (useRealBlur) {
-        Modifier.onGloballyPositioned { coords ->
-            if (coords.isAttached) {
-                boundsInRoot = coords.boundsInRoot()
-            }
-        }
-    } else {
-        Modifier
-    }
-
     val borderModifier = if (increaseContrast) {
         Modifier.border(width = 1.dp, color = palette.borderStrong, shape = shape)
     } else {
@@ -510,64 +294,39 @@ fun Modifier.liquidGlass(
         )
     }
 
-    this
-        .then(shadowModifier)
-        .then(positionModifier)
-        .clip(shape)
-        .drawBehind {
-            if (backdropLayer != null &&
-                blurLayer != null &&
-                cachedBlurEffect != null &&
-                backdropLayer.size.width > 0 &&
-                backdropLayer.size.height > 0 &&
-                size.width >= 32f &&
-                size.height >= 32f &&
-                !boundsInRoot.isEmpty
-            ) {
-                runCatching {
-                    val targetSize = IntSize(
-                        width = size.width.roundToInt().coerceAtLeast(1),
-                        height = size.height.roundToInt().coerceAtLeast(1),
-                    )
-                    blurLayer.renderEffect = cachedBlurEffect
-                    blurLayer.record(size = targetSize) {
-                        translate(left = -boundsInRoot.left, top = -boundsInRoot.top) {
-                            drawLayer(backdropLayer)
-                        }
-                    }
-                    drawLayer(blurLayer)
-
-                    // The tinted film sits over the blurred backdrop, then the lens layer goes on
-                    // top so the hairline specular is not dimmed by the body fill.
-                    drawRect(brush = bodyBrush)
-
-                    if (lensLayer != null && lensEffect != null) {
-                        val margin = lensMarginPx.roundToInt().coerceAtLeast(1)
-                        val lensSize = IntSize(
-                            width = targetSize.width + margin * 2,
-                            height = targetSize.height + margin * 2,
-                        )
-                        lensLayer.renderEffect = lensEffect
-                        lensLayer.record(size = lensSize) {
-                            translate(
-                                left = -boundsInRoot.left + margin,
-                                top = -boundsInRoot.top + margin,
-                            ) {
-                                drawLayer(backdropLayer)
-                            }
-                        }
-                        translate(left = -margin.toFloat(), top = -margin.toFloat()) {
-                            drawLayer(lensLayer)
-                        }
-                    }
+    // Backdrop pass (Kyant Backdrop): blurred + saturation-lifted shared backdrop,
+    // lens refraction on HIGH tier, then our tinted film and edge lights on the
+    // surface. Without a backdrop (LOW tier / reduced transparency) the same
+    // film draws as a plain translucent fill.
+    val surfaceModifier = if (useRealBlur && backdrop != null) {
+        Modifier.drawPlainBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                blur(blurRadiusPx)
+                colorControls(saturation = saturation)
+                if (useLens) {
+                    lens(lensBandDp.toPx(), lensBandDp.toPx())
                 }
-            } else {
+            },
+            onDrawSurface = {
                 drawRect(brush = bodyBrush)
-            }
-
+                drawRect(brush = edgeLightBrush)
+                drawRect(brush = bottomShadeBrush)
+            },
+        )
+    } else {
+        Modifier.drawBehind {
+            drawRect(brush = bodyBrush)
             drawRect(brush = edgeLightBrush)
             drawRect(brush = bottomShadeBrush)
         }
+    }
+
+    this
+        .then(shadowModifier)
+        .clip(shape)
+        .then(surfaceModifier)
         .then(borderModifier)
 }
 

@@ -1,0 +1,28 @@
+# Third-party notice — Kyant Backdrop (vendored)
+
+The Kotlin sources in this directory (`com.kyant.backdrop`) are vendored from
+**Kyant0/AndroidLiquidGlass** ("Backdrop" — Compose Liquid Glass effects),
+Copyright 2025 Kyant, licensed under the **Apache License, Version 2.0**.
+Full license text: `LICENSE.txt` in this directory.
+Upstream: https://github.com/Kyant0/AndroidLiquidGlass
+
+## Local modifications (for the single-target Android app)
+
+- KMP `expect`/`actual` declarations merged into their Android
+  implementations (`Platform.kt`, `RuntimeShader.kt`,
+  `internal/RenderEffect.kt`).
+- Dropped unused parts: the `drawBackdrop()` facade with its
+  Highlight/Shadow/InnerShadow modifiers, `CanvasBackdrop`,
+  `CombinedBackdrop`, `EmptyBackdrop`, and the internal `Paint`/`Outline`
+  helpers only they used. DPI Mobile's existing rim/shadow styling is kept.
+- `Lens.kt`: removed the optional `io.github.kyant0:shapes`
+  `RoundedRectangularShape` branch (androidx `CornerBasedShape` covers the
+  app's shapes).
+- `internal/LayerRecorder.kt`: replaced the upstream context receiver
+  (needs a newer Kotlin than this project's 2.1.0) with the density from
+  the `DrawScope` receiver — equivalent at the call sites.
+- Stripped `org.intellij.lang.annotations.Language` annotations.
+
+The published Maven artifact (`io.github.kyant0:backdrop-android`) is built
+with Kotlin 2.5 / Compose 1.13, which this project's Kotlin 2.1.0 /
+Compose BOM 2025.02 toolchain cannot consume, hence vendoring.
