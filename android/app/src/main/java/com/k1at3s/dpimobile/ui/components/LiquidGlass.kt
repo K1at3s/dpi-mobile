@@ -432,70 +432,56 @@ fun FloatingGlassIconButton(
 }
 
 /**
- * Very low-frequency muted colour wash behind the content layer so the glass chrome always has
- * a gentle colour/luminance edge to refract, even over otherwise flat canvas areas.
+ * Very low-frequency colour wash behind the content layer so the glass chrome always has
+ * something chromatic to refract, even over otherwise flat canvas areas.
  */
 fun Modifier.ambientCanvasBackground(): Modifier = composed {
     val palette = DpiMobileThemeTokens.palette
-    // Muted, desaturated colour mesh — between the garish neon version and
-    // plain greyscale. Same four midtone hues in both themes (slate blue /
-    // teal / dusty rose / violet-grey); alpha does the rest: fairly strong
-    // over the black canvas so the dark glass contrasts with a coloured
-    // field behind it, washed down over the white canvas into quiet pastels
-    // so the light glass still reads by its rim and shadow. The mid-stop in
-    // each gradient keeps a gentle colour edge for the lens to bend.
-    val topRight = Color(0xFF5A6DA8)
-    val bottomLeft = Color(0xFF3E7C74)
-    val bottomCentre = Color(0xFF9A6472)
-    val topLeft = Color(0xFF77679E)
-    val aTopRight = if (palette.isDark) 0.52f else 0.32f
-    val aBottomLeft = if (palette.isDark) 0.48f else 0.30f
-    val aBottomCentre = if (palette.isDark) 0.42f else 0.28f
-    val aTopLeft = if (palette.isDark) 0.48f else 0.30f
+    // A soft four-point mesh instead of two giant corner washes. The extra variation near the
+    // bottom edge is what the floating tab bar gets to blur and refract; without it the glass
+    // sits on a nearly flat colour and reads as a plain translucent rectangle.
+    // In light theme the backdrop must carry real colour at tab-bar scale, otherwise there is
+    // nothing for the glass to blur/refract and a white translucent bar vanishes on white.
+    // Saturated pastel fields (indigo / orange / mint / violet) mimic colourful app content
+    // scrolling under iOS chrome.
+    // Restored verbatim from the v0.7.0 release palette (bluish dark fields,
+    // pastel light fields) after the neon/greyscale/muted experiments.
+    val topRight = if (palette.isDark) Color(0xFF342C72) else Color(0xFFA9BFFF)
+    val bottomLeft = if (palette.isDark) Color(0xFF0A3F45) else Color(0xFFFFB37C)
+    val bottomCentre = if (palette.isDark) Color(0xFF16345C) else Color(0xFF7FE3C3)
+    val topLeft = if (palette.isDark) Color(0xFF2A1C47) else Color(0xFFC4A6FF)
+    val aTopRight = if (palette.isDark) 0.30f else 0.38f
+    val aBottomLeft = if (palette.isDark) 0.30f else 0.34f
+    val aBottomCentre = if (palette.isDark) 0.30f else 0.32f
+    val aTopLeft = if (palette.isDark) 0.20f else 0.30f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(
             Brush.radialGradient(
-                colorStops = arrayOf(
-                    0f to topRight.copy(alpha = aTopRight),
-                    0.55f to topRight.copy(alpha = aTopRight * 0.45f),
-                    1f to Color.Transparent,
-                ),
+                colors = listOf(topRight.copy(alpha = aTopRight), Color.Transparent),
                 center = Offset(size.width * 0.88f, size.height * 0.04f),
-                radius = size.maxDimension * 0.65f,
+                radius = size.maxDimension * 0.80f,
             ),
         )
         drawRect(
             Brush.radialGradient(
-                colorStops = arrayOf(
-                    0f to bottomLeft.copy(alpha = aBottomLeft),
-                    0.55f to bottomLeft.copy(alpha = aBottomLeft * 0.45f),
-                    1f to Color.Transparent,
-                ),
+                colors = listOf(bottomLeft.copy(alpha = aBottomLeft), Color.Transparent),
                 center = Offset(size.width * 0.06f, size.height * 0.99f),
-                radius = size.maxDimension * 0.60f,
+                radius = size.maxDimension * 0.72f,
             ),
         )
         drawRect(
             Brush.radialGradient(
-                colorStops = arrayOf(
-                    0f to bottomCentre.copy(alpha = aBottomCentre),
-                    0.55f to bottomCentre.copy(alpha = aBottomCentre * 0.45f),
-                    1f to Color.Transparent,
-                ),
+                colors = listOf(bottomCentre.copy(alpha = aBottomCentre), Color.Transparent),
                 center = Offset(size.width * 0.55f, size.height * 1.04f),
-                radius = size.maxDimension * 0.45f,
+                radius = size.maxDimension * 0.40f,
             ),
         )
         drawRect(
             Brush.radialGradient(
-                colorStops = arrayOf(
-                    0f to topLeft.copy(alpha = aTopLeft),
-                    0.55f to topLeft.copy(alpha = aTopLeft * 0.45f),
-                    1f to Color.Transparent,
-                ),
+                colors = listOf(topLeft.copy(alpha = aTopLeft), Color.Transparent),
                 center = Offset(size.width * 0.10f, size.height * 0.08f),
-                radius = size.maxDimension * 0.50f,
+                radius = size.maxDimension * 0.55f,
             ),
         )
     }
