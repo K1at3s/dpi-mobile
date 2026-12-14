@@ -432,33 +432,26 @@ fun FloatingGlassIconButton(
 }
 
 /**
- * Very low-frequency colour wash behind the content layer so the glass chrome always has
- * something chromatic to refract, even over otherwise flat canvas areas.
+ * Very low-frequency monochrome wash behind the content layer so the glass chrome always has
+ * a gentle light/dark edge to refract, even over otherwise flat canvas areas.
  */
 fun Modifier.ambientCanvasBackground(): Modifier = composed {
     val palette = DpiMobileThemeTokens.palette
-    // A soft four-point mesh instead of two giant corner washes. The extra variation near the
-    // bottom edge is what the floating tab bar gets to blur and refract; without it the glass
-    // sits on a nearly flat colour and reads as a plain translucent rectangle.
-    // In light theme the backdrop must carry real colour at tab-bar scale, otherwise there is
-    // nothing for the glass to blur/refract and a white translucent bar vanishes on white.
-    // Saturated pastel fields (indigo / orange / mint / violet) mimic colourful app content
-    // scrolling under iOS chrome.
-    // Dark-theme fields are deliberately saturated/strong: the upstream glass
-    // only reads as "liquid" when the backdrop carries colour edges for the
-    // lens to bend; on near-black flat colour it collapses to plain translucency.
-    // Vivid fields chosen so the (dark or light) glass reads instantly on top:
-    // electric blue / cyan / magenta / violet in dark theme, saturated
-    // counterparts in light theme. The mid-stop in each gradient keeps the
-    // colour boundary defined enough for the lens to visibly bend it.
-    val topRight = if (palette.isDark) Color(0xFF4D5BFF) else Color(0xFF7D9BFF)
-    val bottomLeft = if (palette.isDark) Color(0xFF00B4C8) else Color(0xFFFF9E4D)
-    val bottomCentre = if (palette.isDark) Color(0xFFFF3D7E) else Color(0xFF2FD6B5)
-    val topLeft = if (palette.isDark) Color(0xFF8B3DFF) else Color(0xFFB388FF)
-    val aTopRight = if (palette.isDark) 0.70f else 0.55f
-    val aBottomLeft = if (palette.isDark) 0.65f else 0.50f
-    val aBottomCentre = if (palette.isDark) 0.55f else 0.45f
-    val aTopLeft = if (palette.isDark) 0.60f else 0.50f
+    // Sade (plain) black-and-white mesh: soft grey fields on the canvas, no
+    // colour at all. Dark theme gets light-grey pockets on black; light theme
+    // gets dark-grey pockets on white. Either way the (dark or light) glass
+    // surface contrasts with what is behind it and keeps a luminance edge for
+    // the lens to bend at tab-bar scale — on a perfectly flat canvas the
+    // glass would vanish. The mid-stop in each gradient keeps that edge
+    // defined enough to see without looking like a coloured blob.
+    val topRight = if (palette.isDark) Color(0xFF9A9AA0) else Color(0xFF8E8E93)
+    val bottomLeft = if (palette.isDark) Color(0xFF6E6E73) else Color(0xFF636366)
+    val bottomCentre = if (palette.isDark) Color(0xFFB0B0B5) else Color(0xFFAEAEB2)
+    val topLeft = if (palette.isDark) Color(0xFF55555A) else Color(0xFFC7C7CC)
+    val aTopRight = if (palette.isDark) 0.38f else 0.28f
+    val aBottomLeft = if (palette.isDark) 0.36f else 0.24f
+    val aBottomCentre = if (palette.isDark) 0.30f else 0.32f
+    val aTopLeft = if (palette.isDark) 0.34f else 0.30f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(
