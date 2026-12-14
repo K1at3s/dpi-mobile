@@ -447,42 +447,62 @@ fun Modifier.ambientCanvasBackground(): Modifier = composed {
     // Dark-theme fields are deliberately saturated/strong: the upstream glass
     // only reads as "liquid" when the backdrop carries colour edges for the
     // lens to bend; on near-black flat colour it collapses to plain translucency.
-    val topRight = if (palette.isDark) Color(0xFF3D2E8C) else Color(0xFFA9BFFF)
-    val bottomLeft = if (palette.isDark) Color(0xFF0B5563) else Color(0xFFFFB37C)
-    val bottomCentre = if (palette.isDark) Color(0xFF1B3F7A) else Color(0xFF7FE3C3)
-    val topLeft = if (palette.isDark) Color(0xFF4A2A75) else Color(0xFFC4A6FF)
-    val aTopRight = if (palette.isDark) 0.55f else 0.38f
-    val aBottomLeft = if (palette.isDark) 0.50f else 0.34f
-    val aBottomCentre = if (palette.isDark) 0.45f else 0.32f
-    val aTopLeft = if (palette.isDark) 0.40f else 0.30f
+    // Vivid fields chosen so the (dark or light) glass reads instantly on top:
+    // electric blue / cyan / magenta / violet in dark theme, saturated
+    // counterparts in light theme. The mid-stop in each gradient keeps the
+    // colour boundary defined enough for the lens to visibly bend it.
+    val topRight = if (palette.isDark) Color(0xFF4D5BFF) else Color(0xFF7D9BFF)
+    val bottomLeft = if (palette.isDark) Color(0xFF00B4C8) else Color(0xFFFF9E4D)
+    val bottomCentre = if (palette.isDark) Color(0xFFFF3D7E) else Color(0xFF2FD6B5)
+    val topLeft = if (palette.isDark) Color(0xFF8B3DFF) else Color(0xFFB388FF)
+    val aTopRight = if (palette.isDark) 0.70f else 0.55f
+    val aBottomLeft = if (palette.isDark) 0.65f else 0.50f
+    val aBottomCentre = if (palette.isDark) 0.55f else 0.45f
+    val aTopLeft = if (palette.isDark) 0.60f else 0.50f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(
             Brush.radialGradient(
-                colors = listOf(topRight.copy(alpha = aTopRight), Color.Transparent),
+                colorStops = arrayOf(
+                    0f to topRight.copy(alpha = aTopRight),
+                    0.55f to topRight.copy(alpha = aTopRight * 0.45f),
+                    1f to Color.Transparent,
+                ),
                 center = Offset(size.width * 0.88f, size.height * 0.04f),
-                radius = size.maxDimension * 0.80f,
+                radius = size.maxDimension * 0.65f,
             ),
         )
         drawRect(
             Brush.radialGradient(
-                colors = listOf(bottomLeft.copy(alpha = aBottomLeft), Color.Transparent),
+                colorStops = arrayOf(
+                    0f to bottomLeft.copy(alpha = aBottomLeft),
+                    0.55f to bottomLeft.copy(alpha = aBottomLeft * 0.45f),
+                    1f to Color.Transparent,
+                ),
                 center = Offset(size.width * 0.06f, size.height * 0.99f),
-                radius = size.maxDimension * 0.72f,
+                radius = size.maxDimension * 0.60f,
             ),
         )
         drawRect(
             Brush.radialGradient(
-                colors = listOf(bottomCentre.copy(alpha = aBottomCentre), Color.Transparent),
+                colorStops = arrayOf(
+                    0f to bottomCentre.copy(alpha = aBottomCentre),
+                    0.55f to bottomCentre.copy(alpha = aBottomCentre * 0.45f),
+                    1f to Color.Transparent,
+                ),
                 center = Offset(size.width * 0.55f, size.height * 1.04f),
-                radius = size.maxDimension * 0.40f,
+                radius = size.maxDimension * 0.45f,
             ),
         )
         drawRect(
             Brush.radialGradient(
-                colors = listOf(topLeft.copy(alpha = aTopLeft), Color.Transparent),
+                colorStops = arrayOf(
+                    0f to topLeft.copy(alpha = aTopLeft),
+                    0.55f to topLeft.copy(alpha = aTopLeft * 0.45f),
+                    1f to Color.Transparent,
+                ),
                 center = Offset(size.width * 0.10f, size.height * 0.08f),
-                radius = size.maxDimension * 0.55f,
+                radius = size.maxDimension * 0.50f,
             ),
         )
     }
