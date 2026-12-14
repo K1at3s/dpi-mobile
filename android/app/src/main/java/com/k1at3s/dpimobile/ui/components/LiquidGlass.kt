@@ -190,12 +190,16 @@ fun Modifier.liquidGlass(
     // look milky and unrelated to the upstream glass. FROSTED keeps its
     // identity (heavier blur, denser container, no lens); explicit tints use
     // the upstream LiquidButton hue recipe. MID tier keeps blur-only (no lens).
-    // Reduced-transparency / LOW-tier / no-backdrop fall through to the plain
-    // translucent fill below.
+    // Cam filminin her ekranda (blurli veya statik de) çizilmesi için
+    // arka plana base container rengi her zaman çizilir; ekstra efektler
+    // conditional olarak eklenir. Bu, menülerde sabit kalınca da glass'ın
+    // görünür kalmasını sağlar.
+    val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
+    val baseContainerColor = if (palette.isDark) Color(0xFF121212) else Color(0xFFFAFAFA)
+    val baseContainerAlpha = if (isFrosted) 0.55f else 0.4f
+
     if (useRealBlur && backdrop != null) {
-        val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
-        val containerColor = if (palette.isDark) Color(0xFF121212) else Color(0xFFFAFAFA)
-        val containerAlpha = if (isFrosted) 0.55f else 0.4f
+        // Blurlu/Refractli backdrop efekti varsa üzerine çizilir
         return@composed this
             .clip(shape)
             .then(
@@ -214,12 +218,21 @@ fun Modifier.liquidGlass(
                             drawRect(fillTint, blendMode = BlendMode.Hue)
                             drawRect(fillTint.copy(alpha = 0.75f))
                         } else {
-                            drawRect(containerColor.copy(alpha = containerAlpha))
+                            drawRect(baseContainerColor.copy(alpha = baseContainerAlpha))
                         }
                     },
                 )
             )
     }
+
+    // Backdrop yoksa veya blur desteklenmiyorsa base container rengiyle fallback
+    this
+        .then(shadowModifier)
+        .clip(shape)
+        .drawBehind {
+            drawRect(baseContainerColor.copy(alpha = baseContainerAlpha))
+        }
+        .then(borderModifier)
 
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
     // Surface alpha follows the upstream demo (~40% container colour): with a
