@@ -53,8 +53,11 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightElement
+import com.kyant.backdrop.internal.ShapeProvider
 
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.util.PerfTier
@@ -156,13 +159,15 @@ fun Modifier.liquidGlass(
         backdrop != null &&
         perfTier != PerfTier.LOW
     val variant = if (preferRegularVariant) GlassVariant.REGULAR else glassMode.glassVariant()
-    // HIG: regular blurs enough to protect text while keeping colour shapes recognisable;
-    // clear keeps much more of the backdrop's detail. Oversized radii flatten the material.
+    // Tuned to the upstream Kyant demo recipe (LiquidBottomTabs/LiquidButton):
+    // a light 8dp blur keeps the refracted backdrop readable — heavy blur
+    // (24-34dp) turns the material into opaque fog and hides the lens effect.
+    // FROSTED is the exception: fog is literally its material.
     // MID tier shrinks the radius: blur cost grows with kernel size, and a smaller
     // radius on a mid-range GPU reads nearly identical behind the chrome.
     val baseBlurDp = when (variant) {
-        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 34.dp else 24.dp
-        GlassVariant.CLEAR -> 14.dp
+        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 18.dp else 8.dp
+        GlassVariant.CLEAR -> 8.dp
     }
     val blurDp = baseBlurDp * when (perfTier) {
         PerfTier.HIGH -> 1f
@@ -172,25 +177,37 @@ fun Modifier.liquidGlass(
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
     }
-    // iOS glass lifts backdrop saturation instead of just fogging it. The lift stays modest
-    // in light theme, where a big boost turns the pale backdrop into a murky coloured bar.
-    val saturation = if (palette.isDark) 1.6f else 1.25f
     // Lens refraction is the priciest pass; HIGH tier only (the library also
     // gates it on API 33+ internally). CornerBasedShape guard keeps
-    // non-SDF shapes on the plain blur path instead of throwing.
+    // non-SDF shapes on the plain blur path instead of throwing. Band/amount
+    // follow the upstream demo (tabs: lens(24dp, 24dp)) — an 8-12dp amount
+    // barely bends the backdrop and reads as flat translucency.
     val useLens = perfTier == PerfTier.HIGH && shape is CornerBasedShape
-    val lensBandDp = if (variant == GlassVariant.CLEAR) 12.dp else 8.dp
+    val lensHeightDp = if (variant == GlassVariant.CLEAR) 24.dp else 16.dp
+    val lensAmountDp = 24.dp
 
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
-    // HIG: clear Liquid Glass is highly translucent; regular keeps a thicker fill for legibility.
+    // Surface alpha follows the upstream demo (~40% container colour): with a
+    // real blurred/refracted backdrop behind it, more fill only washes the
+    // glass out to flat white/black. Explicit tint callers keep palette alpha.
     val modeFillBoost = when (variant) {
         GlassVariant.CLEAR -> -0.12f
         GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 0.18f else 0.06f
     }
     val blurAttenuation = if (useRealBlur || fillTint != null) 0f else 0.30f
-    val baseFill = rawFill.copy(
-        alpha = (rawFill.alpha + modeFillBoost + blurAttenuation).coerceIn(0.05f, 0.94f),
-    )
+    val baseFill = if (fillTint != null) {
+        rawFill.copy(
+            alpha = (rawFill.alpha + modeFillBoost + blurAttenuation).coerceIn(0.05f, 0.94f),
+        )
+    } else {
+        val targetAlpha = when (variant) {
+            GlassVariant.CLEAR -> 0.30f
+            GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 0.55f else 0.40f
+        }
+        rawFill.copy(
+            alpha = (targetAlpha + if (useRealBlur) 0f else 0.25f).coerceIn(0.05f, 0.94f),
+        )
+    }
     val topFill = baseFill.copy(
         alpha = (baseFill.alpha * if (palette.isDark) 1.02f else 1.03f).coerceAtMost(0.92f),
     )
@@ -202,10 +219,11 @@ fun Modifier.liquidGlass(
     }
 
     // One soft inner light along the lit edge. iOS chrome is matte: its brightness lives in a
-    // hairline rim, not in a wide gloss or a diagonal catchlight.
+    // hairline rim, not in a wide gloss or a diagonal catchlight. Kept faint now that the
+    // library's specular Highlight draws the real rim (below).
     val (edgeLightTopAlpha, edgeLightBottomAlpha) = when (variant) {
-        GlassVariant.REGULAR -> if (palette.isDark) 0.10f to 0.03f else 0.22f to 0.03f
-        GlassVariant.CLEAR -> if (palette.isDark) 0.14f to 0.04f else 0.30f to 0.04f
+        GlassVariant.REGULAR -> if (palette.isDark) 0.05f to 0.02f else 0.10f to 0.02f
+        GlassVariant.CLEAR -> if (palette.isDark) 0.07f to 0.02f else 0.14f to 0.02f
     }
     val edgeLightBrush = remember(edgeLightTopAlpha, edgeLightBottomAlpha) {
         Brush.verticalGradient(
@@ -294,19 +312,19 @@ fun Modifier.liquidGlass(
         )
     }
 
-    // Backdrop pass (Kyant Backdrop): blurred + saturation-lifted shared backdrop,
-    // lens refraction on HIGH tier, then our tinted film and edge lights on the
-    // surface. Without a backdrop (LOW tier / reduced transparency) the same
-    // film draws as a plain translucent fill.
+    // Backdrop pass (Kyant Backdrop, upstream demo recipe): vibrancy +
+    // light blur + strong lens refraction on HIGH tier, then our tinted film
+    // on the surface. Without a backdrop (LOW tier / reduced transparency)
+    // the same film draws as a plain translucent fill.
     val surfaceModifier = if (useRealBlur && backdrop != null) {
         Modifier.drawPlainBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
+                vibrancy()
                 blur(blurRadiusPx)
-                colorControls(saturation = saturation)
                 if (useLens) {
-                    lens(lensBandDp.toPx(), lensBandDp.toPx())
+                    lens(lensHeightDp.toPx(), lensAmountDp.toPx())
                 }
             },
             onDrawSurface = {
@@ -323,10 +341,21 @@ fun Modifier.liquidGlass(
         }
     }
 
+    // Specular SDF rim (Highlight.Default) — the signature bright edge of the
+    // upstream look. Real-backdrop path only; the plain-fill fallback keeps
+    // just the gradient border below.
+    val highlightShapeProvider = remember(shape) { ShapeProvider { shape } }
+    val highlightModifier = if (useRealBlur && backdrop != null) {
+        Modifier.then(HighlightElement(highlightShapeProvider) { Highlight.Default })
+    } else {
+        Modifier
+    }
+
     this
         .then(shadowModifier)
         .clip(shape)
         .then(surfaceModifier)
+        .then(highlightModifier)
         .then(borderModifier)
 }
 

@@ -12,9 +12,11 @@ Upstream: https://github.com/Kyant0/AndroidLiquidGlass
   implementations (`Platform.kt`, `RuntimeShader.kt`,
   `internal/RenderEffect.kt`).
 - Dropped unused parts: the `drawBackdrop()` facade with its
-  Highlight/Shadow/InnerShadow modifiers, `CanvasBackdrop`,
-  `CombinedBackdrop`, `EmptyBackdrop`, and the internal `Paint`/`Outline`
-  helpers only they used. DPI Mobile's existing rim/shadow styling is kept.
+  Shadow/InnerShadow modifiers, `CanvasBackdrop`, `CombinedBackdrop`, and
+  `EmptyBackdrop`. The Highlight modifier (specular SDF rim) and its internal
+  `Paint`/`Outline` helpers are vendored too — DPI Mobile applies
+  `Highlight.Default` directly instead of through the facade, keeping its own
+  gradient border/shadow styling underneath.
 - `Lens.kt`: removed the optional `io.github.kyant0:shapes`
   `RoundedRectangularShape` branch (androidx `CornerBasedShape` covers the
   app's shapes).
