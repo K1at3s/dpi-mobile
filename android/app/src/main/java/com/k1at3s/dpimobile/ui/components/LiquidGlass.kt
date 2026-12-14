@@ -432,26 +432,26 @@ fun FloatingGlassIconButton(
 }
 
 /**
- * Very low-frequency monochrome wash behind the content layer so the glass chrome always has
- * a gentle light/dark edge to refract, even over otherwise flat canvas areas.
+ * Very low-frequency muted colour wash behind the content layer so the glass chrome always has
+ * a gentle colour/luminance edge to refract, even over otherwise flat canvas areas.
  */
 fun Modifier.ambientCanvasBackground(): Modifier = composed {
     val palette = DpiMobileThemeTokens.palette
-    // Sade (plain) black-and-white mesh: soft grey fields on the canvas, no
-    // colour at all. Dark theme gets light-grey pockets on black; light theme
-    // gets dark-grey pockets on white. Either way the (dark or light) glass
-    // surface contrasts with what is behind it and keeps a luminance edge for
-    // the lens to bend at tab-bar scale — on a perfectly flat canvas the
-    // glass would vanish. The mid-stop in each gradient keeps that edge
-    // defined enough to see without looking like a coloured blob.
-    val topRight = if (palette.isDark) Color(0xFF9A9AA0) else Color(0xFF8E8E93)
-    val bottomLeft = if (palette.isDark) Color(0xFF6E6E73) else Color(0xFF636366)
-    val bottomCentre = if (palette.isDark) Color(0xFFB0B0B5) else Color(0xFFAEAEB2)
-    val topLeft = if (palette.isDark) Color(0xFF55555A) else Color(0xFFC7C7CC)
-    val aTopRight = if (palette.isDark) 0.38f else 0.28f
-    val aBottomLeft = if (palette.isDark) 0.36f else 0.24f
-    val aBottomCentre = if (palette.isDark) 0.30f else 0.32f
-    val aTopLeft = if (palette.isDark) 0.34f else 0.30f
+    // Muted, desaturated colour mesh — between the garish neon version and
+    // plain greyscale. Same four midtone hues in both themes (slate blue /
+    // teal / dusty rose / violet-grey); alpha does the rest: fairly strong
+    // over the black canvas so the dark glass contrasts with a coloured
+    // field behind it, washed down over the white canvas into quiet pastels
+    // so the light glass still reads by its rim and shadow. The mid-stop in
+    // each gradient keeps a gentle colour edge for the lens to bend.
+    val topRight = Color(0xFF5A6DA8)
+    val bottomLeft = Color(0xFF3E7C74)
+    val bottomCentre = Color(0xFF9A6472)
+    val topLeft = Color(0xFF77679E)
+    val aTopRight = if (palette.isDark) 0.52f else 0.32f
+    val aBottomLeft = if (palette.isDark) 0.48f else 0.30f
+    val aBottomCentre = if (palette.isDark) 0.42f else 0.28f
+    val aTopLeft = if (palette.isDark) 0.48f else 0.30f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(
