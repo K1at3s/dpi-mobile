@@ -807,6 +807,17 @@ internal fun FloatingLiquidGlassTabBar(
                         innerShadow = {
                             InnerShadow(radius = 8.dp * pillProgress, alpha = pillProgress)
                         },
+                        onDrawSurface = {
+                            // Upstream LiquidBottomTabs resting pill: a subtle tint
+                            // that keeps the selected-tab glass indicator visible
+                            // at rest, then fades out as the press/lens takes over.
+                            drawRect(
+                                if (palette.isDark) Color.White.copy(alpha = 0.1f)
+                                else Color.Black.copy(alpha = 0.1f),
+                                alpha = 1f - pillProgress,
+                            )
+                            drawRect(Color.Black.copy(alpha = 0.03f * pillProgress))
+                        },
                     )
                     else -> Modifier.background(
                         palette.surfaceRaised.copy(alpha = 0.35f),
