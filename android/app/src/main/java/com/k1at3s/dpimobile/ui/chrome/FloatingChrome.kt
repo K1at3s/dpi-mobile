@@ -109,9 +109,7 @@ import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
 import com.k1at3s.dpimobile.ui.components.LocalPerfTier
 import com.k1at3s.dpimobile.util.PerfTier
 import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
@@ -788,32 +786,16 @@ internal fun FloatingLiquidGlassTabBar(
                     },
             ) {
                 // Sliding active tab indicator — upstream LiquidBottomTabs pill:
-                // a glass capsule whose Highlight/Shadow/InnerShadow and lens
-                // refraction fade in with press progress. The pill renders the
-                // SAME vibrancy+blur+film stack as the bar surface underneath
-                // it (mirroring liquidGlass()), so at rest it is seamlessly
-                // invisible against the bar instead of showing the raw dark
-                // backdrop as a black capsule; while dragging, the extra lens
-                // pass bends that surface with chromatic aberration.
-                val pillGlassMode = LocalGlassMode.current
-                val pillIsFrosted = pillGlassMode == GlassMode.FROSTED
-                val pillBlurDp = (if (pillIsFrosted) 18.dp else 8.dp) *
-                    if (pillPerfTier == PerfTier.MID) 0.55f else 1f
-                val pillFilmColor = if (palette.isDark) Color.White else Color(0xFF848CA0)
-                val pillFilmAlpha = when {
-                    palette.isDark && pillIsFrosted -> 0.42f
-                    palette.isDark -> 0.28f
-                    pillIsFrosted -> 0.58f
-                    else -> 0.42f
-                }
+                // a lens-only glass capsule (chromatic aberration) whose
+                // Highlight/Shadow/InnerShadow fade in with press progress. At
+                // rest the pill is transparent; the selected tab's accent tint
+                // carries the affordance, as upstream.
                 val pillModifier = when {
                     reduceTransparency -> Modifier.background(palette.surfaceRaised, CircleShape)
                     pillBackdrop != null && pillPerfTier != PerfTier.LOW -> Modifier.drawBackdrop(
                         backdrop = pillBackdrop,
                         shape = { CircleShape },
                         effects = {
-                            vibrancy()
-                            blur(with(density) { pillBlurDp.toPx() })
                             lens(
                                 10.dp.toPx() * pillProgress,
                                 14.dp.toPx() * pillProgress,
@@ -824,9 +806,6 @@ internal fun FloatingLiquidGlassTabBar(
                         shadow = { Shadow(alpha = pillProgress) },
                         innerShadow = {
                             InnerShadow(radius = 8.dp * pillProgress, alpha = pillProgress)
-                        },
-                        onDrawSurface = {
-                            drawRect(pillFilmColor.copy(alpha = pillFilmAlpha))
                         },
                     )
                     else -> Modifier.background(

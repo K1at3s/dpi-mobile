@@ -194,21 +194,8 @@ fun Modifier.liquidGlass(
     // translucent fill below.
     if (useRealBlur && backdrop != null) {
         val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
-        // Mid-tone film in BOTH themes, NOT the upstream demo's near-black /
-        // near-white containers. Upstream photographs are busy and bright, so
-        // those extremes still read as glass there; over our flat canvas a
-        // black film on black (dark theme) or a white film on white pastels
-        // (light theme) vanishes completely. Instead the film lands at a
-        // medium tone against either canvas: white ~28% over the blurred
-        // v0.7.0 navy fields (dark), slate-grey ~42% over the pale pastel
-        // fields (light) — neither pale nor black, unmistakably present.
-        val containerColor = if (palette.isDark) Color.White else Color(0xFF848CA0)
-        val containerAlpha = when {
-            palette.isDark && isFrosted -> 0.42f
-            palette.isDark -> 0.28f
-            isFrosted -> 0.58f
-            else -> 0.42f
-        }
+        val containerColor = if (palette.isDark) Color(0xFF121212) else Color(0xFFFAFAFA)
+        val containerAlpha = if (isFrosted) 0.55f else 0.4f
         return@composed this
             .clip(shape)
             .then(
