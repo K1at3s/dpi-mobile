@@ -17,7 +17,8 @@ fun BackdropEffectScope.lens(
     @FloatRange(from = 0.0) refractionHeight: Float,
     @FloatRange(from = 0.0) refractionAmount: Float,
     depthEffect: Boolean = false,
-    chromaticAberration: Boolean = false
+    chromaticAberration: Boolean = false,
+    @FloatRange(from = 0.0) dispersionIntensity: Float = 1f,
 ) {
     if (!isRuntimeShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
@@ -26,15 +27,18 @@ fun BackdropEffectScope.lens(
     // draw() re-applies effects once a real size is known.
     if (size.isUnspecified) return
 
+    val effectiveHeight = refractionHeight.fastCoerceAtMost((size.minDimension * 0.48f).fastCoerceAtLeast(1f))
+    val useDispersion = chromaticAberration && dispersionIntensity > 0f
+
     if (padding > 0f) {
-        padding = (padding - refractionHeight).fastCoerceAtLeast(0f)
+        padding = (padding - effectiveHeight).fastCoerceAtLeast(0f)
     }
 
     val cornerRadii = cornerRadii
     val effect =
         if (cornerRadii != null) {
             val shader =
-                if (!chromaticAberration) {
+                if (!useDispersion) {
                     obtainRuntimeShader(
                         "Refraction",
                         RoundedRectRefractionShaderString
@@ -49,11 +53,11 @@ fun BackdropEffectScope.lens(
                 setFloatUniform("size", size.width, size.height)
                 setFloatUniform("offset", -padding, -padding)
                 setFloatUniform("cornerRadii", cornerRadii)
-                setFloatUniform("refractionHeight", refractionHeight)
+                setFloatUniform("refractionHeight", effectiveHeight)
                 setFloatUniform("refractionAmount", -refractionAmount)
                 setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
-                if (chromaticAberration) {
-                    setFloatUniform("chromaticAberration", 1f)
+                if (useDispersion) {
+                    setFloatUniform("chromaticAberration", dispersionIntensity)
                 }
             }
             RuntimeShaderEffect(shader, "content")

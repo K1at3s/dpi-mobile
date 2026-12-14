@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,8 +51,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -65,12 +68,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -88,6 +93,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -106,11 +112,14 @@ import com.k1at3s.dpimobile.ui.components.DpiMobileMotion
 import com.k1at3s.dpimobile.ui.components.liquidGlass
 import com.k1at3s.dpimobile.ui.components.springPress
 import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
+import com.k1at3s.dpimobile.ui.components.LocalGlassLightAngle
 import com.k1at3s.dpimobile.ui.components.LocalPerfTier
+import com.k1at3s.dpimobile.ui.components.liquidGlassHighlight
 import com.k1at3s.dpimobile.util.PerfTier
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.k1at3s.dpimobile.ui.i18n.LocalDpiMobileStrings
@@ -679,95 +688,149 @@ internal fun FloatingLiquidGlassTabBar(
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val effectiveReduceMotion = reduceMotion || LocalReduceMotion.current
+    val glassMode = LocalGlassMode.current
+    val screenBackdrop = LocalGlassBackdropLayer.current
+    val lightAngleState = LocalGlassLightAngle.current
+    val perfTier = LocalPerfTier.current
     val tabs = MainTab.entries
     val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
 
     val currentActiveTab by rememberUpdatedState(activeTab)
+    val currentSelectedIndex by rememberUpdatedState(selectedIndex)
     val currentOnSelect by rememberUpdatedState(onSelect)
 
-    Box(
+    val useRealGlass = !reduceTransparency &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        screenBackdrop != null &&
+        perfTier != PerfTier.LOW &&
+        glassMode != GlassMode.OFF
+    val useLiquidDroplet = useRealGlass &&
+        !effectiveReduceMotion &&
+        perfTier == PerfTier.HIGH &&
+        glassMode != GlassMode.FROSTED
+    val tabBarContentBackdrop = rememberLayerBackdrop()
+    val innerPadding = if (isLandscape) 3.dp else 4.dp
+
+    BoxWithConstraints(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .widthIn(max = if (isLandscape) 360.dp else 420.dp)
             .fillMaxWidth()
-            .height(if (isLandscape) 50.dp else 62.dp)
-            .chromeGlassSurface(
-                reduceTransparency = reduceTransparency,
-                increaseContrast = increaseContrast,
-                shape = CircleShape,
-            ),
+            .height(if (isLandscape) 50.dp else 62.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BoxWithConstraints(
+        val innerWidth = (maxWidth - innerPadding * 2).coerceAtLeast(0.dp)
+        val innerHeight = (maxHeight - innerPadding * 2).coerceAtLeast(0.dp)
+        val tabWidth = innerWidth / tabs.size
+        val tabHeight = innerHeight
+        val tabWidthPx = with(density) { tabWidth.toPx() }
+        val maxLensOffsetPx = (tabWidthPx * (tabs.size - 1)).coerceAtLeast(0f)
+
+        var dragLensOffsetPx by remember { mutableFloatStateOf(Float.NaN) }
+        var draggedHoveredIndex by remember { mutableIntStateOf(selectedIndex) }
+        var pressedTabIndex by remember { mutableIntStateOf(-1) }
+        val isDragging = !dragLensOffsetPx.isNaN()
+        val isPressingActive = pressedTabIndex == selectedIndex
+        val targetOffset = tabWidth * selectedIndex
+        val animatedLensOffset by animateDpAsState(
+            targetValue = targetOffset,
+            animationSpec = if (effectiveReduceMotion) tween(150) else DpiMobileMotion.tabLensSpring,
+            label = "tabLensOffset",
+        )
+        val effectiveLensOffset = if (isDragging) {
+            with(density) { dragLensOffsetPx.toDp() }
+        } else {
+            animatedLensOffset
+        }
+
+        val travelFraction = if (!effectiveReduceMotion && !isDragging && tabWidth.value > 0f) {
+            (abs(animatedLensOffset.value - targetOffset.value) / tabWidth.value).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+
+        // Lift the floating refractive liquid droplet while dragging, pressing,
+        // or gliding between tabs — mirroring iOS 26 / Kyant LiquidBottomTabs.
+        val dropletTargetLift = when {
+            effectiveReduceMotion -> 0f
+            isDragging -> 1f
+            travelFraction > 0.04f -> (travelFraction * 1.45f).coerceIn(0.45f, 1f)
+            isPressingActive -> 0.78f
+            else -> 0f
+        }
+        val dropletLift by animateFloatAsState(
+            targetValue = dropletTargetLift,
+            animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f),
+            label = "tabDropletLift",
+        )
+
+        val dropletScaleX by animateFloatAsState(
+            targetValue = when {
+                effectiveReduceMotion -> 1f
+                isDragging -> 1.15f
+                travelFraction > 0.04f -> 1f + travelFraction * 0.12f
+                isPressingActive -> 1.07f
+                else -> 1f
+            },
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
+            label = "tabDropletScaleX",
+        )
+        val dropletScaleY by animateFloatAsState(
+            targetValue = when {
+                effectiveReduceMotion -> 1f
+                isDragging -> 1.10f
+                travelFraction > 0.04f -> 1f + travelFraction * 0.04f
+                isPressingActive -> 1.05f
+                else -> 1f
+            },
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
+            label = "tabDropletScaleY",
+        )
+
+        val showDroplet = useLiquidDroplet && dropletLift > 0.01f
+        val visualActiveIndex = if (isDragging) draggedHoveredIndex else selectedIndex
+
+        // Layer 1: Base Liquid Glass capsule + resting active pill + tab items.
+        // Recorded into tabBarContentBackdrop only while the lifted droplet is
+        // visible so there is zero extra offscreen recording cost at rest.
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(if (isLandscape) 3.dp else 4.dp),
+                .then(
+                    if (showDroplet) {
+                        Modifier.layerBackdrop(tabBarContentBackdrop)
+                    } else {
+                        Modifier
+                    },
+                )
+                .chromeGlassSurface(
+                    reduceTransparency = reduceTransparency,
+                    increaseContrast = increaseContrast,
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            val tabWidth = maxWidth / tabs.size
-            val tabHeight = maxHeight
-            val tabWidthPx = with(density) { tabWidth.toPx() }
-            val maxLensOffsetPx = (tabWidthPx * (tabs.size - 1)).coerceAtLeast(0f)
-
-            var dragLensOffsetPx by remember { mutableFloatStateOf(Float.NaN) }
-            val isDragging = !dragLensOffsetPx.isNaN()
-            val targetOffset = tabWidth * selectedIndex
-            val animatedLensOffset by animateDpAsState(
-                targetValue = targetOffset,
-                animationSpec = if (effectiveReduceMotion) tween(150) else DpiMobileMotion.tabLensSpring,
-                label = "tabLensOffset",
-            )
-            val effectiveLensOffset = if (isDragging) {
-                with(density) { dragLensOffsetPx.toDp() }
-            } else {
-                animatedLensOffset
-            }
-
-            val dragScaleX by animateFloatAsState(
-                targetValue = if (isDragging && !effectiveReduceMotion) 1.18f else 1f,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
-                label = "tabLensDragScaleX",
-            )
-            val dragScaleY by animateFloatAsState(
-                targetValue = if (isDragging && !effectiveReduceMotion) 1.08f else 1f,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
-                label = "tabLensDragScaleY",
-            )
-
-            val travelFraction = if (!effectiveReduceMotion && !isDragging && tabWidth.value > 0f) {
-                (abs(animatedLensOffset.value - targetOffset.value) / tabWidth.value).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-            val lensStretchX = dragScaleX * (1f + travelFraction * 0.06f)
-            val lensSquashY = dragScaleY * (1f - travelFraction * 0.02f)
-
-            // Upstream pill press progress: drives the pill's lens amount and
-            // Highlight/Shadow/InnerShadow alphas (zero at rest, full while
-            // dragging), exactly like LiquidBottomTabs' damped press progress.
-            val pillProgress by animateFloatAsState(
-                targetValue = if (isDragging && !effectiveReduceMotion) 1f else 0f,
-                animationSpec = spring(dampingRatio = 0.6f, stiffness = 320f),
-                label = "tabPillPress",
-            )
-            val pillBackdrop = LocalGlassBackdropLayer.current
-            val pillPerfTier = LocalPerfTier.current
-
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(innerPadding)
                     .pointerInput(tabs.size, tabWidthPx, isRtl) {
                         if (tabWidthPx <= 0f) return@pointerInput
-                        var hoveredIdx = selectedIndex
+                        var hoveredIdx = currentSelectedIndex
                         detectHorizontalDragGestures(
                             onDragStart = { startOffset ->
-                                hoveredIdx = selectedIndex
+                                hoveredIdx = currentSelectedIndex
+                                draggedHoveredIndex = currentSelectedIndex
                                 val rawOffset = startOffset.x - tabWidthPx * 0.5f
                                 dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
                                     .coerceIn(0f, maxLensOffsetPx)
                             },
                             onDragEnd = {
                                 val target = tabs[hoveredIdx.coerceIn(0, tabs.lastIndex)]
-                                if (target != currentActiveTab) currentOnSelect(target)
+                                if (target != currentActiveTab) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    currentOnSelect(target)
+                                }
                                 dragLensOffsetPx = Float.NaN
                             },
                             onDragCancel = {
@@ -780,68 +843,58 @@ internal fun FloatingLiquidGlassTabBar(
                                 dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
                                     .coerceIn(0f, maxLensOffsetPx)
                                 val rawIdx = (x / tabWidthPx).toInt().coerceIn(0, tabs.lastIndex)
-                                hoveredIdx = if (isRtl) tabs.lastIndex - rawIdx else rawIdx
+                                val nextIdx = if (isRtl) tabs.lastIndex - rawIdx else rawIdx
+                                if (nextIdx != hoveredIdx) {
+                                    hoveredIdx = nextIdx
+                                    draggedHoveredIndex = nextIdx
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                             },
                         )
                     },
             ) {
-                // Sliding active tab indicator — upstream LiquidBottomTabs pill:
-                // a lens-only glass capsule (chromatic aberration) whose
-                // Highlight/Shadow/InnerShadow fade in with press progress. At
-                // rest the pill is transparent; the selected tab's accent tint
-                // carries the affordance, as upstream.
-                val pillModifier = when {
-                    reduceTransparency -> Modifier.background(palette.surfaceRaised, CircleShape)
-                    pillBackdrop != null && pillPerfTier != PerfTier.LOW -> Modifier.drawBackdrop(
-                        backdrop = pillBackdrop,
-                        shape = { CircleShape },
-                        effects = {
-                            lens(
-                                10.dp.toPx() * pillProgress,
-                                14.dp.toPx() * pillProgress,
-                                chromaticAberration = true,
+                // Resting active tab glass pill (fades seamlessly into the lifted
+                // optical droplet when pressing, dragging, or switching tabs).
+                val restingAlpha = if (useLiquidDroplet) (1f - dropletLift).coerceIn(0f, 1f) else 1f
+                if (restingAlpha > 0.01f) {
+                    val restingFill = when {
+                        reduceTransparency -> palette.surfaceRaised
+                        palette.isDark -> Color.White.copy(alpha = 0.13f * restingAlpha)
+                        else -> Color.White.copy(alpha = 0.72f * restingAlpha)
+                    }
+                    val restingBorderBrush = remember(palette.isDark, restingAlpha, reduceTransparency) {
+                        if (reduceTransparency) {
+                            Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                        } else if (palette.isDark) {
+                            Brush.verticalGradient(
+                                0.0f to Color.White.copy(alpha = 0.28f * restingAlpha),
+                                0.5f to Color.White.copy(alpha = 0.06f * restingAlpha),
+                                1.0f to Color.White.copy(alpha = 0.14f * restingAlpha),
                             )
-                        },
-                        highlight = { Highlight.Default.copy(alpha = pillProgress) },
-                        shadow = { Shadow(alpha = pillProgress) },
-                        innerShadow = {
-                            InnerShadow(radius = 8.dp * pillProgress, alpha = pillProgress)
-                        },
-                        onDrawSurface = {
-                            // Upstream LiquidBottomTabs resting pill: a subtle tint
-                            // that keeps the selected-tab glass indicator visible
-                            // at rest, then fades out as the press/lens takes over.
-                            drawRect(
-                                if (palette.isDark) Color.White.copy(alpha = 0.1f)
-                                else Color.Black.copy(alpha = 0.1f),
-                                alpha = 1f - pillProgress,
+                        } else {
+                            Brush.verticalGradient(
+                                0.0f to Color.White.copy(alpha = 0.90f * restingAlpha),
+                                0.5f to Color(0xFF2E4059).copy(alpha = 0.06f * restingAlpha),
+                                1.0f to Color(0xFF2E4059).copy(alpha = 0.14f * restingAlpha),
                             )
-                            drawRect(Color.Black.copy(alpha = 0.03f * pillProgress))
-                        },
-                    )
-                    else -> Modifier.background(
-                        palette.surfaceRaised.copy(alpha = 0.35f),
-                        CircleShape,
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(effectiveLensOffset.roundToPx(), 0) }
+                            .width(tabWidth)
+                            .height(tabHeight)
+                            .clip(CircleShape)
+                            .background(restingFill)
+                            .border(width = 0.75.dp, brush = restingBorderBrush, shape = CircleShape),
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .offset { IntOffset(effectiveLensOffset.roundToPx(), 0) }
-                        .width(tabWidth)
-                        .height(tabHeight)
-                        .graphicsLayer {
-                            scaleX = lensStretchX
-                            scaleY = lensSquashY
-                        }
-                        .then(pillModifier),
-                )
 
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    tabs.forEach { tab ->
+                    tabs.forEachIndexed { index, tab ->
                         val statusDotColor = when {
                             tab == MainTab.TUNNEL && tunnelPhase == TunnelPhase.CONNECTED ->
                                 if (pendingReconnect) palette.warning else palette.signal
@@ -851,10 +904,17 @@ internal fun FloatingLiquidGlassTabBar(
                         }
                         FloatingTabBarItem(
                             tab = tab,
-                            selected = tab == activeTab,
+                            selected = index == visualActiveIndex,
                             statusDotColor = statusDotColor,
                             isLandscape = isLandscape,
                             reduceMotion = effectiveReduceMotion,
+                            onPressChanged = { pressed ->
+                                if (pressed) {
+                                    pressedTabIndex = index
+                                } else if (pressedTabIndex == index) {
+                                    pressedTabIndex = -1
+                                }
+                            },
                             onSelect = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(tab)
@@ -862,6 +922,75 @@ internal fun FloatingLiquidGlassTabBar(
                         )
                     }
                 }
+            }
+        }
+
+        // Layer 2: Lifted interactive Liquid Glass droplet overlay.
+        // Refracts and magnifies the tab bar icons & labels directly beneath it
+        // with RGB chromatic dispersion, directional specular bevel, and jelly
+        // scale locked via drawBackdrop's layerBlock (InverseLayerScope).
+        if (showDroplet) {
+            val isDark = palette.isDark
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(effectiveLensOffset.roundToPx(), 0) }
+                        .width(tabWidth)
+                        .height(tabHeight)
+                        .drawBackdrop(
+                            backdrop = tabBarContentBackdrop,
+                            shape = { CircleShape },
+                            effects = {
+                                lens(
+                                    refractionHeight = 11.dp.toPx() * dropletLift,
+                                    refractionAmount = 18.dp.toPx() * dropletLift,
+                                    depthEffect = true,
+                                    chromaticAberration = true,
+                                    dispersionIntensity = 1.0f,
+                                )
+                            },
+                            highlight = {
+                                liquidGlassHighlight(
+                                    isDark = isDark,
+                                    isFrosted = false,
+                                    isClear = true,
+                                    angle = lightAngleState.value,
+                                    alpha = dropletLift,
+                                )
+                            },
+                            shadow = {
+                                Shadow(
+                                    radius = 14.dp,
+                                    offset = DpOffset(0.dp, 4.dp),
+                                    color = Color.Black.copy(alpha = (if (isDark) 0.42f else 0.16f) * dropletLift),
+                                )
+                            },
+                            innerShadow = {
+                                InnerShadow(
+                                    radius = 6.dp * dropletLift,
+                                    offset = DpOffset(0.dp, 1.dp),
+                                    color = Color.White.copy(alpha = (if (isDark) 0.22f else 0.55f) * dropletLift),
+                                    blendMode = if (isDark) BlendMode.Plus else DrawScope.DefaultBlendMode,
+                                )
+                            },
+                            layerBlock = {
+                                scaleX = dropletScaleX
+                                scaleY = dropletScaleY
+                            },
+                            onDrawSurface = {
+                                drawRect(
+                                    color = Color.White.copy(
+                                        alpha = (if (isDark) 0.06f else 0.12f) * dropletLift,
+                                    ),
+                                )
+                            },
+                        ),
+                )
             }
         }
     }
@@ -874,12 +1003,20 @@ private fun RowScope.FloatingTabBarItem(
     statusDotColor: Color?,
     isLandscape: Boolean,
     reduceMotion: Boolean,
+    onPressChanged: (Boolean) -> Unit,
     onSelect: () -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
     val tabLabel = tab.label(strings)
     val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    LaunchedEffect(isPressed) {
+        onPressChanged(isPressed)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onPressChanged(false) }
+    }
     val tint by animateColorAsState(
         targetValue = if (selected) palette.accent else palette.inkMuted,
         animationSpec = tween(if (reduceMotion) 150 else 180),

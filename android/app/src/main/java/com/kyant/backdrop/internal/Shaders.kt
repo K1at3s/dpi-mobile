@@ -74,7 +74,8 @@ half4 main(float2 coord) {
     
     float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
-    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * normalize(centeredCoord));
+    float2 radialDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
+    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * radialDir);
     
     float2 refractedCoord = coord + d * grad;
     return content.eval(refractedCoord);
@@ -110,10 +111,14 @@ half4 main(float2 coord) {
     
     float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
-    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * normalize(centeredCoord));
+    float2 radialDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
+    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * radialDir);
     
     float2 refractedCoord = coord + d * grad;
-    float dispersionIntensity = chromaticAberration * ((centeredCoord.x * centeredCoord.y) / (halfSize.x * halfSize.y));
+    float cornerFactor = (centeredCoord.x * centeredCoord.y) / max(halfSize.x * halfSize.y, 1.0);
+    float edgeFactor = 1.0 - (-sd / refractionHeight);
+    float edgeSign = cornerFactor >= 0.0 ? 1.0 : -1.0;
+    float dispersionIntensity = chromaticAberration * (cornerFactor * 0.85 + edgeSign * edgeFactor * edgeFactor * 0.22);
     float2 dispersedCoord = d * grad * dispersionIntensity;
     
     half4 color = half4(0.0);
@@ -195,4 +200,32 @@ half4 main(float2 coord) {
     float intensity = pow(abs(d), falloff);
     float t = step(0.0, d);
     return half4(t, t, t, 1.0) * intensity;
+}"""
+
+internal const val LiquidGlassHighlightShaderString = """
+uniform float2 size;
+uniform float4 cornerRadii;
+layout(color) uniform half4 primaryColor;
+layout(color) uniform half4 secondaryColor;
+layout(color) uniform half4 ambientColor;
+uniform float angle;
+uniform float falloff;
+
+$RoundedRectSDF
+
+half4 main(float2 coord) {
+    float2 halfSize = size * 0.5;
+    float2 centeredCoord = coord - halfSize;
+    float radius = radiusAt(centeredCoord, cornerRadii);
+
+    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+    float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
+    float2 lightDir = float2(cos(angle), sin(angle));
+    // Screen coordinates have +y downward, so the top-left rim has grad near (-0.707, -0.707).
+    // Negative dot faces the primary top-left light; positive dot is the opposite crystal bounce.
+    float d = dot(grad, lightDir);
+    float primary = -d > 0.0 ? pow(-d, falloff) : 0.0;
+    float bounce = d > 0.0 ? pow(d, falloff * 1.15) : 0.0;
+    float ambient = max(1.0 - primary - bounce, 0.0);
+    return primaryColor * primary + secondaryColor * bounce + ambientColor * ambient;
 }"""

@@ -14,6 +14,7 @@ import com.kyant.backdrop.RuntimeShader
 import com.kyant.backdrop.RuntimeShaderCache
 import com.kyant.backdrop.internal.AmbientHighlightShaderString
 import com.kyant.backdrop.internal.DefaultHighlightShaderString
+import com.kyant.backdrop.internal.LiquidGlassHighlightShaderString
 import com.kyant.backdrop.isRuntimeShaderSupported
 import kotlin.math.PI
 
@@ -92,6 +93,43 @@ interface HighlightStyle {
                     setFloatUniform("cornerRadii", getCornerRadii(shape))
                     setFloatUniform("angle", 45f * (PI / 180f).toFloat())
                     setFloatUniform("falloff", 1f)
+                }
+            } else {
+                null
+            }
+        }
+    }
+
+    @Immutable
+    data class LiquidGlass(
+        val primaryColor: Color = Color.White.copy(alpha = 0.78f),
+        val secondaryColor: Color = Color.White.copy(alpha = 0.42f),
+        val ambientColor: Color = Color.White.copy(alpha = 0.12f),
+        val fallbackColor: Color = Color.White.copy(alpha = 0.34f),
+        override val blendMode: BlendMode = BlendMode.Plus,
+        val angle: Float = 45f,
+        @param:FloatRange(from = 0.0) val falloff: Float = 1.75f
+    ) : HighlightStyle {
+
+        override val color: Color
+            get() = if (isRuntimeShaderSupported()) Color.White else fallbackColor
+
+        override fun DrawScope.createShader(
+            shape: Shape,
+            runtimeShaderCache: RuntimeShaderCache
+        ): RuntimeShader? {
+            return if (isRuntimeShaderSupported()) {
+                runtimeShaderCache.obtainRuntimeShader(
+                    "LiquidGlass",
+                    LiquidGlassHighlightShaderString
+                ).apply {
+                    setFloatUniform("size", size.width, size.height)
+                    setFloatUniform("cornerRadii", getCornerRadii(shape))
+                    setColorUniform("primaryColor", primaryColor)
+                    setColorUniform("secondaryColor", secondaryColor)
+                    setColorUniform("ambientColor", ambientColor)
+                    setFloatUniform("angle", angle * (PI / 180f).toFloat())
+                    setFloatUniform("falloff", falloff)
                 }
             } else {
                 null

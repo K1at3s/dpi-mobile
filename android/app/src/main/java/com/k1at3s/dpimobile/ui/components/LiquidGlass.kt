@@ -51,11 +51,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.DpOffset
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightStyle
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
 
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.util.PerfTier
@@ -64,6 +74,8 @@ import com.k1at3s.dpimobile.ui.theme.DpiMobileThemeTokens
 val LocalBottomChromePadding = compositionLocalOf { 100.dp }
 val LocalTopOverlayPadding = compositionLocalOf { 0.dp }
 val LocalGlassBackdropLayer = compositionLocalOf<LayerBackdrop?> { null }
+val LocalCanvasGlassBackdropLayer = compositionLocalOf<LayerBackdrop?> { null }
+val LocalGlassLightAngle = compositionLocalOf<State<Float>> { mutableFloatStateOf(45f) }
 val LocalReduceTransparency = compositionLocalOf { false }
 val LocalIncreaseContrast = compositionLocalOf { false }
 val LocalReduceMotion = compositionLocalOf { false }
@@ -130,6 +142,8 @@ fun Modifier.liquidGlass(
     rimTint: Color? = null,
     fillTint: Color? = null,
     preferRegularVariant: Boolean = false,
+    layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
+    exportedBackdrop: LayerBackdrop? = null,
 ): Modifier = composed {
     val palette = DpiMobileThemeTokens.palette
     val reduceTransparency = LocalReduceTransparency.current
@@ -140,95 +154,191 @@ fun Modifier.liquidGlass(
         val solidFill = if (palette.isDark) Color(0xEB1C1C1E) else Color(0xF2FFFFFF)
         val borderColor = if (increaseContrast) palette.borderStrong else palette.border
         return@composed this
+            .then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
             .clip(shape)
             .background(solidFill)
             .border(width = 1.dp, color = borderColor, shape = shape)
     }
 
-    val backdrop = LocalGlassBackdropLayer.current
+    val backdrop = LocalGlassBackdropLayer.current ?: LocalCanvasGlassBackdropLayer.current
+    val lightAngleState = LocalGlassLightAngle.current
     val density = LocalDensity.current
     val perfTier = LocalPerfTier.current
     // LOW tier never pays for backdrop capture/blur: the translucent fill below
-    // (already the pre-blur fallback look) replaces it at near-zero GPU cost.
-    // Rendering is done by the vendored Kyant Backdrop library
-    // (com.kyant.backdrop, Apache-2.0): shared LayerBackdrop capture plus
-    // blur / saturation / lens-refraction effects.
+    // replaces it at near-zero GPU cost. Rendering uses the vendored Kyant
+    // Backdrop library (com.kyant.backdrop, Apache-2.0): shared LayerBackdrop
+    // capture plus vibrancy / blur / SDF lens refraction with chromatic
+    // dispersion, directional specular bevel highlight, and unclipped floating
+    // shadow.
     val useRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
         backdrop != null &&
         perfTier != PerfTier.LOW
     val variant = if (preferRegularVariant) GlassVariant.REGULAR else glassMode.glassVariant()
-    // Tuned to the upstream Kyant demo recipe (LiquidBottomTabs/LiquidButton):
-    // a light 8dp blur keeps the refracted backdrop readable — heavy blur
-    // (24-34dp) turns the material into opaque fog and hides the lens effect.
-    // FROSTED is the exception: fog is literally its material.
-    // MID tier shrinks the radius: blur cost grows with kernel size, and a smaller
-    // radius on a mid-range GPU reads nearly identical behind the chrome.
-    val baseBlurDp = when (variant) {
-        GlassVariant.REGULAR -> if (glassMode == GlassMode.FROSTED) 18.dp else 8.dp
-        GlassVariant.CLEAR -> 8.dp
+    val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
+    val isClearLiquid = variant == GlassVariant.CLEAR
+
+    // Crisp iOS 26 Liquid Glass keeps blur light (2.5dp Clear / 5dp Regular) so
+    // the refracted edges of cards, text, and icons stay visibly bent instead
+    // of smeared into opaque fog. FROSTED preserves the classic frosted acrylic.
+    val baseBlurDp = when {
+        isFrosted -> 16.dp
+        isClearLiquid -> 2.5.dp
+        else -> 5.dp
     }
     val blurDp = baseBlurDp * when (perfTier) {
         PerfTier.HIGH -> 1f
-        PerfTier.MID -> 0.55f
+        PerfTier.MID -> 0.65f
         PerfTier.LOW -> 0f
     }
     val blurRadiusPx = remember(density, blurDp) {
         with(density) { blurDp.toPx() }
     }
-    // Lens refraction is the priciest pass; HIGH tier only (the library also
-    // gates it on API 33+ internally). CornerBasedShape guard keeps
-    // non-SDF shapes on the plain blur path instead of throwing. Band/amount
-    // follow the upstream demo (tabs: lens(24dp, 24dp)) — an 8-12dp amount
-    // barely bends the backdrop and reads as flat translucency.
-    val useLens = perfTier == PerfTier.HIGH && shape is CornerBasedShape
+    // Lens refraction is HIGH tier only (and gated on API 33+ inside Lens.kt).
+    // Tighter bevel band (14dp) with stronger optical displacement (26-34dp) +
+    // depthEffect + subtle corner/edge chromatic dispersion produces the
+    // unmistakable curved crystal rim of iOS 26 / Kyant Backdrop / QWEA0.
+    val useLens = perfTier == PerfTier.HIGH && shape is CornerBasedShape && !isFrosted
 
-    // Upstream Kyant recipe verbatim (LiquidBottomTabs / LiquidButton): the
-    // library facade draws vibrancy + blur + lens backdrop, a flat container
-    // colour surface, and its own Highlight/Shadow rim. Our hand-rolled
-    // gradient fill, edge-light washes, gradient border and elevation shadow
-    // are deliberately NOT layered on top — they are what made the material
-    // look milky and unrelated to the upstream glass. FROSTED keeps its
-    // identity (heavier blur, denser container, no lens); explicit tints use
-    // the upstream LiquidButton hue recipe. MID tier keeps blur-only (no lens).
-    // Backdrop pass (Kyant Backdrop, upstream demo recipe): vibrancy +
-    // blur + lens refraction, then a flat container surface. Without a
-    // backdrop (LOW tier / reduced transparency) the plain translucent fill
-    // draws instead.
     if (useRealBlur && backdrop != null) {
-        val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
-        // Dark: slight white frost over the blurred backdrop reads as glass
-        // (a dark-grey film just looks like a rounded blob). Light: keep the
-        // upstream near-white container.
-        val containerColor = if (palette.isDark) Color.White else Color(0xFFFAFAFA)
-        val containerAlpha = when {
-            isFrosted && palette.isDark -> 0.30f
-            isFrosted -> 0.55f
-            palette.isDark -> 0.12f
-            else -> 0.4f
+        val isDark = palette.isDark
+        val refractionHeightPx = remember(density) { with(density) { 14.dp.toPx() } }
+        val refractionAmountPx = remember(density, isClearLiquid) {
+            with(density) { (if (isClearLiquid) 34.dp else 26.dp).toPx() }
         }
+        val dispersionIntensity = if (isClearLiquid) 0.85f else 0.45f
+
+        val surfaceBaseColor = when {
+            isDark && isFrosted -> Color(0xFF1A1A20).copy(alpha = 0.46f)
+            isDark && isClearLiquid -> Color(0xFF101014).copy(alpha = 0.16f)
+            isDark -> Color(0xFF141418).copy(alpha = 0.28f)
+            isFrosted -> Color(0xFFFAFAFC).copy(alpha = 0.60f)
+            isClearLiquid -> Color.White.copy(alpha = 0.22f)
+            else -> Color(0xFFFAFAFC).copy(alpha = 0.38f)
+        }
+        val surfaceSheenBrush = remember(isDark, isFrosted, isClearLiquid) {
+            if (isFrosted) {
+                Brush.verticalGradient(
+                    0.00f to Color.White.copy(alpha = if (isDark) 0.05f else 0.14f),
+                    0.35f to Color.Transparent,
+                    1.00f to Color.Transparent,
+                )
+            } else if (isDark) {
+                Brush.verticalGradient(
+                    0.00f to Color.White.copy(alpha = if (isClearLiquid) 0.09f else 0.07f),
+                    0.28f to Color.Transparent,
+                    0.82f to Color.Transparent,
+                    1.00f to Color.White.copy(alpha = if (isClearLiquid) 0.035f else 0.025f),
+                )
+            } else {
+                Brush.verticalGradient(
+                    0.00f to Color.White.copy(alpha = if (isClearLiquid) 0.26f else 0.20f),
+                    0.34f to Color.Transparent,
+                    0.86f to Color.Transparent,
+                    1.00f to Color(0xFF1E293B).copy(alpha = 0.03f),
+                )
+            }
+        }
+
+        val dropShadow = remember(isDark, elevated) {
+            if (!elevated) {
+                null
+            } else if (isDark) {
+                Shadow(
+                    radius = 22.dp,
+                    offset = DpOffset(0.dp, 6.dp),
+                    color = Color.Black.copy(alpha = 0.44f),
+                )
+            } else {
+                Shadow(
+                    radius = 20.dp,
+                    offset = DpOffset(0.dp, 5.dp),
+                    color = Color(0xFF0F172A).copy(alpha = 0.14f),
+                )
+            }
+        }
+        val innerRimShadow = remember(isDark, isFrosted, isClearLiquid) {
+            if (isFrosted) {
+                null
+            } else if (isDark) {
+                InnerShadow(
+                    radius = 4.dp,
+                    offset = DpOffset(0.dp, 1.dp),
+                    color = Color.White.copy(alpha = if (isClearLiquid) 0.14f else 0.10f),
+                    blendMode = BlendMode.Plus,
+                )
+            } else {
+                InnerShadow(
+                    radius = 3.5.dp,
+                    offset = DpOffset(0.dp, 1.dp),
+                    color = Color.White.copy(alpha = if (isClearLiquid) 0.52f else 0.44f),
+                )
+            }
+        }
+
+        val contrastModifier = if (increaseContrast) {
+            Modifier.border(width = 1.dp, color = palette.borderStrong, shape = shape)
+        } else {
+            Modifier
+        }
+
+        // Do NOT apply .clip(shape) before drawBackdrop: DrawBackdropNode
+        // clips its own backdrop & surface to shape, while ShadowElement draws
+        // the floating drop shadow outside the shape bounds.
         return@composed this
-            .clip(shape)
             .then(
                 Modifier.drawBackdrop(
                     backdrop = backdrop,
                     shape = { shape },
                     effects = {
-                        vibrancy()
+                        if (isFrosted) {
+                            vibrancy()
+                        } else {
+                            colorControls(
+                                brightness = if (isDark) {
+                                    if (isClearLiquid) 0.03f else 0.02f
+                                } else {
+                                    if (isClearLiquid) 0.01f else 0.0f
+                                },
+                                contrast = if (isClearLiquid) 1.07f else 1.04f,
+                                saturation = if (isClearLiquid) 1.68f else 1.55f,
+                            )
+                        }
                         blur(blurRadiusPx)
-                        if (useLens && !isFrosted) {
-                            lens(24.dp.toPx(), 24.dp.toPx())
+                        if (useLens) {
+                            lens(
+                                refractionHeight = refractionHeightPx,
+                                refractionAmount = refractionAmountPx,
+                                depthEffect = true,
+                                chromaticAberration = true,
+                                dispersionIntensity = dispersionIntensity,
+                            )
                         }
                     },
+                    highlight = {
+                        liquidGlassHighlight(
+                            isDark = isDark,
+                            isFrosted = isFrosted,
+                            isClear = isClearLiquid,
+                            angle = lightAngleState.value,
+                            rimTint = rimTint,
+                        )
+                    },
+                    shadow = { dropShadow },
+                    innerShadow = { innerRimShadow },
+                    layerBlock = layerBlock,
+                    exportedBackdrop = exportedBackdrop,
                     onDrawSurface = {
                         if (fillTint != null) {
                             drawRect(fillTint, blendMode = BlendMode.Hue)
-                            drawRect(fillTint.copy(alpha = 0.75f))
+                            drawRect(fillTint.copy(alpha = 0.65f))
                         } else {
-                            drawRect(containerColor.copy(alpha = containerAlpha))
+                            drawRect(surfaceBaseColor)
+                            drawRect(brush = surfaceSheenBrush)
                         }
                     },
                 )
             )
+            .then(contrastModifier)
     }
 
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
@@ -361,6 +471,7 @@ fun Modifier.liquidGlass(
     // gradient film, border and elevation shadow. The real Kyant glass above
     // returns earlier and never reaches this.
     this
+        .then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
         .then(shadowModifier)
         .clip(shape)
         .drawBehind {
@@ -369,6 +480,55 @@ fun Modifier.liquidGlass(
             drawRect(brush = bottomShadeBrush)
         }
         .then(borderModifier)
+}
+
+internal fun liquidGlassHighlight(
+    isDark: Boolean,
+    isFrosted: Boolean,
+    isClear: Boolean,
+    angle: Float,
+    rimTint: Color? = null,
+    alpha: Float = 1f,
+): Highlight {
+    val width = if (isFrosted) 0.8.dp else 1.15.dp
+    val blurRadius = if (isFrosted) 0.35.dp else 0.45.dp
+    val style = if (isDark) {
+        val basePrimary = Color.White.copy(alpha = if (isFrosted) 0.40f else if (isClear) 0.82f else 0.72f)
+        val baseSecondary = Color.White.copy(alpha = if (isFrosted) 0.20f else if (isClear) 0.46f else 0.38f)
+        val baseAmbient = Color.White.copy(alpha = if (isFrosted) 0.08f else 0.13f)
+        val primary = if (rimTint != null) lerp(basePrimary, rimTint.copy(alpha = basePrimary.alpha), 0.30f) else basePrimary
+        val secondary = if (rimTint != null) lerp(baseSecondary, rimTint.copy(alpha = baseSecondary.alpha), 0.28f) else baseSecondary
+        HighlightStyle.LiquidGlass(
+            primaryColor = primary,
+            secondaryColor = secondary,
+            ambientColor = baseAmbient,
+            fallbackColor = Color.White.copy(alpha = 0.34f),
+            blendMode = BlendMode.Plus,
+            angle = angle,
+            falloff = if (isFrosted) 1.4f else 1.85f,
+        )
+    } else {
+        val slate = Color(0xFF2E4059)
+        val primary = Color.White.copy(alpha = if (isFrosted) 0.80f else 0.96f)
+        val baseSecondary = slate.copy(alpha = if (isFrosted) 0.16f else 0.24f)
+        val secondary = if (rimTint != null) lerp(baseSecondary, rimTint.copy(alpha = baseSecondary.alpha), 0.28f) else baseSecondary
+        val ambient = slate.copy(alpha = if (isFrosted) 0.09f else 0.11f)
+        HighlightStyle.LiquidGlass(
+            primaryColor = primary,
+            secondaryColor = secondary,
+            ambientColor = ambient,
+            fallbackColor = slate.copy(alpha = 0.18f),
+            blendMode = DrawScope.DefaultBlendMode,
+            angle = angle,
+            falloff = if (isFrosted) 1.4f else 1.70f,
+        )
+    }
+    return Highlight(
+        width = width,
+        blurRadius = blurRadius,
+        alpha = alpha.coerceIn(0f, 1f),
+        style = style,
+    )
 }
 
 @Composable
@@ -383,7 +543,14 @@ fun FloatingGlassIconButton(
 ) {
     val palette = DpiMobileThemeTokens.palette
     val haptic = LocalHapticFeedback.current
+    val reduceMotion = LocalReduceMotion.current
     val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && !reduceMotion) 0.93f else 1f,
+        animationSpec = DpiMobileMotion.pressSpring,
+        label = "floatingGlassButtonScale",
+    )
     val touchTarget = if (size >= 44.dp) size else 44.dp
 
     Box(
@@ -406,9 +573,7 @@ fun FloatingGlassIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .size(size)
-                .springPress(interactionSource = interactionSource, pressedScale = 0.96f),
+            modifier = Modifier.size(size),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -417,6 +582,10 @@ fun FloatingGlassIconButton(
                     .liquidGlass(
                         shape = CircleShape,
                         elevated = true,
+                        layerBlock = {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        },
                     ),
                 contentAlignment = Alignment.Center,
                 content = icon,
@@ -428,6 +597,10 @@ fun FloatingGlassIconButton(
                         .align(Alignment.TopEnd)
                         .padding(top = 4.dp, end = 4.dp)
                         .size(7.dp)
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
                         .clip(CircleShape)
                         .background(badgeColor)
                         .border(

@@ -9,6 +9,10 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.ConnectivityManager
 import android.net.VpnService
 import androidx.biometric.BiometricManager
@@ -73,6 +77,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,6 +94,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
@@ -109,6 +116,8 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
+import com.k1at3s.dpimobile.ui.components.LocalCanvasGlassBackdropLayer
+import com.k1at3s.dpimobile.ui.components.LocalGlassLightAngle
 import com.k1at3s.dpimobile.ui.components.ambientCanvasBackground
 import com.k1at3s.dpimobile.ui.components.LocalGlassMode
 import com.k1at3s.dpimobile.ui.components.LocalPerfTier
@@ -848,6 +857,14 @@ private fun DpiMobileAppRoot(
         } else {
             null
         }
+        val canvasBackdrop: LayerBackdrop? = if (useBackdropBlur) {
+            rememberLayerBackdrop()
+        } else {
+            null
+        }
+        val glassLightAngle = rememberGlassLightAngle(
+            enabled = useBackdropBlur && !chromeA11y.reduceMotion,
+        )
 
         // Honour the in-app language's direction, not just the system one: picking an RTL
         // language (ar/fa/he/ur/ps/sd/ug/yi) flips the whole UI even on an LTR system.
@@ -857,6 +874,8 @@ private fun DpiMobileAppRoot(
             LocalDpiMobileStrings provides strings,
             LocalLayoutDirection provides if (isRtlLanguage) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalGlassBackdropLayer provides sharedBackdrop,
+            LocalCanvasGlassBackdropLayer provides canvasBackdrop,
+            LocalGlassLightAngle provides glassLightAngle,
             LocalBottomChromePadding provides bottomChromePadding,
             LocalTopOverlayPadding provides topOverlayPadding,
             LocalReduceMotion provides chromeA11y.reduceMotion,
@@ -866,8 +885,9 @@ private fun DpiMobileAppRoot(
             LocalPerfTier provides perfTier,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Z0: Full-bleed content layer on canvas (recorded into backdropLayer on API 31+).
-                // Override LocalGlassBackdropLayer to null inside recorded content so zero feedback loops occur.
+                // Z0: Full-bleed content layer on canvas (recorded into sharedBackdrop on API 31+).
+                // Ambient canvas is recorded first into canvasBackdrop so top FloatingGlassIconButton
+                // controls inside screens still get real backdrop glass with zero feedback loop.
                 val contentBackdropModifier = if (sharedBackdrop != null) {
                     Modifier.layerBackdrop(sharedBackdrop)
                 } else {
@@ -878,11 +898,22 @@ private fun DpiMobileAppRoot(
                         .fillMaxSize()
                         .then(contentBackdropModifier),
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (canvasBackdrop != null) {
+                                    Modifier.layerBackdrop(canvasBackdrop)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .ambientCanvasBackground(),
+                    )
                     CompositionLocalProvider(LocalGlassBackdropLayer provides null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .ambientCanvasBackground()
                                 .imePadding(),
                         ) {
                             AnimatedContent(
@@ -1221,4 +1252,83 @@ private fun rememberPowerSaveMode(): State<Boolean> {
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
     return state
+}
+
+/**
+ * Tracks subtle device tilt (gravity/accelerometer) to shift the specular rim
+ * light angle around 45° (similar to iOS 26 / QWEA0 Liquid Glass). Only active
+ * while resumed, smoothed with a low-pass filter and deadband, and read only in
+ * the draw phase so it never triggers recomposition.
+ */
+@Composable
+private fun rememberGlassLightAngle(enabled: Boolean): State<Float> {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val angleState = remember { mutableFloatStateOf(45f) }
+
+    DisposableEffect(context, lifecycleOwner, enabled) {
+        if (!enabled) {
+            angleState.floatValue = 45f
+            return@DisposableEffect onDispose {}
+        }
+        val sensorManager = context.getSystemService(SensorManager::class.java)
+        val sensor = sensorManager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+            ?: sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        if (sensorManager == null || sensor == null) {
+            angleState.floatValue = 45f
+            return@DisposableEffect onDispose {}
+        }
+
+        var smoothed = angleState.floatValue
+        var registered = false
+
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent?) {
+                val values = event?.values ?: return
+                val gx = (values.getOrNull(0) ?: 0f).coerceIn(-9.8f, 9.8f) / 9.8f
+                val gy = (values.getOrNull(1) ?: 0f).coerceIn(-9.8f, 9.8f) / 9.8f
+                // Subtle tilt-driven shift around 45° (18°..72° range) so the
+                // highlight gleams naturally without ever flipping upside-down.
+                val target = (45f + gx * 24f - (gy - 0.6f) * 10f).coerceIn(18f, 72f)
+                smoothed += (target - smoothed) * 0.14f
+                if (kotlin.math.abs(smoothed - angleState.floatValue) >= 0.6f) {
+                    angleState.floatValue = smoothed
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+
+        fun register() {
+            if (!registered) {
+                registered = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            }
+        }
+
+        fun unregister() {
+            if (registered) {
+                sensorManager.unregisterListener(listener)
+                registered = false
+            }
+        }
+
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> register()
+                Lifecycle.Event.ON_PAUSE -> unregister()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            register()
+        }
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            unregister()
+        }
+    }
+
+    return angleState
 }
