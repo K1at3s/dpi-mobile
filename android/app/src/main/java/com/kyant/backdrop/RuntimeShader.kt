@@ -9,7 +9,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shader
-import androidx.compose.ui.graphics.toArgb
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 fun RuntimeShader(shaderString: String): RuntimeShader {
@@ -69,9 +68,14 @@ internal class AndroidRuntimeShader(val shader: android.graphics.RuntimeShader) 
     }
 
     override fun setColorUniform(name: String, color: Color) {
-        // Compose 1.7 has no Color.toColorLong() yet; toArgb() widened is the
-        // closest equivalent. Unused by the lens effects (float uniforms only).
-        shader.setColorUniform(name, color.toArgb().toLong() and 0xFFFF_FFFFL)
+        // Compose 1.7 has no Color.toColorLong() yet. Passing a widened ARGB
+        // int to the platform long overload crashes ("Invalid ID" colorSpace):
+        // that overload expects Compose's packed color long. Use the platform
+        // Color overload with sRGB components instead.
+        shader.setColorUniform(
+            name,
+            android.graphics.Color.valueOf(color.red, color.green, color.blue, color.alpha)
+        )
     }
 }
 
