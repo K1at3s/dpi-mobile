@@ -12,6 +12,7 @@ import com.kyant.backdrop.internal.RoundedRectRefractionShaderString
 import com.kyant.backdrop.internal.RoundedRectRefractionWithDispersionShaderString
 import com.kyant.backdrop.internal.RuntimeShaderEffect
 import com.kyant.backdrop.isRuntimeShaderSupported
+import kotlin.math.PI
 
 fun BackdropEffectScope.lens(
     @FloatRange(from = 0.0) refractionHeight: Float,
@@ -19,6 +20,8 @@ fun BackdropEffectScope.lens(
     depthEffect: Boolean = false,
     chromaticAberration: Boolean = false,
     @FloatRange(from = 0.0) dispersionIntensity: Float = 1f,
+    lightAngle: Float = 45f,
+    @FloatRange(from = 0.0) bevelSpecular: Float = 0f,
 ) {
     if (!isRuntimeShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
@@ -56,6 +59,8 @@ fun BackdropEffectScope.lens(
                 setFloatUniform("refractionHeight", effectiveHeight)
                 setFloatUniform("refractionAmount", -refractionAmount)
                 setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
+                setFloatUniform("lightAngle", lightAngle * (PI / 180f).toFloat())
+                setFloatUniform("bevelSpecular", bevelSpecular)
                 if (useDispersion) {
                     setFloatUniform("chromaticAberration", dispersionIntensity)
                 }

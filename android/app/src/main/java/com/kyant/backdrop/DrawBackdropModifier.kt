@@ -328,7 +328,7 @@ private class DrawBackdropNode(
         exportedBackdrop?.graphicsLayer?.let { layer ->
             recordLayer(layer) {
                 onDrawBehind?.invoke(this)
-                drawBackdropLayer()
+                graphicsLayer?.let { drawLayer(it) }
                 onDrawSurface?.invoke(this)
                 onDrawFront?.invoke(this)
             }

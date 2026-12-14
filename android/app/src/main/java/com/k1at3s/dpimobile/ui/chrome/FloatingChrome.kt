@@ -75,9 +75,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -116,11 +118,11 @@ import com.k1at3s.dpimobile.ui.components.LocalGlassLightAngle
 import com.k1at3s.dpimobile.ui.components.LocalPerfTier
 import com.k1at3s.dpimobile.ui.components.liquidGlassHighlight
 import com.k1at3s.dpimobile.util.PerfTier
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.k1at3s.dpimobile.ui.i18n.LocalDpiMobileStrings
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
@@ -211,6 +213,7 @@ private fun Modifier.chromeGlassSurface(
     reduceTransparency: Boolean,
     increaseContrast: Boolean = false,
     shape: Shape = CircleShape,
+    exportedBackdrop: LayerBackdrop? = null,
 ): Modifier = composed {
     val palette = DpiMobileThemeTokens.palette
     val effectiveIncreaseContrast = increaseContrast || LocalIncreaseContrast.current
@@ -221,7 +224,11 @@ private fun Modifier.chromeGlassSurface(
             .background(palette.surface)
             .border(width = 1.dp, color = borderColor, shape = shape)
     } else {
-        this.liquidGlass(shape = shape, elevated = true)
+        this.liquidGlass(
+            shape = shape,
+            elevated = true,
+            exportedBackdrop = exportedBackdrop,
+        )
     }
 }
 
@@ -708,7 +715,14 @@ internal fun FloatingLiquidGlassTabBar(
         !effectiveReduceMotion &&
         perfTier == PerfTier.HIGH &&
         glassMode != GlassMode.FROSTED
-    val tabBarContentBackdrop = rememberLayerBackdrop()
+    val tabBarBgBackdrop = rememberLayerBackdrop()
+    val tabsContentOnDraw: ContentDrawScope.() -> Unit = remember(tabBarBgBackdrop) {
+        {
+            drawLayer(tabBarBgBackdrop.graphicsLayer)
+            drawContent()
+        }
+    }
+    val tabBarContentBackdrop = rememberLayerBackdrop(onDraw = tabsContentOnDraw)
     val innerPadding = if (isLandscape) 3.dp else 4.dp
 
     BoxWithConstraints(
@@ -755,7 +769,7 @@ internal fun FloatingLiquidGlassTabBar(
             effectiveReduceMotion -> 0f
             isDragging -> 1f
             travelFraction > 0.04f -> (travelFraction * 1.45f).coerceIn(0.45f, 1f)
-            isPressingActive -> 0.78f
+            isPressingActive -> 0.80f
             else -> 0f
         }
         val dropletLift by animateFloatAsState(
@@ -787,150 +801,145 @@ internal fun FloatingLiquidGlassTabBar(
             label = "tabDropletScaleY",
         )
 
-        val showDroplet = useLiquidDroplet && dropletLift > 0.01f
         val visualActiveIndex = if (isDragging) draggedHoveredIndex else selectedIndex
 
-        // Layer 1: Base Liquid Glass capsule + resting active pill + tab items.
-        // Recorded into tabBarContentBackdrop only while the lifted droplet is
-        // visible so there is zero extra offscreen recording cost at rest.
+        // Layer 1a: Outer Liquid Glass capsule (exports finished glass surface
+        // into tabBarBgBackdrop with zero nested layer recording).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .chromeGlassSurface(
+                    reduceTransparency = reduceTransparency,
+                    increaseContrast = increaseContrast,
+                    shape = CircleShape,
+                    exportedBackdrop = if (useLiquidDroplet) tabBarBgBackdrop else null,
+                ),
+        )
+
+        // Layer 1b: Subtle borderless resting highlight + tab icons/labels.
+        // Recorded into tabBarContentBackdrop (drawing tabBarBgBackdrop first)
+        // so the sibling liquid glass lens on Layer 2 refracts both the outer
+        // glass bar and the tab icons/labels cleanly.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (showDroplet) {
+                    if (useLiquidDroplet) {
                         Modifier.layerBackdrop(tabBarContentBackdrop)
                     } else {
                         Modifier
                     },
                 )
-                .chromeGlassSurface(
-                    reduceTransparency = reduceTransparency,
-                    increaseContrast = increaseContrast,
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .pointerInput(tabs.size, tabWidthPx, isRtl) {
-                        if (tabWidthPx <= 0f) return@pointerInput
-                        var hoveredIdx = currentSelectedIndex
-                        detectHorizontalDragGestures(
-                            onDragStart = { startOffset ->
-                                hoveredIdx = currentSelectedIndex
-                                draggedHoveredIndex = currentSelectedIndex
-                                val rawOffset = startOffset.x - tabWidthPx * 0.5f
-                                dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
-                                    .coerceIn(0f, maxLensOffsetPx)
-                            },
-                            onDragEnd = {
-                                val target = tabs[hoveredIdx.coerceIn(0, tabs.lastIndex)]
-                                if (target != currentActiveTab) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    currentOnSelect(target)
-                                }
-                                dragLensOffsetPx = Float.NaN
-                            },
-                            onDragCancel = {
-                                dragLensOffsetPx = Float.NaN
-                            },
-                            onHorizontalDrag = { change, _ ->
-                                change.consume()
-                                val x = change.position.x
-                                val rawOffset = x - tabWidthPx * 0.5f
-                                dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
-                                    .coerceIn(0f, maxLensOffsetPx)
-                                val rawIdx = (x / tabWidthPx).toInt().coerceIn(0, tabs.lastIndex)
-                                val nextIdx = if (isRtl) tabs.lastIndex - rawIdx else rawIdx
-                                if (nextIdx != hoveredIdx) {
-                                    hoveredIdx = nextIdx
-                                    draggedHoveredIndex = nextIdx
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                            },
-                        )
-                    },
-            ) {
-                // Resting active tab glass pill (fades seamlessly into the lifted
-                // optical droplet when pressing, dragging, or switching tabs).
-                val restingAlpha = if (useLiquidDroplet) (1f - dropletLift).coerceIn(0f, 1f) else 1f
-                if (restingAlpha > 0.01f) {
-                    val restingFill = when {
-                        reduceTransparency -> palette.surfaceRaised
-                        palette.isDark -> Color.White.copy(alpha = 0.13f * restingAlpha)
-                        else -> Color.White.copy(alpha = 0.72f * restingAlpha)
-                    }
-                    val restingBorderBrush = remember(palette.isDark, restingAlpha, reduceTransparency) {
-                        if (reduceTransparency) {
-                            Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                        } else if (palette.isDark) {
-                            Brush.verticalGradient(
-                                0.0f to Color.White.copy(alpha = 0.28f * restingAlpha),
-                                0.5f to Color.White.copy(alpha = 0.06f * restingAlpha),
-                                1.0f to Color.White.copy(alpha = 0.14f * restingAlpha),
-                            )
-                        } else {
-                            Brush.verticalGradient(
-                                0.0f to Color.White.copy(alpha = 0.90f * restingAlpha),
-                                0.5f to Color(0xFF2E4059).copy(alpha = 0.06f * restingAlpha),
-                                1.0f to Color(0xFF2E4059).copy(alpha = 0.14f * restingAlpha),
-                            )
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(effectiveLensOffset.roundToPx(), 0) }
-                            .width(tabWidth)
-                            .height(tabHeight)
-                            .clip(CircleShape)
-                            .background(restingFill)
-                            .border(width = 0.75.dp, brush = restingBorderBrush, shape = CircleShape),
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tabs.forEachIndexed { index, tab ->
-                        val statusDotColor = when {
-                            tab == MainTab.TUNNEL && tunnelPhase == TunnelPhase.CONNECTED ->
-                                if (pendingReconnect) palette.warning else palette.signal
-                            tab == MainTab.SETTINGS && showSettingsBadge ->
-                                palette.accent
-                            else -> null
-                        }
-                        FloatingTabBarItem(
-                            tab = tab,
-                            selected = index == visualActiveIndex,
-                            statusDotColor = statusDotColor,
-                            isLandscape = isLandscape,
-                            reduceMotion = effectiveReduceMotion,
-                            onPressChanged = { pressed ->
-                                if (pressed) {
-                                    pressedTabIndex = index
-                                } else if (pressedTabIndex == index) {
-                                    pressedTabIndex = -1
-                                }
-                            },
-                            onSelect = {
+                .padding(innerPadding)
+                .pointerInput(tabs.size, tabWidthPx, isRtl) {
+                    if (tabWidthPx <= 0f) return@pointerInput
+                    var hoveredIdx = currentSelectedIndex
+                    detectHorizontalDragGestures(
+                        onDragStart = { startOffset ->
+                            hoveredIdx = currentSelectedIndex
+                            draggedHoveredIndex = currentSelectedIndex
+                            val rawOffset = startOffset.x - tabWidthPx * 0.5f
+                            dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
+                                .coerceIn(0f, maxLensOffsetPx)
+                        },
+                        onDragEnd = {
+                            val target = tabs[hoveredIdx.coerceIn(0, tabs.lastIndex)]
+                            if (target != currentActiveTab) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelect(tab)
-                            },
-                        )
+                                currentOnSelect(target)
+                            }
+                            dragLensOffsetPx = Float.NaN
+                        },
+                        onDragCancel = {
+                            dragLensOffsetPx = Float.NaN
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            val x = change.position.x
+                            val rawOffset = x - tabWidthPx * 0.5f
+                            dragLensOffsetPx = (if (isRtl) maxLensOffsetPx - rawOffset else rawOffset)
+                                .coerceIn(0f, maxLensOffsetPx)
+                            val rawIdx = (x / tabWidthPx).toInt().coerceIn(0, tabs.lastIndex)
+                            val nextIdx = if (isRtl) tabs.lastIndex - rawIdx else rawIdx
+                            if (nextIdx != hoveredIdx) {
+                                hoveredIdx = nextIdx
+                                draggedHoveredIndex = nextIdx
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        },
+                    )
+                },
+        ) {
+            // Subtle borderless luminous tint behind the active tab at rest
+            // (no harsh flat grey outline; fades cleanly as the droplet lifts).
+            val restingAlpha = if (useLiquidDroplet) (1f - dropletLift).coerceIn(0f, 1f) else 1f
+            if (restingAlpha > 0.01f) {
+                val restingFill = when {
+                    reduceTransparency -> palette.surfaceRaised
+                    palette.isDark -> Color.White.copy(alpha = 0.08f * restingAlpha)
+                    else -> Color.White.copy(alpha = 0.62f * restingAlpha)
+                }
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(effectiveLensOffset.roundToPx(), 0) }
+                        .width(tabWidth)
+                        .height(tabHeight)
+                        .clip(CircleShape)
+                        .background(restingFill),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val statusDotColor = when {
+                        tab == MainTab.TUNNEL && tunnelPhase == TunnelPhase.CONNECTED ->
+                            if (pendingReconnect) palette.warning else palette.signal
+                        tab == MainTab.SETTINGS && showSettingsBadge ->
+                            palette.accent
+                        else -> null
                     }
+                    FloatingTabBarItem(
+                        tab = tab,
+                        selected = index == visualActiveIndex,
+                        statusDotColor = statusDotColor,
+                        isLandscape = isLandscape,
+                        reduceMotion = effectiveReduceMotion,
+                        onPressChanged = { pressed ->
+                            if (pressed) {
+                                pressedTabIndex = index
+                            } else if (pressedTabIndex == index) {
+                                pressedTabIndex = -1
+                            }
+                        },
+                        onSelect = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(tab)
+                        },
+                    )
                 }
             }
         }
 
-        // Layer 2: Lifted interactive Liquid Glass droplet overlay.
-        // Refracts and magnifies the tab bar icons & labels directly beneath it
-        // with RGB chromatic dispersion, directional specular bevel, and jelly
-        // scale locked via drawBackdrop's layerBlock (InverseLayerScope).
-        if (showDroplet) {
+        // Layer 2: Real 3D optical Liquid Glass active pill / droplet overlay.
+        // At rest, a delicate 7dp bevel lens keeps the center icon/text 100%
+        // sharp while framing the active tab in real curved crystal optics;
+        // on press/drag/switch it swells into a full magnifying droplet with
+        // chromatic aberration, curved bevel Fresnel, and jelly scale locked
+        // via drawBackdrop's layerBlock.
+        if (useLiquidDroplet) {
             val isDark = palette.isDark
+            val pillHeightDp = 7.dp + (7.dp * dropletLift)
+            val pillAmountDp = 14.dp + (16.dp * dropletLift)
+            val pillDispersion = 0.42f + (0.58f * dropletLift)
+            val pillBevelSpecular = (if (isDark) 0.18f else 0.24f) + (0.14f * dropletLift)
+            val pillHighlightAlpha = 0.56f + (0.44f * dropletLift)
+            val pillShadowAlpha = (if (isDark) 0.22f else 0.08f) + ((if (isDark) 0.22f else 0.08f) * dropletLift)
+            val pillShadowRadius = 8.dp + (6.dp * dropletLift)
+            val pillShadowOffsetY = 2.dp + (2.dp * dropletLift)
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -947,11 +956,13 @@ internal fun FloatingLiquidGlassTabBar(
                             shape = { CircleShape },
                             effects = {
                                 lens(
-                                    refractionHeight = 11.dp.toPx() * dropletLift,
-                                    refractionAmount = 18.dp.toPx() * dropletLift,
+                                    refractionHeight = pillHeightDp.toPx(),
+                                    refractionAmount = pillAmountDp.toPx(),
                                     depthEffect = true,
                                     chromaticAberration = true,
-                                    dispersionIntensity = 1.0f,
+                                    dispersionIntensity = pillDispersion,
+                                    lightAngle = lightAngleState.value,
+                                    bevelSpecular = pillBevelSpecular,
                                 )
                             },
                             highlight = {
@@ -960,24 +971,17 @@ internal fun FloatingLiquidGlassTabBar(
                                     isFrosted = false,
                                     isClear = true,
                                     angle = lightAngleState.value,
-                                    alpha = dropletLift,
+                                    alpha = pillHighlightAlpha,
                                 )
                             },
                             shadow = {
                                 Shadow(
-                                    radius = 14.dp,
-                                    offset = DpOffset(0.dp, 4.dp),
-                                    color = Color.Black.copy(alpha = (if (isDark) 0.42f else 0.16f) * dropletLift),
+                                    radius = pillShadowRadius,
+                                    offset = DpOffset(0.dp, pillShadowOffsetY),
+                                    color = Color.Black.copy(alpha = pillShadowAlpha),
                                 )
                             },
-                            innerShadow = {
-                                InnerShadow(
-                                    radius = 6.dp * dropletLift,
-                                    offset = DpOffset(0.dp, 1.dp),
-                                    color = Color.White.copy(alpha = (if (isDark) 0.22f else 0.55f) * dropletLift),
-                                    blendMode = if (isDark) BlendMode.Plus else DrawScope.DefaultBlendMode,
-                                )
-                            },
+                            innerShadow = null,
                             layerBlock = {
                                 scaleX = dropletScaleX
                                 scaleY = dropletScaleY
@@ -985,7 +989,7 @@ internal fun FloatingLiquidGlassTabBar(
                             onDrawSurface = {
                                 drawRect(
                                     color = Color.White.copy(
-                                        alpha = (if (isDark) 0.06f else 0.12f) * dropletLift,
+                                        alpha = (if (isDark) 0.035f else 0.06f) * (0.4f + 0.6f * dropletLift),
                                     ),
                                 )
                             },

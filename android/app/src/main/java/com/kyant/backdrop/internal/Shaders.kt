@@ -54,6 +54,8 @@ uniform float4 cornerRadii;
 uniform float refractionHeight;
 uniform float refractionAmount;
 uniform float depthEffect;
+uniform float lightAngle;
+uniform float bevelSpecular;
 
 $RoundedRectSDF
 
@@ -72,13 +74,25 @@ half4 main(float2 coord) {
     }
     sd = min(sd, 0.0);
     
-    float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
+    float edge = clamp(1.0 - -sd / refractionHeight, 0.0, 1.0);
+    float d = circleMap(edge) * refractionAmount;
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
     float2 radialDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
     float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * radialDir);
     
     float2 refractedCoord = coord + d * grad;
-    return content.eval(refractedCoord);
+    half4 color = content.eval(refractedCoord);
+    if (bevelSpecular > 0.001) {
+        float2 lightDir = float2(cos(lightAngle), sin(lightAngle));
+        float ndl = dot(grad, lightDir);
+        float litPrimary = -ndl > 0.0 ? pow(-ndl, 2.4) : 0.0;
+        float litBounce = ndl > 0.0 ? pow(ndl, 2.8) : 0.0;
+        float fresnel = edge * edge * edge;
+        float shoulder = fresnel * (0.14 + 0.86 * litPrimary + 0.48 * litBounce);
+        float caustic = sin(edge * 3.14159265) * 0.06 * (0.35 + 0.65 * max(litPrimary, litBounce));
+        color.rgb += half3((shoulder + caustic) * bevelSpecular);
+    }
+    return color;
 }"""
 
 internal val RoundedRectRefractionWithDispersionShaderString = """
@@ -91,6 +105,8 @@ uniform float refractionHeight;
 uniform float refractionAmount;
 uniform float depthEffect;
 uniform float chromaticAberration;
+uniform float lightAngle;
+uniform float bevelSpecular;
 
 $RoundedRectSDF
 
@@ -109,16 +125,16 @@ half4 main(float2 coord) {
     }
     sd = min(sd, 0.0);
     
-    float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
+    float edge = clamp(1.0 - -sd / refractionHeight, 0.0, 1.0);
+    float d = circleMap(edge) * refractionAmount;
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
     float2 radialDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
     float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * radialDir);
     
     float2 refractedCoord = coord + d * grad;
     float cornerFactor = (centeredCoord.x * centeredCoord.y) / max(halfSize.x * halfSize.y, 1.0);
-    float edgeFactor = 1.0 - (-sd / refractionHeight);
     float edgeSign = cornerFactor >= 0.0 ? 1.0 : -1.0;
-    float dispersionIntensity = chromaticAberration * (cornerFactor * 0.85 + edgeSign * edgeFactor * edgeFactor * 0.22);
+    float dispersionIntensity = chromaticAberration * (cornerFactor * 0.85 + edgeSign * edge * edge * 0.28);
     float2 dispersedCoord = d * grad * dispersionIntensity;
     
     half4 color = half4(0.0);
@@ -154,6 +170,17 @@ half4 main(float2 coord) {
     color.r += purple.r / 7.0;
     color.b += purple.b / 3.0;
     color.a += purple.a / 7.0;
+
+    if (bevelSpecular > 0.001) {
+        float2 lightDir = float2(cos(lightAngle), sin(lightAngle));
+        float ndl = dot(grad, lightDir);
+        float litPrimary = -ndl > 0.0 ? pow(-ndl, 2.4) : 0.0;
+        float litBounce = ndl > 0.0 ? pow(ndl, 2.8) : 0.0;
+        float fresnel = edge * edge * edge;
+        float shoulder = fresnel * (0.14 + 0.86 * litPrimary + 0.48 * litBounce);
+        float caustic = sin(edge * 3.14159265) * 0.06 * (0.35 + 0.65 * max(litPrimary, litBounce));
+        color.rgb += half3((shoulder + caustic) * bevelSpecular);
+    }
     
     return color;
 }"""

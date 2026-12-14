@@ -64,7 +64,6 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.highlight.HighlightStyle
-import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 
 import com.k1at3s.dpimobile.data.GlassMode
@@ -177,13 +176,13 @@ fun Modifier.liquidGlass(
     val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
     val isClearLiquid = variant == GlassVariant.CLEAR
 
-    // Crisp iOS 26 Liquid Glass keeps blur light (2.5dp Clear / 5dp Regular) so
+    // Crisp iOS 26 Liquid Glass keeps blur light (2dp Clear / 3.5dp Regular) so
     // the refracted edges of cards, text, and icons stay visibly bent instead
-    // of smeared into opaque fog. FROSTED preserves the classic frosted acrylic.
+    // of smeared into opaque fog. FROSTED preserves classic frosted acrylic.
     val baseBlurDp = when {
         isFrosted -> 16.dp
-        isClearLiquid -> 2.5.dp
-        else -> 5.dp
+        isClearLiquid -> 2.dp
+        else -> 3.5.dp
     }
     val blurDp = baseBlurDp * when (perfTier) {
         PerfTier.HIGH -> 1f
@@ -194,47 +193,55 @@ fun Modifier.liquidGlass(
         with(density) { blurDp.toPx() }
     }
     // Lens refraction is HIGH tier only (and gated on API 33+ inside Lens.kt).
-    // Tighter bevel band (14dp) with stronger optical displacement (26-34dp) +
-    // depthEffect + subtle corner/edge chromatic dispersion produces the
-    // unmistakable curved crystal rim of iOS 26 / Kyant Backdrop / QWEA0.
+    // Curved bevel band (15-16dp) with strong optical displacement (34-42dp) +
+    // depthEffect + chromatic dispersion + curved bevel Fresnel produces the
+    // unmistakable 3D liquid crystal rim of iOS 26 / Kyant0 / QWEA0.
     val useLens = perfTier == PerfTier.HIGH && shape is CornerBasedShape && !isFrosted
 
     if (useRealBlur && backdrop != null) {
         val isDark = palette.isDark
-        val refractionHeightPx = remember(density) { with(density) { 14.dp.toPx() } }
-        val refractionAmountPx = remember(density, isClearLiquid) {
-            with(density) { (if (isClearLiquid) 34.dp else 26.dp).toPx() }
+        val refractionHeightPx = remember(density, isClearLiquid) {
+            with(density) { (if (isClearLiquid) 16.dp else 15.dp).toPx() }
         }
-        val dispersionIntensity = if (isClearLiquid) 0.85f else 0.45f
+        val refractionAmountPx = remember(density, isClearLiquid) {
+            with(density) { (if (isClearLiquid) 42.dp else 34.dp).toPx() }
+        }
+        val dispersionIntensity = if (isClearLiquid) 0.95f else 0.65f
+        val bevelSpecular = when {
+            isDark && isClearLiquid -> 0.24f
+            isDark -> 0.20f
+            isClearLiquid -> 0.30f
+            else -> 0.22f
+        }
 
         val surfaceBaseColor = when {
-            isDark && isFrosted -> Color(0xFF1A1A20).copy(alpha = 0.46f)
-            isDark && isClearLiquid -> Color(0xFF101014).copy(alpha = 0.16f)
-            isDark -> Color(0xFF141418).copy(alpha = 0.28f)
-            isFrosted -> Color(0xFFFAFAFC).copy(alpha = 0.60f)
-            isClearLiquid -> Color.White.copy(alpha = 0.22f)
-            else -> Color(0xFFFAFAFC).copy(alpha = 0.38f)
+            isDark && isFrosted -> Color(0xFF1A1A20).copy(alpha = 0.44f)
+            isDark && isClearLiquid -> Color(0xFF1C2028).copy(alpha = 0.14f)
+            isDark -> Color(0xFF1E222B).copy(alpha = 0.22f)
+            isFrosted -> Color(0xFFFAFAFC).copy(alpha = 0.58f)
+            isClearLiquid -> Color.White.copy(alpha = 0.18f)
+            else -> Color(0xFFFAFAFC).copy(alpha = 0.32f)
         }
         val surfaceSheenBrush = remember(isDark, isFrosted, isClearLiquid) {
             if (isFrosted) {
                 Brush.verticalGradient(
-                    0.00f to Color.White.copy(alpha = if (isDark) 0.05f else 0.14f),
+                    0.00f to Color.White.copy(alpha = if (isDark) 0.04f else 0.12f),
                     0.35f to Color.Transparent,
                     1.00f to Color.Transparent,
                 )
             } else if (isDark) {
                 Brush.verticalGradient(
-                    0.00f to Color.White.copy(alpha = if (isClearLiquid) 0.09f else 0.07f),
-                    0.28f to Color.Transparent,
+                    0.00f to Color.White.copy(alpha = if (isClearLiquid) 0.055f else 0.045f),
+                    0.32f to Color.Transparent,
                     0.82f to Color.Transparent,
-                    1.00f to Color.White.copy(alpha = if (isClearLiquid) 0.035f else 0.025f),
+                    1.00f to Color.White.copy(alpha = 0.02f),
                 )
             } else {
                 Brush.verticalGradient(
-                    0.00f to Color.White.copy(alpha = if (isClearLiquid) 0.26f else 0.20f),
+                    0.00f to Color.White.copy(alpha = if (isClearLiquid) 0.22f else 0.16f),
                     0.34f to Color.Transparent,
                     0.86f to Color.Transparent,
-                    1.00f to Color(0xFF1E293B).copy(alpha = 0.03f),
+                    1.00f to Color(0xFF1E293B).copy(alpha = 0.025f),
                 )
             }
         }
@@ -244,33 +251,15 @@ fun Modifier.liquidGlass(
                 null
             } else if (isDark) {
                 Shadow(
-                    radius = 22.dp,
+                    radius = 20.dp,
                     offset = DpOffset(0.dp, 6.dp),
-                    color = Color.Black.copy(alpha = 0.44f),
+                    color = Color.Black.copy(alpha = 0.42f),
                 )
             } else {
                 Shadow(
-                    radius = 20.dp,
+                    radius = 18.dp,
                     offset = DpOffset(0.dp, 5.dp),
-                    color = Color(0xFF0F172A).copy(alpha = 0.14f),
-                )
-            }
-        }
-        val innerRimShadow = remember(isDark, isFrosted, isClearLiquid) {
-            if (isFrosted) {
-                null
-            } else if (isDark) {
-                InnerShadow(
-                    radius = 4.dp,
-                    offset = DpOffset(0.dp, 1.dp),
-                    color = Color.White.copy(alpha = if (isClearLiquid) 0.14f else 0.10f),
-                    blendMode = BlendMode.Plus,
-                )
-            } else {
-                InnerShadow(
-                    radius = 3.5.dp,
-                    offset = DpOffset(0.dp, 1.dp),
-                    color = Color.White.copy(alpha = if (isClearLiquid) 0.52f else 0.44f),
+                    color = Color(0xFF0F172A).copy(alpha = 0.13f),
                 )
             }
         }
@@ -295,12 +284,12 @@ fun Modifier.liquidGlass(
                         } else {
                             colorControls(
                                 brightness = if (isDark) {
-                                    if (isClearLiquid) 0.03f else 0.02f
+                                    if (isClearLiquid) 0.04f else 0.03f
                                 } else {
                                     if (isClearLiquid) 0.01f else 0.0f
                                 },
-                                contrast = if (isClearLiquid) 1.07f else 1.04f,
-                                saturation = if (isClearLiquid) 1.68f else 1.55f,
+                                contrast = if (isClearLiquid) 1.08f else 1.05f,
+                                saturation = if (isClearLiquid) 1.75f else 1.60f,
                             )
                         }
                         blur(blurRadiusPx)
@@ -311,6 +300,8 @@ fun Modifier.liquidGlass(
                                 depthEffect = true,
                                 chromaticAberration = true,
                                 dispersionIntensity = dispersionIntensity,
+                                lightAngle = lightAngleState.value,
+                                bevelSpecular = bevelSpecular,
                             )
                         }
                     },
@@ -324,7 +315,7 @@ fun Modifier.liquidGlass(
                         )
                     },
                     shadow = { dropShadow },
-                    innerShadow = { innerRimShadow },
+                    innerShadow = null,
                     layerBlock = layerBlock,
                     exportedBackdrop = exportedBackdrop,
                     onDrawSurface = {
@@ -490,37 +481,37 @@ internal fun liquidGlassHighlight(
     rimTint: Color? = null,
     alpha: Float = 1f,
 ): Highlight {
-    val width = if (isFrosted) 0.8.dp else 1.15.dp
-    val blurRadius = if (isFrosted) 0.35.dp else 0.45.dp
+    val width = if (isFrosted) 0.65.dp else 0.75.dp
+    val blurRadius = if (isFrosted) 0.25.dp else 0.20.dp
     val style = if (isDark) {
-        val basePrimary = Color.White.copy(alpha = if (isFrosted) 0.40f else if (isClear) 0.82f else 0.72f)
-        val baseSecondary = Color.White.copy(alpha = if (isFrosted) 0.20f else if (isClear) 0.46f else 0.38f)
-        val baseAmbient = Color.White.copy(alpha = if (isFrosted) 0.08f else 0.13f)
+        val basePrimary = Color.White.copy(alpha = if (isFrosted) 0.34f else if (isClear) 0.68f else 0.58f)
+        val baseSecondary = Color.White.copy(alpha = if (isFrosted) 0.16f else if (isClear) 0.36f else 0.30f)
+        val baseAmbient = Color.White.copy(alpha = if (isFrosted) 0.06f else 0.08f)
         val primary = if (rimTint != null) lerp(basePrimary, rimTint.copy(alpha = basePrimary.alpha), 0.30f) else basePrimary
         val secondary = if (rimTint != null) lerp(baseSecondary, rimTint.copy(alpha = baseSecondary.alpha), 0.28f) else baseSecondary
         HighlightStyle.LiquidGlass(
             primaryColor = primary,
             secondaryColor = secondary,
             ambientColor = baseAmbient,
-            fallbackColor = Color.White.copy(alpha = 0.34f),
+            fallbackColor = Color.White.copy(alpha = 0.28f),
             blendMode = BlendMode.Plus,
             angle = angle,
-            falloff = if (isFrosted) 1.4f else 1.85f,
+            falloff = if (isFrosted) 2.0f else 3.4f,
         )
     } else {
         val slate = Color(0xFF2E4059)
-        val primary = Color.White.copy(alpha = if (isFrosted) 0.80f else 0.96f)
-        val baseSecondary = slate.copy(alpha = if (isFrosted) 0.16f else 0.24f)
+        val primary = Color.White.copy(alpha = if (isFrosted) 0.76f else 0.92f)
+        val baseSecondary = slate.copy(alpha = if (isFrosted) 0.14f else 0.20f)
         val secondary = if (rimTint != null) lerp(baseSecondary, rimTint.copy(alpha = baseSecondary.alpha), 0.28f) else baseSecondary
-        val ambient = slate.copy(alpha = if (isFrosted) 0.09f else 0.11f)
+        val ambient = slate.copy(alpha = if (isFrosted) 0.07f else 0.08f)
         HighlightStyle.LiquidGlass(
             primaryColor = primary,
             secondaryColor = secondary,
             ambientColor = ambient,
-            fallbackColor = slate.copy(alpha = 0.18f),
+            fallbackColor = slate.copy(alpha = 0.16f),
             blendMode = DrawScope.DefaultBlendMode,
             angle = angle,
-            falloff = if (isFrosted) 1.4f else 1.70f,
+            falloff = if (isFrosted) 2.0f else 3.0f,
         )
     }
     return Highlight(
@@ -630,13 +621,13 @@ fun Modifier.ambientCanvasBackground(): Modifier = composed {
     // Restored verbatim from the v0.7.0 release palette (bluish dark fields,
     // pastel light fields) after the neon/greyscale/muted experiments.
     val topRight = if (palette.isDark) Color(0xFF342C72) else Color(0xFFA9BFFF)
-    val bottomLeft = if (palette.isDark) Color(0xFF0A3F45) else Color(0xFFFFB37C)
-    val bottomCentre = if (palette.isDark) Color(0xFF16345C) else Color(0xFF7FE3C3)
+    val bottomLeft = if (palette.isDark) Color(0xFF10545E) else Color(0xFFFFB37C)
+    val bottomCentre = if (palette.isDark) Color(0xFF1F477A) else Color(0xFF7FE3C3)
     val topLeft = if (palette.isDark) Color(0xFF2A1C47) else Color(0xFFC4A6FF)
-    val aTopRight = if (palette.isDark) 0.30f else 0.38f
-    val aBottomLeft = if (palette.isDark) 0.30f else 0.34f
-    val aBottomCentre = if (palette.isDark) 0.30f else 0.32f
-    val aTopLeft = if (palette.isDark) 0.20f else 0.30f
+    val aTopRight = if (palette.isDark) 0.32f else 0.38f
+    val aBottomLeft = if (palette.isDark) 0.42f else 0.34f
+    val aBottomCentre = if (palette.isDark) 0.44f else 0.32f
+    val aTopLeft = if (palette.isDark) 0.22f else 0.30f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(

@@ -86,7 +86,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -852,13 +854,19 @@ private fun DpiMobileAppRoot(
         val useBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !chromeA11y.reduceTransparency && settings.glassMode != GlassMode.OFF && !powerSave &&
             perfTier != PerfTier.LOW
-        val sharedBackdrop: LayerBackdrop? = if (useBackdropBlur) {
+        val canvasBackdrop: LayerBackdrop? = if (useBackdropBlur) {
             rememberLayerBackdrop()
         } else {
             null
         }
-        val canvasBackdrop: LayerBackdrop? = if (useBackdropBlur) {
-            rememberLayerBackdrop()
+        val sharedBackdropOnDraw: ContentDrawScope.() -> Unit = remember(canvasBackdrop) {
+            {
+                canvasBackdrop?.let { drawLayer(it.graphicsLayer) }
+                drawContent()
+            }
+        }
+        val sharedBackdrop: LayerBackdrop? = if (useBackdropBlur) {
+            rememberLayerBackdrop(onDraw = sharedBackdropOnDraw)
         } else {
             null
         }
@@ -885,9 +893,22 @@ private fun DpiMobileAppRoot(
             LocalPerfTier provides perfTier,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Z0: Full-bleed content layer on canvas (recorded into sharedBackdrop on API 31+).
-                // Ambient canvas is recorded first into canvasBackdrop so top FloatingGlassIconButton
-                // controls inside screens still get real backdrop glass with zero feedback loop.
+                // Z0a: Ambient canvas recorded into canvasBackdrop (sibling, never nested)
+                // so top FloatingGlassIconButton controls inside screens get real backdrop glass.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (canvasBackdrop != null) {
+                                Modifier.layerBackdrop(canvasBackdrop)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .ambientCanvasBackground(),
+                )
+                // Z0b: Full-bleed screen content layer recorded into sharedBackdrop (drawing
+                // canvasBackdrop first + screen content) with zero nested layer recording.
                 val contentBackdropModifier = if (sharedBackdrop != null) {
                     Modifier.layerBackdrop(sharedBackdrop)
                 } else {
@@ -898,18 +919,6 @@ private fun DpiMobileAppRoot(
                         .fillMaxSize()
                         .then(contentBackdropModifier),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (canvasBackdrop != null) {
-                                    Modifier.layerBackdrop(canvasBackdrop)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .ambientCanvasBackground(),
-                    )
                     CompositionLocalProvider(LocalGlassBackdropLayer provides null) {
                         Box(
                             modifier = Modifier
