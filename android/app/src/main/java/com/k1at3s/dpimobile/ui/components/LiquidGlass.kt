@@ -197,7 +197,11 @@ fun Modifier.liquidGlass(
     if (useRealBlur && backdrop != null) {
         val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
         val containerColor = if (palette.isDark) Color(0xFF121212) else Color(0xFFFAFAFA)
-        val containerAlpha = if (isFrosted) 0.55f else 0.4f
+        val containerAlpha = when {
+            isFrosted -> 0.55f
+            palette.isDark -> 0.22f
+            else -> 0.4f
+        }
         return@composed this
             .clip(shape)
             .then(
