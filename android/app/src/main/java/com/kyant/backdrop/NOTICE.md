@@ -22,6 +22,13 @@ Upstream: https://github.com/Kyant0/AndroidLiquidGlass
   (needs a newer Kotlin than this project's 2.1.0) with the density from
   the `DrawScope` receiver — equivalent at the call sites.
 - Stripped `org.intellij.lang.annotations.Language` annotations.
+- Compose 1.7 API adaptations (`toColorLong` → `toArgb`, dropped
+  `GraphicsLayerScope.blendMode/colorFilter`) and a `NewApi` lint guard on
+  `RuntimeShaderCache` (callers already gate on API 33+).
+- Crash fix (launch crash `IllegalStateException: Size is unspecified`):
+  `DrawBackdropNode.updateEffects()` and `effects/Lens.kt` now bail out
+  while `size` is still `Size.Unspecified` (effects can run pre-layout from
+  `onAttach`); `draw()` re-applies them once a real size is known.
 
 The published Maven artifact (`io.github.kyant0:backdrop-android`) is built
 with Kotlin 2.5 / Compose 1.13, which this project's Kotlin 2.1.0 /
