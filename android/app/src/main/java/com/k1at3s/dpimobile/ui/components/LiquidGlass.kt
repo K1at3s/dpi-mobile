@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -51,13 +52,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CornerBasedShape
 import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.highlight.HighlightElement
-import com.kyant.backdrop.internal.ShapeProvider
 
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.util.PerfTier
@@ -183,8 +181,45 @@ fun Modifier.liquidGlass(
     // follow the upstream demo (tabs: lens(24dp, 24dp)) — an 8-12dp amount
     // barely bends the backdrop and reads as flat translucency.
     val useLens = perfTier == PerfTier.HIGH && shape is CornerBasedShape
-    val lensHeightDp = if (variant == GlassVariant.CLEAR) 24.dp else 16.dp
-    val lensAmountDp = 24.dp
+
+    // Upstream Kyant recipe verbatim (LiquidBottomTabs / LiquidButton): the
+    // library facade draws vibrancy + blur + lens backdrop, a flat container
+    // colour surface, and its own Highlight/Shadow rim. Our hand-rolled
+    // gradient fill, edge-light washes, gradient border and elevation shadow
+    // are deliberately NOT layered on top — they are what made the material
+    // look milky and unrelated to the upstream glass. FROSTED keeps its
+    // identity (heavier blur, denser container, no lens); explicit tints use
+    // the upstream LiquidButton hue recipe. MID tier keeps blur-only (no lens).
+    // Reduced-transparency / LOW-tier / no-backdrop fall through to the plain
+    // translucent fill below.
+    if (useRealBlur && backdrop != null) {
+        val isFrosted = variant == GlassVariant.REGULAR && glassMode == GlassMode.FROSTED
+        val containerColor = if (palette.isDark) Color(0xFF121212) else Color(0xFFFAFAFA)
+        val containerAlpha = if (isFrosted) 0.55f else 0.4f
+        return@composed this
+            .clip(shape)
+            .then(
+                Modifier.drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { shape },
+                    effects = {
+                        vibrancy()
+                        blur(blurRadiusPx)
+                        if (useLens && !isFrosted) {
+                            lens(24.dp.toPx(), 24.dp.toPx())
+                        }
+                    },
+                    onDrawSurface = {
+                        if (fillTint != null) {
+                            drawRect(fillTint, blendMode = BlendMode.Hue)
+                            drawRect(fillTint.copy(alpha = 0.75f))
+                        } else {
+                            drawRect(containerColor.copy(alpha = containerAlpha))
+                        }
+                    },
+                )
+            )
+    }
 
     val rawFill = fillTint ?: if (elevated) palette.glassFillElevated else palette.glassFill
     // Surface alpha follows the upstream demo (~40% container colour): with a
@@ -312,50 +347,17 @@ fun Modifier.liquidGlass(
         )
     }
 
-    // Backdrop pass (Kyant Backdrop, upstream demo recipe): vibrancy +
-    // light blur + strong lens refraction on HIGH tier, then our tinted film
-    // on the surface. Without a backdrop (LOW tier / reduced transparency)
-    // the same film draws as a plain translucent fill.
-    val surfaceModifier = if (useRealBlur && backdrop != null) {
-        Modifier.drawPlainBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                vibrancy()
-                blur(blurRadiusPx)
-                if (useLens) {
-                    lens(lensHeightDp.toPx(), lensAmountDp.toPx())
-                }
-            },
-            onDrawSurface = {
-                drawRect(brush = bodyBrush)
-                drawRect(brush = edgeLightBrush)
-                drawRect(brush = bottomShadeBrush)
-            },
-        )
-    } else {
-        Modifier.drawBehind {
+    // Fallback path (LOW tier / no backdrop): plain translucent fill with our
+    // gradient film, border and elevation shadow. The real Kyant glass above
+    // returns earlier and never reaches this.
+    this
+        .then(shadowModifier)
+        .clip(shape)
+        .drawBehind {
             drawRect(brush = bodyBrush)
             drawRect(brush = edgeLightBrush)
             drawRect(brush = bottomShadeBrush)
         }
-    }
-
-    // Specular SDF rim (Highlight.Default) — the signature bright edge of the
-    // upstream look. Real-backdrop path only; the plain-fill fallback keeps
-    // just the gradient border below.
-    val highlightShapeProvider = remember(shape) { ShapeProvider { shape } }
-    val highlightModifier = if (useRealBlur && backdrop != null) {
-        Modifier.then(HighlightElement(highlightShapeProvider) { Highlight.Default })
-    } else {
-        Modifier
-    }
-
-    this
-        .then(shadowModifier)
-        .clip(shape)
-        .then(surfaceModifier)
-        .then(highlightModifier)
         .then(borderModifier)
 }
 
@@ -442,14 +444,17 @@ fun Modifier.ambientCanvasBackground(): Modifier = composed {
     // nothing for the glass to blur/refract and a white translucent bar vanishes on white.
     // Saturated pastel fields (indigo / orange / mint / violet) mimic colourful app content
     // scrolling under iOS chrome.
-    val topRight = if (palette.isDark) Color(0xFF342C72) else Color(0xFFA9BFFF)
-    val bottomLeft = if (palette.isDark) Color(0xFF0A3F45) else Color(0xFFFFB37C)
-    val bottomCentre = if (palette.isDark) Color(0xFF16345C) else Color(0xFF7FE3C3)
-    val topLeft = if (palette.isDark) Color(0xFF2A1C47) else Color(0xFFC4A6FF)
-    val aTopRight = if (palette.isDark) 0.30f else 0.38f
-    val aBottomLeft = if (palette.isDark) 0.30f else 0.34f
-    val aBottomCentre = if (palette.isDark) 0.30f else 0.32f
-    val aTopLeft = if (palette.isDark) 0.20f else 0.30f
+    // Dark-theme fields are deliberately saturated/strong: the upstream glass
+    // only reads as "liquid" when the backdrop carries colour edges for the
+    // lens to bend; on near-black flat colour it collapses to plain translucency.
+    val topRight = if (palette.isDark) Color(0xFF3D2E8C) else Color(0xFFA9BFFF)
+    val bottomLeft = if (palette.isDark) Color(0xFF0B5563) else Color(0xFFFFB37C)
+    val bottomCentre = if (palette.isDark) Color(0xFF1B3F7A) else Color(0xFF7FE3C3)
+    val topLeft = if (palette.isDark) Color(0xFF4A2A75) else Color(0xFFC4A6FF)
+    val aTopRight = if (palette.isDark) 0.55f else 0.38f
+    val aBottomLeft = if (palette.isDark) 0.50f else 0.34f
+    val aBottomCentre = if (palette.isDark) 0.45f else 0.32f
+    val aTopLeft = if (palette.isDark) 0.40f else 0.30f
     drawBehind {
         drawRect(palette.canvas)
         drawRect(

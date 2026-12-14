@@ -105,6 +105,14 @@ import com.k1at3s.dpimobile.ui.components.TabIconKind
 import com.k1at3s.dpimobile.ui.components.DpiMobileMotion
 import com.k1at3s.dpimobile.ui.components.liquidGlass
 import com.k1at3s.dpimobile.ui.components.springPress
+import com.k1at3s.dpimobile.ui.components.LocalGlassBackdropLayer
+import com.k1at3s.dpimobile.ui.components.LocalPerfTier
+import com.k1at3s.dpimobile.util.PerfTier
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
 import com.k1at3s.dpimobile.ui.i18n.LocalDpiMobileStrings
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
 import com.k1at3s.dpimobile.ui.theme.GeistSans
@@ -674,35 +682,6 @@ internal fun FloatingLiquidGlassTabBar(
     val tabs = MainTab.entries
     val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
 
-    val strongLensBorder = increaseContrast || reduceTransparency
-    val glassMode = LocalGlassMode.current
-    val lensAlpha = when (glassMode) {
-        // HIG clear variant: the selected pill stays barely tinted so content reads through.
-        GlassMode.LIQUID -> if (palette.isDark) 0.07f to 0.03f else 0.30f to 0.20f
-        GlassMode.FROSTED -> if (palette.isDark) 0.16f to 0.08f else 0.58f to 0.44f
-        else -> if (palette.isDark) 0.10f to 0.05f else 0.42f to 0.32f
-    }
-    val lensTopColor = when {
-        reduceTransparency -> palette.surfaceRaised
-        palette.isDark -> Color.White.copy(alpha = lensAlpha.first)
-        else -> Color.White.copy(alpha = lensAlpha.first)
-    }
-    val lensBottomColor = when {
-        reduceTransparency -> palette.surfaceRaised
-        palette.isDark -> Color.White.copy(alpha = lensAlpha.second)
-        else -> Color.White.copy(alpha = lensAlpha.second)
-    }
-    val lensBorderWidth = if (strongLensBorder) 1.dp else if (palette.isDark) 0.6.dp else 0.75.dp
-    val lensRimColor = when {
-        strongLensBorder -> palette.borderStrong
-        palette.isDark -> Color.White.copy(alpha = 0.16f)
-        // A white rim is invisible on the white pill in light theme; use the same faint
-        // slate hairline as the bar material so the selected lens is delineated without
-        // greying the pill.
-        else -> Color(0xFF2E4059).copy(alpha = 0.14f)
-    }
-    val lensShadowColor = Color.Black.copy(alpha = if (palette.isDark) 0.12f else 0.10f)
-
     val currentActiveTab by rememberUpdatedState(activeTab)
     val currentOnSelect by rememberUpdatedState(onSelect)
 
@@ -762,6 +741,17 @@ internal fun FloatingLiquidGlassTabBar(
             val lensStretchX = dragScaleX * (1f + travelFraction * 0.06f)
             val lensSquashY = dragScaleY * (1f - travelFraction * 0.02f)
 
+            // Upstream pill press progress: drives the pill's lens amount and
+            // Highlight/Shadow/InnerShadow alphas (zero at rest, full while
+            // dragging), exactly like LiquidBottomTabs' damped press progress.
+            val pillProgress by animateFloatAsState(
+                targetValue = if (isDragging && !effectiveReduceMotion) 1f else 0f,
+                animationSpec = spring(dampingRatio = 0.6f, stiffness = 320f),
+                label = "tabPillPress",
+            )
+            val pillBackdrop = LocalGlassBackdropLayer.current
+            val pillPerfTier = LocalPerfTier.current
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -795,16 +785,32 @@ internal fun FloatingLiquidGlassTabBar(
                         )
                     },
             ) {
-                // Sliding active tab indicator
-                val lensShadowModifier = if (reduceTransparency) {
-                    Modifier
-                } else {
-                    Modifier.shadow(
-                        elevation = if (palette.isDark) 3.dp else 4.dp,
-                        shape = CircleShape,
-                        clip = false,
-                        ambientColor = lensShadowColor,
-                        spotColor = lensShadowColor,
+                // Sliding active tab indicator — upstream LiquidBottomTabs pill:
+                // a lens-only glass capsule (chromatic aberration) whose
+                // Highlight/Shadow/InnerShadow fade in with press progress. At
+                // rest the pill is transparent; the selected tab's accent tint
+                // carries the affordance, as upstream.
+                val pillModifier = when {
+                    reduceTransparency -> Modifier.background(palette.surfaceRaised, CircleShape)
+                    pillBackdrop != null && pillPerfTier != PerfTier.LOW -> Modifier.drawBackdrop(
+                        backdrop = pillBackdrop,
+                        shape = { CircleShape },
+                        effects = {
+                            lens(
+                                10.dp.toPx() * pillProgress,
+                                14.dp.toPx() * pillProgress,
+                                chromaticAberration = true,
+                            )
+                        },
+                        highlight = { Highlight.Default.copy(alpha = pillProgress) },
+                        shadow = { Shadow(alpha = pillProgress) },
+                        innerShadow = {
+                            InnerShadow(radius = 8.dp * pillProgress, alpha = pillProgress)
+                        },
+                    )
+                    else -> Modifier.background(
+                        palette.surfaceRaised.copy(alpha = 0.35f),
+                        CircleShape,
                     )
                 }
 
@@ -817,38 +823,7 @@ internal fun FloatingLiquidGlassTabBar(
                             scaleX = lensStretchX
                             scaleY = lensSquashY
                         }
-                        .then(lensShadowModifier)
-                        .clip(CircleShape)
-                        .drawWithContent {
-                            if (reduceTransparency) {
-                                drawRect(color = palette.surfaceRaised)
-                            } else if (size.height > 0f) {
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.00f to lensTopColor,
-                                            1.00f to lensBottomColor,
-                                        ),
-                                        startY = 0f,
-                                        endY = size.height,
-                                    ),
-                                )
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.00f to Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.22f),
-                                            0.22f to Color.White.copy(alpha = if (palette.isDark) 0.03f else 0.08f),
-                                            0.55f to Color.Transparent,
-                                            1.00f to Color.White.copy(alpha = if (palette.isDark) 0.03f else 0.06f),
-                                        ),
-                                        startY = 0f,
-                                        endY = size.height,
-                                    ),
-                                )
-                            }
-                            drawContent()
-                        }
-                        .border(width = lensBorderWidth, color = lensRimColor, shape = CircleShape),
+                        .then(pillModifier),
                 )
 
                 Row(
