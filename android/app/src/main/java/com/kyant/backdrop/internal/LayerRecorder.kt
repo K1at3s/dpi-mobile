@@ -8,6 +8,7 @@ package com.kyant.backdrop.internal
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toIntSize
 
@@ -16,7 +17,7 @@ internal fun DrawScope.recordLayer(
     size: IntSize = this.size.toIntSize(),
     block: DrawScope.() -> Unit
 ) {
-    val density = this.density
+    val density = Density(density = this.density, fontScale = this.fontScale)
     layer.record(size) {
         val prevDensity = drawContext.density
         drawContext.density = density

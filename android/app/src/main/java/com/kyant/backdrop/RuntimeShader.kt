@@ -9,7 +9,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shader
-import androidx.compose.ui.graphics.toColorLong
+import androidx.compose.ui.graphics.toArgb
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 fun RuntimeShader(shaderString: String): RuntimeShader {
@@ -69,7 +69,9 @@ internal class AndroidRuntimeShader(val shader: android.graphics.RuntimeShader) 
     }
 
     override fun setColorUniform(name: String, color: Color) {
-        shader.setColorUniform(name, color.toColorLong())
+        // Compose 1.7 has no Color.toColorLong() yet; toArgb() widened is the
+        // closest equivalent. Unused by the lens effects (float uniforms only).
+        shader.setColorUniform(name, color.toArgb().toLong() and 0xFFFF_FFFFL)
     }
 }
 
