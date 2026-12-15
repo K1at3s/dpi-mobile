@@ -892,7 +892,7 @@ async fn probe_desync_tls(
             // `adaptive_cache` before aborting the bidirectional relay loop.
             let drain_wait = deadline
                 .saturating_duration_since(Instant::now())
-                .min(Duration::from_millis(60));
+                .min(Duration::from_millis(250));
             if let Some(mut handle) = relay_guard.take() {
                 if drain_wait.is_zero()
                     || tokio::time::timeout(drain_wait, &mut handle).await.is_err()
@@ -1190,7 +1190,7 @@ async fn run_auto_probe_inner(
     if let Some(path) = cache_path {
         let attach_budget = hard_deadline
             .saturating_duration_since(Instant::now())
-            .min(Duration::from_millis(200));
+            .min(Duration::from_millis(500));
         if !attach_budget.is_zero() {
             let _ = tokio::time::timeout(attach_budget, ctx.attach_cache_file(path)).await;
         }
@@ -1252,7 +1252,7 @@ async fn run_auto_probe_inner(
     {
         let flush_budget = hard_deadline
             .saturating_duration_since(Instant::now())
-            .min(Duration::from_millis(200));
+            .min(Duration::from_millis(500));
         if !flush_budget.is_zero() {
             let _ = tokio::time::timeout(flush_budget, ctx.flush_persisted_cache()).await;
         }
