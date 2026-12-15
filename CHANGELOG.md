@@ -4,6 +4,56 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-15
+
+### Security
+- Hardened biometric app lock: switching connection profiles now merges only
+  tunnel/network fields (preserving biometric lock and UI preferences), Quick
+  Settings tiles and home widgets no longer bypass the lock, `FLAG_SECURE`
+  hides app content in Recents, backgrounding re-locks automatically,
+  disabling the lock requires biometric authentication, and `EXTRA_AUTO_CONNECT`
+  is deferred until unlocked.
+- Added APK package-name, signing-certificate digest, and version-code upgrade
+  verification in the in-app updater before launching installation, and pinned
+  initial GitHub Release asset and release-page URLs to this repository.
+- Hardened encrypted backups (format v2): PBKDF2-HMAC-SHA256 upgraded to
+  600,000 iterations with AES-GCM AAD header binding (fully backward-compatible
+  with v1 backups), strict envelope size/nonce validation, key/password memory
+  zeroization, and masked password inputs.
+- Redacted private DNS/DoH URLs and tokens in Settings "Export Diagnostics".
+- Hardened the Rust TUN netstack against fragmented IPv4 TCP header spoofing,
+  multicast/broadcast TCP destinations, and unroutable/port-0 inbound Full-Cone
+  UDP NAT replies.
+
+### Fixed
+- Fixed "Test DNS latency" in Settings: wired the callback and results into
+  `DnsSettingsSection`, added an inline loading spinner and per-resolver RTT
+  summary, added TCP/443 fallback when TCP/53 is blocked, and allowed
+  re-running tests cleanly.
+- Fixed the Quick Settings Profile tile getting stuck on the last profile
+  instead of wrapping around.
+- Wired Android's `udp_desync_preburst` configuration through `TunnelConfig`
+  into the Rust engine.
+- Fixed Android Foreground Service contract edge cases (`ACTION_PAUSE_5M`,
+  `ACTION_RESUME`, and `ACTION_RECONNECT` backoff cancellation), moved
+  `BootReceiver` off the main thread, eliminated a `MainActivity` leak in the
+  crash logger, and added error handling around encrypted backup export.
+- Cancelled detached adaptive-cache persist tasks on tunnel shutdown, fixed
+  auto-probe `preferred_isp_stage` 24-hour TTL tracking and drain/flush
+  timeouts, and guarded nullable JNI strings in `NativeEngine`.
+- Added AGSL shader `NaN`, `Size.Zero`, and `RuntimeShader` compile guards in
+  Liquid Glass, and fixed API 31–32 tab-bar droplet gating.
+
+### Changed
+- Enforced 16 KB ELF LOAD segment alignment on 64-bit Android native libraries
+  (`arm64-v8a` and `x86_64`) for Android 15+ devices and verified alignment in
+  release CI.
+- Eliminated full-screen double-drawing in `LayerBackdropNode`, added
+  `ShapeProvider` equality, cached ambient canvas gradient brushes, and avoided
+  allocating unused offscreen backdrop layers when Liquid Droplet is inactive.
+- Added RFC 6052 NAT64 (`64:ff9b::/96`) IPv6 routing and improved physical
+  network detection during VPN reconnects.
+
 ## [0.7.2] - 2026-12-15
 
 ### Added
