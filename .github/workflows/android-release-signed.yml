@@ -54,7 +54,8 @@ jobs:
           unzip -l "$apk" | grep -q 'lib/x86_64/libdpi_mobile_android.so'
           for abi in arm64-v8a x86_64; do
             so="$GITHUB_WORKSPACE/android/app/src/main/jniLibs/$abi/libdpi_mobile_android.so"
-            readelf -l "$so" | awk '/LOAD/{print $NF}' | grep -qx '0x4000' || { echo "$so is not 16 KB aligned"; exit 1; }
+            readelf -lW "$so" | awk '$1 == "LOAD" { print $0 }'
+            python3 -c 'import subprocess, sys; so = sys.argv[1]; out = subprocess.check_output(["readelf", "-lW", so], text=True); aligns = [int(l.split()[-1], 16) for l in out.splitlines() if l.strip().startswith("LOAD ")]; assert aligns and all(a >= 16384 and a % 16384 == 0 for a in aligns), f"{so} not 16KB aligned: {[hex(a) for a in aligns]}"; print(f"OK 16KB aligned: {so} ({[hex(a) for a in aligns]})")' "$so"
           done
       - name: Stage release assets and checksum
         run: |
