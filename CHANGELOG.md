@@ -4,12 +4,33 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-15
+
 ### Added
-- Liquid Glass rendering now uses the Kyant Backdrop library (vendored
-  Apache-2.0 source, see `com/kyant/backdrop/NOTICE.md`): shared layer
-  capture with blur, saturation lift and lens-refraction effects replaces
-  the hand-rolled RenderEffect/AGSL passes. Visual design, glass modes
-  and device tiers unchanged.
+- iOS 26-style Liquid Glass rendering powered by the vendored Kyant Backdrop
+  pipeline (Apache-2.0, see `com/kyant/backdrop/NOTICE.md`) with real SDF lens
+  refraction, chromatic dispersion, 3D curved bevel Fresnel reflections, and
+  tilt-reactive two-lobe specular rim lighting.
+- Interactive Liquid Glass droplet lens in the floating bottom tab bar: frames
+  the active tab in crisp curved crystal optics at rest and lifts into a
+  magnifying, spring-animated droplet with chromatic aberration when pressing,
+  dragging, or switching tabs.
+- Dedicated sibling canvas backdrop layer so top circular glass toolbar buttons
+  (`Diagnostics`, `Logs`, and `Reset`) render real backdrop refraction and
+  specular highlights without nested layer recording.
+
+### Changed
+- Differentiated all Glass UI modes cleanly: **Liquid** (ultra-clear `2dp` blur
+  with strong curved refraction and prism dispersion), **Soft** (balanced
+  `3.5dp` blur with regular iOS 26 crystal optics), and **Frosted** (classic
+  `16dp` frosted acrylic).
+- Removed outer `.clip()` around `drawBackdrop` so floating glass shadows
+  render unclipped, and replaced blurry inner top-edge fog with a razor-thin
+  directional specular bevel for both dark and light themes.
+- Fixed nested `LayerBackdrop` / `exportedBackdrop` recording for consistent
+  backdrop capture across OEM RenderNode implementations (including HyperOS).
+- Added Google Maven Central mirror ahead of Maven Central in Gradle settings
+  for more reliable CI builds.
 
 ## [0.7.1] - 2026-12-13
 
