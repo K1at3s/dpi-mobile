@@ -489,46 +489,56 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val _dnsLatencies = MutableStateFlow<List<DnsLatencyResult>>(emptyList())
     val dnsLatencies: StateFlow<List<DnsLatencyResult>> = _dnsLatencies.asStateFlow()
+    private val _dnsLatencyTesting = MutableStateFlow(false)
+    val dnsLatencyTesting: StateFlow<Boolean> = _dnsLatencyTesting.asStateFlow()
     private val isTestingDnsLatency = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun probeTcpRttMs(host: String, port: Int, timeoutMs: Int = 1500): Long? = runCatching {
+        val start = SystemClock.elapsedRealtime()
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress(host, port), timeoutMs)
+        }
+        (SystemClock.elapsedRealtime() - start).coerceAtLeast(1L)
+    }.getOrNull()
 
     fun testDnsLatency() {
         if (!isTestingDnsLatency.compareAndSet(false, true)) return
+        _dnsLatencyTesting.value = true
         viewModelScope.launch {
             try {
+                // (display name, setting value, direct probe host, primary port, fallback port)
                 val targets = listOf(
-                    "Cloudflare" to "1.1.1.1",
-                    "Google" to "8.8.8.8",
-                    "AdGuard" to "94.140.14.140",
-                    "Quad9" to "9.9.9.9",
-                    "Cloudflare DoH" to "https://cloudflare-dns.com/dns-query",
-                    "Google DoH" to "https://dns.google/dns-query",
+                    Triple("Cloudflare", "1.1.1.1", Triple("1.1.1.1", 53, 443)),
+                    Triple("Google", "8.8.8.8", Triple("8.8.8.8", 53, 443)),
+                    Triple("AdGuard", "94.140.14.140", Triple("94.140.14.140", 53, 443)),
+                    Triple("Quad9", "9.9.9.9", Triple("9.9.9.9", 53, 443)),
+                    Triple("Cloudflare DoH", "https://cloudflare-dns.com/dns-query", Triple("1.1.1.1", 443, 0)),
+                    Triple("Google DoH", "https://dns.google/dns-query", Triple("8.8.8.8", 443, 0)),
                 )
-                // Probe all targets concurrently: total time is one timeout, not six.
+                // Probe all targets concurrently with a hard per-target timeout so
+                // ISP-blocked ports or slow DNS lookups never hang the UI.
                 val results = withContext(Dispatchers.IO) {
-                    targets.map { (name, address) ->
+                    targets.map { (name, address, probe) ->
                         async {
-                            val (host, port) = if (address.startsWith("https://", ignoreCase = true)) {
-                                val url = runCatching { URL(address) }.getOrNull()
-                                (url?.host ?: address) to (url?.port?.takeIf { it > 0 } ?: 443)
-                            } else address to 53
-                            val ms = runCatching {
-                                val start = System.currentTimeMillis()
-                                Socket().use { socket ->
-                                    socket.connect(InetSocketAddress(host, port), 1500)
-                                }
-                                System.currentTimeMillis() - start
-                            }.getOrNull()
+                            val (host, primaryPort, fallbackPort) = probe
+                            val ms = kotlinx.coroutines.withTimeoutOrNull(2_000L) {
+                                probeTcpRttMs(host, primaryPort)
+                                    ?: fallbackPort.takeIf { it > 0 }?.let { probeTcpRttMs(host, it) }
+                            }
                             DnsLatencyResult(name, address, ms)
                         }
                     }.awaitAll()
                 }
                 _dnsLatencies.value = results
-                // Apply the fastest reachable resolver right away (same path as a
-                // manual preset tap, including reconnect prompt while connected).
-                pickFastestDns(results)?.let { fastest ->
+                val fastest = pickFastestDns(results)
+                if (fastest != null && fastest.latencyMs != null) {
                     setDnsAddr(fastest.address)
+                    emitStatusFeedback(currentStrings().fastestDns(fastest.name, fastest.latencyMs))
+                } else {
+                    emitStatusFeedback(currentStrings().errorNoNetworkWaiting)
                 }
             } finally {
+                _dnsLatencyTesting.value = false
                 isTestingDnsLatency.set(false)
             }
         }

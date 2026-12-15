@@ -763,6 +763,7 @@ private fun DpiMobileAppRoot(
     val connectionProfiles by viewModel.connectionProfiles.collectAsStateWithLifecycle()
     val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
     val dnsLatencies by viewModel.dnsLatencies.collectAsStateWithLifecycle()
+    val dnsLatencyTesting by viewModel.dnsLatencyTesting.collectAsStateWithLifecycle()
     val pendingReconnect by viewModel.pendingReconnect.collectAsStateWithLifecycle()
     val reconnectPopupVisible by viewModel.reconnectPopupVisible.collectAsStateWithLifecycle()
     val pendingChangeSummary by viewModel.pendingChangeSummary.collectAsStateWithLifecycle()
@@ -1151,6 +1152,7 @@ private fun DpiMobileAppRoot(
                                             connectionProfiles = connectionProfiles,
                                             activeProfileId = activeProfileId,
                                             dnsLatencies = dnsLatencies,
+                                            isTestingDnsLatency = dnsLatencyTesting,
                                             onTestDnsLatency = viewModel::testDnsLatency,
                                             onSaveProfile = viewModel::saveConnectionProfile,
                                             onApplyProfile = viewModel::applyConnectionProfile,

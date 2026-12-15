@@ -193,6 +193,7 @@ fun SettingsScreen(
     onDuplicateProfile: (String) -> Unit = {},
     activeProfileId: String? = null,
     dnsLatencies: List<DnsLatencyResult> = emptyList(),
+    isTestingDnsLatency: Boolean = false,
     onTestDnsLatency: () -> Unit = {},
     doctorState: DoctorUiState = DoctorUiState(),
     onRunDoctor: () -> Unit = {},
@@ -259,6 +260,7 @@ fun SettingsScreen(
                 onSetBlockQuic = onSetBlockQuic,
                 onSetIpv4Only = onSetIpv4Only,
                 dnsLatencies = dnsLatencies,
+                isTestingDnsLatency = isTestingDnsLatency,
                 onTestDnsLatency = onTestDnsLatency,
             )
             Spacer(Modifier.height(sectionGap))
@@ -444,6 +446,7 @@ private fun DnsSettingsSection(
     blockQuic: Boolean,
     ipv4Only: Boolean,
     dnsLatencies: List<DnsLatencyResult> = emptyList(),
+    isTestingDnsLatency: Boolean = false,
     onTestDnsLatency: () -> Unit = {},
     onSetDnsAddr: (String) -> Unit,
     onSetEnableDoh: (Boolean) -> Unit,
@@ -523,15 +526,37 @@ private fun DnsSettingsSection(
 
             InsetGroupedRow(
                 title = strings.actionTestDnsLatency,
-                subtitle = if (dnsLatencies.isEmpty()) strings.subtitleTestDnsLatency else {
-                    val best = dnsLatencies.filter { it.latencyMs != null }.minByOrNull { it.latencyMs!! }
-                    if (best != null) strings.fastestDns(best.name, best.latencyMs!!) else strings.subtitleTestDnsLatency
+                subtitle = when {
+                    isTestingDnsLatency -> strings.diagnosticsRunning
+                    dnsLatencies.isEmpty() -> strings.subtitleTestDnsLatency
+                    else -> {
+                        val reachable = dnsLatencies.filter { it.latencyMs != null }.sortedBy { it.latencyMs }
+                        val best = reachable.firstOrNull()
+                        if (best != null) {
+                            val summary = reachable.take(4).joinToString(" · ") { "${it.name} ${it.latencyMs}ms" }
+                            "${strings.fastestDns(best.name, best.latencyMs!!)}\n$summary"
+                        } else {
+                            strings.subtitleTestDnsLatency
+                        }
+                    }
                 },
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onTestDnsLatency()
+                    if (!isTestingDnsLatency) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onTestDnsLatency()
+                    }
                 },
-                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
+                trailing = {
+                    if (isTestingDnsLatency) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = palette.accent,
+                        )
+                    } else {
+                        ChevronRightGlyph(tint = palette.inkMuted)
+                    }
+                },
             )
 
             HairlineRule(startIndent = 16.dp)
