@@ -98,6 +98,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -257,6 +258,8 @@ fun SettingsScreen(
                 onSetEnableDoh = onSetEnableDoh,
                 onSetBlockQuic = onSetBlockQuic,
                 onSetIpv4Only = onSetIpv4Only,
+                dnsLatencies = dnsLatencies,
+                onTestDnsLatency = onTestDnsLatency,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -1057,14 +1060,24 @@ private fun BackupRestoreSection(
 
     if (showPw) {
         AlertDialog(
-            onDismissRequest = { showPw = false },
+            onDismissRequest = { pw = ""; showPw = false },
             confirmButton = {
                 TextButton(onClick = { if (pw.isNotBlank()) { onExportEncrypted(pw); pw = ""; showPw = false } }) { Text(strings.actionApply) }
             },
-            dismissButton = { TextButton(onClick = { showPw = false }) { Text(strings.actionCancel) } },
+            dismissButton = { TextButton(onClick = { pw = ""; showPw = false }) { Text(strings.actionCancel) } },
             title = { Text(strings.labelExportEncrypted) },
             text = {
-                OutlinedTextField(value = pw, onValueChange = { pw = it }, label = { Text(strings.labelBackupPassword) }, singleLine = true)
+                OutlinedTextField(
+                    value = pw,
+                    onValueChange = { pw = it },
+                    label = { Text(strings.labelBackupPassword) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
+                )
             }
         )
     }

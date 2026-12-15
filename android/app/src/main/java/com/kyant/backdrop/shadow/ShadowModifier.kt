@@ -74,7 +74,7 @@ internal class ShadowNode(
         val shadow = shadow() ?: return drawContent()
 
         val shadowLayer = shadowLayer
-        if (shadowLayer != null) {
+        if (shadowLayer != null && size.width > 0f && size.height > 0f) {
             val size = size
             val density: Density = this
             val layoutDirection = layoutDirection
@@ -86,6 +86,9 @@ internal class ShadowNode(
                 ceil(size.width + radius * 4f + offsetX).toInt(),
                 ceil(size.height + radius * 4f + offsetY).toInt()
             )
+            if (shadowSize.width <= 0 || shadowSize.height <= 0) {
+                return drawContent()
+            }
             val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
 
             configurePaint(shadow)

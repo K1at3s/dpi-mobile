@@ -722,7 +722,13 @@ impl Drop for UdpByteBatcher {
 #[inline]
 fn is_fast_tcp_packet(pkt: &[u8]) -> bool {
     match pkt.first().map(|b| b >> 4) {
-        Some(4) => pkt.len() >= 20 && pkt[9] == 6,
+        Some(4) => {
+            pkt.len() >= 20
+                && pkt[9] == 6
+                // Reject fragmented IPv4 packets (MF=1 or frag_offset != 0)
+                // so non-initial fragments are never misparsed as TCP headers.
+                && (u16::from_be_bytes([pkt[6], pkt[7]]) & 0x3fff) == 0
+        }
         Some(6) => {
             if pkt.len() < 40 {
                 return false;
@@ -3195,6 +3201,10 @@ async fn forward_udp_cone_nat_slow(
                                                             continue;
                                                         }
                                                         let clean_src = SocketAddr::new(canonical_ip, remote_src.port());
+                                                        if is_unroutable_udp_dst(clean_src) {
+                                                            rx_stats.dropped_packets.fetch_add(1, Ordering::Relaxed);
+                                                            continue;
+                                                        }
                                                         let now = now_secs();
                                                         if !rx_has_rx.load(Ordering::Relaxed) {
                                                             rx_has_rx.store(true, Ordering::Relaxed);

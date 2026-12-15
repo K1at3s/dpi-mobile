@@ -285,22 +285,22 @@ private class DrawBackdropNode(
 
     private val drawBackdropLayer: DrawScope.() -> Unit = {
         val layer = graphicsLayer
-        if (layer != null) {
+        if (layer != null && size.width > 0f && size.height > 0f) {
             val padding = padding
+            val targetW = size.width.toInt() + padding.toInt() * 2
+            val targetH = size.height.toInt() + padding.toInt() * 2
+            if (targetW > 0 && targetH > 0) {
+                recordLayer(
+                    layer,
+                    size = IntSize(targetW, targetH),
+                    block = recordBackdropBlock
+                )
 
-            recordLayer(
-                layer,
-                size = IntSize(
-                    size.width.toInt() + padding.toInt() * 2,
-                    size.height.toInt() + padding.toInt() * 2
-                ),
-                block = recordBackdropBlock
-            )
-
-            layer.topLeft =
-                if (padding != 0f) IntOffset(-padding.toInt(), -padding.toInt())
-                else IntOffset.Zero
-            drawLayer(layer)
+                layer.topLeft =
+                    if (padding != 0f) IntOffset(-padding.toInt(), -padding.toInt())
+                    else IntOffset.Zero
+                drawLayer(layer)
+            }
         }
     }
 
@@ -368,7 +368,7 @@ private class DrawBackdropNode(
         // size.minDimension) throw "Size is unspecified" there. Deferring is
         // safe: draw() re-runs updateEffects() once update(scope) sees the
         // real size.
-        if (effectScope.size.isUnspecified) return
+        if (effectScope.size.isUnspecified || effectScope.size.width <= 0f || effectScope.size.height <= 0f) return
 
         effectScope.apply(effects)
         graphicsLayer?.renderEffect = effectScope.renderEffect

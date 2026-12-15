@@ -62,6 +62,20 @@ class DpiMobileTileService : TileService() {
     }
 
     private fun handleToggle() {
+        if (SettingsRepository.readBiometricLockSync(applicationContext)) {
+            val launch = Intent(applicationContext, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val wrapper = PendingIntentActivityWrapper(
+                applicationContext,
+                12,
+                launch,
+                0,
+                false,
+            )
+            TileServiceCompat.startActivityAndCollapse(this, wrapper)
+            return
+        }
         val phase = TunnelRuntimeState.state.value.phase
         if (phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING) {
             DpiMobileVpnService.stop(applicationContext)

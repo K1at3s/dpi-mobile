@@ -72,14 +72,26 @@ class UpdateCheckerTest {
             "https://github.com:443/K1at3s/dpi-mobile/releases/download/v0.6.7/dpi-mobile-android-universal.apk",
             "https://objects.githubusercontent.com/github-production-release-asset-2e65be/12345?sig=abc",
             "https://release-assets.githubusercontent.com/github-production-release-asset/12345",
-            "https://codeload.github.com/K1at3s/dpi-mobile/zip/refs/tags/v0.6.7",
         )
         for (url in allowed) {
             assertTrue("Expected allowed URL: $url", UpdateChecker.validateGitHubDownloadUrl(url).isSuccess)
         }
 
+        // Initial asset URLs must be pinned to github.com repo download path (not CDN hosts directly).
+        assertTrue(
+            UpdateChecker.validateGitHubInitialAssetUrl(
+                "https://github.com/K1at3s/dpi-mobile/releases/download/v0.6.7/dpi-mobile-android-universal.apk",
+            ).isSuccess,
+        )
+        assertTrue(
+            UpdateChecker.validateGitHubInitialAssetUrl(
+                "https://objects.githubusercontent.com/github-production-release-asset-2e65be/12345?sig=abc",
+            ).isFailure,
+        )
+
         val rejected = listOf(
             "",
+            "https://codeload.github.com/K1at3s/dpi-mobile/zip/refs/tags/v0.6.7",
             "http://github.com/K1at3s/dpi-mobile/releases/download/v0.6.7/dpi-mobile-android-universal.apk",
             "http://objects.githubusercontent.com/asset/123",
             "https://evil.example/K1at3s/dpi-mobile/releases/download/v0.6.7/dpi-mobile-android-universal.apk",

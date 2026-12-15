@@ -18,7 +18,7 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -45,11 +45,17 @@ jobs:
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-      - name: Verify engine is packaged
+      - name: Verify engine is packaged and 16 KB aligned
         run: |
           cd app/build/outputs/apk/release
           apk=$(ls *.apk | head -n 1)
           unzip -l "$apk" | grep -q 'lib/arm64-v8a/libdpi_mobile_android.so'
+          unzip -l "$apk" | grep -q 'lib/armeabi-v7a/libdpi_mobile_android.so'
+          unzip -l "$apk" | grep -q 'lib/x86_64/libdpi_mobile_android.so'
+          for abi in arm64-v8a x86_64; do
+            so="$GITHUB_WORKSPACE/android/app/src/main/jniLibs/$abi/libdpi_mobile_android.so"
+            readelf -l "$so" | awk '/LOAD/{print $NF}' | grep -qx '0x4000' || { echo "$so is not 16 KB aligned"; exit 1; }
+          done
       - name: Stage release assets and checksum
         run: |
           cd app/build/outputs/apk/release

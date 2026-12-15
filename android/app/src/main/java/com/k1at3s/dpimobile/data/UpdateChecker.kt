@@ -99,8 +99,9 @@ object UpdateChecker {
         "github.com",
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
-        "codeload.github.com",
     )
+
+    private const val GITHUB_REPO_PATH_PREFIX = "/K1at3s/dpi-mobile/"
 
     private val REDIRECT_STATUS_CODES = setOf(301, 302, 303, 307, 308)
     private val STABLE_SEMVER_REGEX = Regex("^[vV]?(\\d+)\\.(\\d+)\\.(\\d+)$")
@@ -265,6 +266,39 @@ object UpdateChecker {
             }
         }
         return Result.success(uri)
+    }
+
+    /**
+     * Validates an initial asset URL from GitHub Releases metadata. Unlike
+     * redirect targets (which land on `objects.githubusercontent.com` or
+     * `release-assets.githubusercontent.com`), initial asset URLs must be on
+     * `github.com` under this repository's `/releases/download/` prefix.
+     */
+    internal fun validateGitHubInitialAssetUrl(rawUrl: String): Result<URI> {
+        val uri = validateGitHubDownloadUrl(rawUrl).getOrElse { return Result.failure(it) }
+        val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+        if (host != "github.com") {
+            return Result.failure(
+                UpdateDownloadException(
+                    UpdateDownloadFailureReason.UNTRUSTED_URL,
+                    "Initial release asset must be hosted on github.com: $host",
+                ),
+            )
+        }
+        return Result.success(uri)
+    }
+
+    internal fun validateGitHubReleasePageUrl(rawUrl: String): String? {
+        val trimmed = rawUrl.trim()
+        val uri = runCatching { URI(trimmed) }.getOrNull() ?: return null
+        if (uri.isOpaque || !"https".equals(uri.scheme, ignoreCase = true)) return null
+        if (uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443)) return null
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+        val rawPath = uri.rawPath.orEmpty()
+        if (host != "github.com" || !rawPath.startsWith(GITHUB_REPO_PATH_PREFIX) || rawPath.contains("..")) {
+            return null
+        }
+        return trimmed
     }
 
     internal fun resolveAndValidateRedirect(
@@ -440,14 +474,13 @@ object UpdateChecker {
             }
 
             val latestVersion = normalizeVersionTag(release.tagName)
-            val releaseUrl = release.htmlUrl.trim()
-                .takeIf { it.startsWith("https://", ignoreCase = true) }
+            val releaseUrl = validateGitHubReleasePageUrl(release.htmlUrl.trim())
                 ?: FALLBACK_RELEASE_PAGE_URL
 
             val validApkAssets = release.assets.filter { asset ->
                 val name = asset.name.trim()
                 name.lowercase(Locale.ROOT).endsWith(".apk") &&
-                    validateGitHubDownloadUrl(asset.browserDownloadUrl.trim()).isSuccess
+                    validateGitHubInitialAssetUrl(asset.browserDownloadUrl.trim()).isSuccess
             }
             val apkAsset = validApkAssets.firstOrNull {
                 it.name.trim().equals(PREFERRED_APK_ASSET_NAME, ignoreCase = true)
@@ -455,7 +488,7 @@ object UpdateChecker {
 
             val sumsAsset = release.assets.firstOrNull { asset ->
                 asset.name.trim().equals(SHA256SUMS_ASSET_NAME, ignoreCase = true) &&
-                    validateGitHubDownloadUrl(asset.browserDownloadUrl.trim()).isSuccess
+                    validateGitHubInitialAssetUrl(asset.browserDownloadUrl.trim()).isSuccess
             }
 
             Result.success(
@@ -495,10 +528,10 @@ object UpdateChecker {
             )
         }
 
-        validateGitHubDownloadUrl(sumsUrl).onFailure {
+        validateGitHubInitialAssetUrl(sumsUrl).onFailure {
             return@withContext Result.failure(it)
         }
-        validateGitHubDownloadUrl(apkUrl).onFailure {
+        validateGitHubInitialAssetUrl(apkUrl).onFailure {
             return@withContext Result.failure(it)
         }
 

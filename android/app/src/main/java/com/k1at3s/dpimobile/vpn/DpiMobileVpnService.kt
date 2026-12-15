@@ -146,7 +146,7 @@ class DpiMobileVpnService : VpnService() {
     }
 
     private val pausePendingIntent: PendingIntent by lazy {
-        PendingIntent.getForegroundService(
+        PendingIntent.getService(
             this,
             REQ_ACTION_PAUSE,
             Intent(this, DpiMobileVpnService::class.java).apply { action = ACTION_PAUSE_5M },
@@ -240,15 +240,20 @@ class DpiMobileVpnService : VpnService() {
                 }
                 val attempts = reconnectAttempts.get()
                 if (attempts > MAX_RECONNECT_ATTEMPTS) {
-                    // Silent backoff ceiling: keep the current notification, no reconnect spam.
+                    // Satisfy startForegroundService() contract if we are not already foreground.
+                    ensureForegroundForPendingIntent()
                     return START_NOT_STICKY
                 }
                 val backoffMs = if (attempts <= 0) 0L else
                     (RECONNECT_BASE_BACKOFF_MS shl (attempts - 1).coerceAtMost(4)).coerceAtMost(RECONNECT_MAX_BACKOFF_MS)
                 if (backoffMs > 0L) {
+                    // Satisfy FGS contract before delaying up to 8s, and capture
+                    // generation so an intervening ACTION_STOP cancels reconnect.
+                    ensureForegroundForPendingIntent()
+                    val expectedGen = sessionGeneration.get()
                     scope.launch {
                         delay(backoffMs)
-                        if (serviceActive.get() && sessionGeneration.get() != -1L) {
+                        if (serviceActive.get() && sessionGeneration.get() == expectedGen) {
                             scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
                         }
                     }
@@ -263,7 +268,25 @@ class DpiMobileVpnService : VpnService() {
             }
             ACTION_RESUME -> {
                 val consentNeeded = runCatching { prepare(this) != null }.getOrDefault(true)
-                if (!consentNeeded) scheduleStart(startId = startId)
+                if (consentNeeded) {
+                    // Satisfy startForegroundService() contract before stopping.
+                    val strings = localizedStrings()
+                    ensureNotificationChannel()
+                    clearNotificationState()
+                    startForegroundSafe(
+                        buildNotification(
+                            title = getString(R.string.app_name),
+                            subtitle = strings.feedbackVpnPermissionRequired,
+                            ongoing = false,
+                            showReconnect = false,
+                        )
+                    )
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+                scheduleStart(startId = startId)
                 return START_NOT_STICKY
             }
             ACTION_START, SERVICE_INTERFACE, null -> {
@@ -298,6 +321,24 @@ class DpiMobileVpnService : VpnService() {
                 return START_NOT_STICKY
             }
             else -> return START_NOT_STICKY
+        }
+    }
+
+    private fun ensureForegroundForPendingIntent() {
+        val existing = synchronized(notificationLock) { lastNotification }
+        ensureNotificationChannel()
+        if (existing != null) {
+            startForegroundSafe(existing)
+        } else {
+            val strings = localizedStrings()
+            startForegroundSafe(
+                buildNotification(
+                    title = strings.notificationConnectingTitle,
+                    subtitle = strings.notificationConnectingSubtitle,
+                    ongoing = true,
+                    showReconnect = false,
+                )
+            )
         }
     }
 
@@ -610,13 +651,27 @@ class DpiMobileVpnService : VpnService() {
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    @Suppress("DEPRECATION")
     private fun findActivePhysicalNetwork(
         cm: ConnectivityManager? = getSystemService(ConnectivityManager::class.java),
     ): Network? {
-        val active = cm?.activeNetwork ?: return null
-        val caps = cm.getNetworkCapabilities(active) ?: return null
-        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return null
-        return active
+        if (cm == null) return null
+        val active = cm.activeNetwork
+        if (active != null && isUsablePhysicalNetwork(cm, active)) {
+            return active
+        }
+        val tracked = synchronized(networkStateLock) { lastObservedPhysicalNetwork }
+        if (tracked != null && isUsablePhysicalNetwork(cm, tracked)) {
+            return tracked
+        }
+        return runCatching {
+            cm.allNetworks.firstOrNull { net ->
+                val caps = cm.getNetworkCapabilities(net) ?: return@firstOrNull false
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            } ?: cm.allNetworks.firstOrNull { isUsablePhysicalNetwork(cm, it) }
+        }.getOrNull()
     }
 
     private fun setUnderlyingNetworksSafe(network: Network?) {
@@ -716,10 +771,11 @@ class DpiMobileVpnService : VpnService() {
         if (!effectiveIpv4Only) {
             builder
                 .addAddress(TUN_IPV6_ADDR, 126)
-                // Route only Global Unicast IPv6 (2000::/3) plus our virtual TUN DNS so
-                // loopback (::1), ULA LANs (fc00::/7), link-local (fe80::/10), and
-                // multicast (ff00::/8) remain local.
+                // Route Global Unicast IPv6 (2000::/3), well-known NAT64 prefix
+                // (RFC 6052 64:ff9b::/96) for IPv6-only cellular networks, plus our
+                // virtual TUN DNS, keeping loopback/ULA/link-local/multicast local.
                 .addRoute("2000::", 3)
+                .addRoute("64:ff9b::", 96)
                 .addRoute(TUN_IPV6_DNS, 128)
                 .addDnsServer(TUN_IPV6_DNS)
         }
@@ -1286,7 +1342,13 @@ class DpiMobileVpnService : VpnService() {
             .setLocalOnly(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(
+                if (SettingsRepository.readBiometricLockSync(this)) {
+                    NotificationCompat.VISIBILITY_PRIVATE
+                } else {
+                    NotificationCompat.VISIBILITY_PUBLIC
+                },
+            )
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setSortKey("000")
             .setContentIntent(openPendingIntent)

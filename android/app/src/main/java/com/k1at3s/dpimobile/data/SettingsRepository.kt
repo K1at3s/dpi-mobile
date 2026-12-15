@@ -527,7 +527,24 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun getConnectionProfileSettings(id: String): DpiMobileSettings? {
         val profile = decodeProfiles(context.vdpiDataStore.data.first()[Keys.PROFILES_JSON].orEmpty()).firstOrNull { it.id == id } ?: return null
-        return payloadToSettings(profile.settings)
+        val parsed = payloadToSettings(profile.settings) ?: return null
+        val currentSettings = current()
+        // Only apply tunnel/network fields from a connection profile; preserve
+        // device security and UI preferences (biometricLock, autoConnectOnBoot,
+        // theme, language, glassMode) so switching profiles never weakens lock
+        // protection or resets appearance.
+        return currentSettings.copy(
+            desyncMode = parsed.desyncMode,
+            chunkSize = parsed.chunkSize,
+            dnsAddr = parsed.dnsAddr,
+            enableDoh = parsed.enableDoh,
+            ipv4Only = parsed.ipv4Only,
+            blockQuic = parsed.blockQuic,
+            bypassDomains = parsed.bypassDomains,
+            splitTunnelMode = parsed.splitTunnelMode,
+            splitDomains = parsed.splitDomains,
+            splitPackages = parsed.splitPackages,
+        )
     }
 
     suspend fun applyConnectionProfile(id: String): Boolean {
@@ -734,37 +751,121 @@ class SettingsRepository(private val context: Context) {
             )
         }.getOrNull()
 
-        private fun deriveKey(password: CharArray, salt: ByteArray): SecretKeySpec {
-            val spec = PBEKeySpec(password, salt, 120_000, 256)
-            val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            return SecretKeySpec(bytes, "AES")
+        /**
+         * Compares only the tunnel/network fields of two payloads so active
+         * profile detection stays stable when UI/security preferences change.
+         */
+        fun tunnelMatches(a: SettingsBackupPayload, b: SettingsBackupPayload): Boolean =
+            a.desyncMode.equals(b.desyncMode, ignoreCase = true) &&
+                a.chunkSize == b.chunkSize &&
+                a.dnsAddr.trim() == b.dnsAddr.trim() &&
+                a.enableDoh == b.enableDoh &&
+                a.ipv4Only == b.ipv4Only &&
+                a.blockQuic == b.blockQuic &&
+                a.bypassDomains == b.bypassDomains &&
+                a.splitTunnelMode.equals(b.splitTunnelMode, ignoreCase = true) &&
+                a.splitPackages == b.splitPackages
+
+        fun isEncryptedBackupEnvelope(raw: String): Boolean {
+            if (raw.length > MAX_BACKUP_JSON_CHARS) return false
+            val obj = runCatching {
+                compactJson.decodeFromString(kotlinx.serialization.json.JsonObject.serializer(), raw.trim())
+            }.getOrNull() ?: return false
+            return obj["dpim_enc"] != null
         }
+
+        private const val ENCRYPTED_BACKUP_VERSION_V1 = 1
+        private const val ENCRYPTED_BACKUP_VERSION_V2 = 2
+        private const val PBKDF2_ITERATIONS_V1 = 120_000
+        private const val PBKDF2_ITERATIONS_V2 = 600_000
+        private const val PBKDF2_MIN_ITERATIONS = 120_000
+        private const val PBKDF2_MAX_ITERATIONS = 2_000_000
+
+        private fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
+            val spec = PBEKeySpec(password, salt, iterations, 256)
+            var bytes: ByteArray? = null
+            return try {
+                bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+                SecretKeySpec(bytes, "AES")
+            } finally {
+                spec.clearPassword()
+                password.fill('\u0000')
+                bytes?.fill(0)
+            }
+        }
+
+        private fun buildV2Aad(iterations: Int, saltB64: String, ivB64: String): ByteArray =
+            "dpim_enc=2;iter=$iterations;salt=$saltB64;iv=$ivB64".toByteArray(Charsets.UTF_8)
 
         fun exportEncryptedSettingsJson(settings: DpiMobileSettings, password: String): String {
             val plain = exportSettingsJson(settings).toByteArray(Charsets.UTF_8)
             val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
             val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, deriveKey(password.toCharArray(), salt), GCMParameterSpec(128, iv))
-            val enc = cipher.doFinal(plain)
+            val saltB64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+            val ivB64 = Base64.encodeToString(iv, Base64.NO_WRAP)
+            val enc = try {
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                val key = deriveKey(password.toCharArray(), salt, PBKDF2_ITERATIONS_V2)
+                cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
+                cipher.updateAAD(buildV2Aad(PBKDF2_ITERATIONS_V2, saltB64, ivB64))
+                cipher.doFinal(plain)
+            } finally {
+                plain.fill(0)
+            }
             val obj = kotlinx.serialization.json.buildJsonObject {
-                put("dpim_enc", kotlinx.serialization.json.JsonPrimitive(1))
-                put("salt", kotlinx.serialization.json.JsonPrimitive(Base64.encodeToString(salt, Base64.NO_WRAP)))
-                put("iv", kotlinx.serialization.json.JsonPrimitive(Base64.encodeToString(iv, Base64.NO_WRAP)))
+                put("dpim_enc", kotlinx.serialization.json.JsonPrimitive(ENCRYPTED_BACKUP_VERSION_V2))
+                put("iter", kotlinx.serialization.json.JsonPrimitive(PBKDF2_ITERATIONS_V2))
+                put("salt", kotlinx.serialization.json.JsonPrimitive(saltB64))
+                put("iv", kotlinx.serialization.json.JsonPrimitive(ivB64))
                 put("data", kotlinx.serialization.json.JsonPrimitive(Base64.encodeToString(enc, Base64.NO_WRAP)))
             }
             return compactJson.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), obj)
         }
 
         fun parseEncryptedSettingsJson(raw: String, password: String): Result<DpiMobileSettings> = runCatching {
+            if (raw.length > MAX_BACKUP_JSON_CHARS) {
+                throw SettingsImportException.TooLarge()
+            }
             val obj = compactJson.decodeFromString(kotlinx.serialization.json.JsonObject.serializer(), raw.trim())
-            if (obj["dpim_enc"] == null) throw SettingsImportException.UnrecognizedFormat()
-            val salt = Base64.decode(obj["salt"]?.toString()?.trim('"').orEmpty(), Base64.DEFAULT)
-            val iv = Base64.decode(obj["iv"]?.toString()?.trim('"').orEmpty(), Base64.DEFAULT)
-            val data = Base64.decode(obj["data"]?.toString()?.trim('"').orEmpty(), Base64.DEFAULT)
+            val encVer = (obj["dpim_enc"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+                ?: throw SettingsImportException.UnrecognizedFormat()
+            if (encVer != ENCRYPTED_BACKUP_VERSION_V1 && encVer != ENCRYPTED_BACKUP_VERSION_V2) {
+                throw SettingsImportException.UnsupportedSchema(encVer)
+            }
+            val saltStr = (obj["salt"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SettingsImportException.UnrecognizedFormat()
+            val ivStr = (obj["iv"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SettingsImportException.UnrecognizedFormat()
+            val dataStr = (obj["data"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SettingsImportException.UnrecognizedFormat()
+            val salt = Base64.decode(saltStr, Base64.DEFAULT)
+            val iv = Base64.decode(ivStr, Base64.DEFAULT)
+            val data = Base64.decode(dataStr, Base64.DEFAULT)
+            if (salt.size != 16 || iv.size != 12 || data.size < 16) {
+                throw SettingsImportException.UnrecognizedFormat()
+            }
+            val iterations = if (encVer == ENCRYPTED_BACKUP_VERSION_V2) {
+                val parsedIter = (obj["iter"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+                    ?: PBKDF2_ITERATIONS_V2
+                if (parsedIter !in PBKDF2_MIN_ITERATIONS..PBKDF2_MAX_ITERATIONS) {
+                    throw SettingsImportException.UnrecognizedFormat()
+                }
+                parsedIter
+            } else {
+                PBKDF2_ITERATIONS_V1
+            }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, deriveKey(password.toCharArray(), salt), GCMParameterSpec(128, iv))
-            val plain = cipher.doFinal(data).toString(Charsets.UTF_8)
+            val key = deriveKey(password.toCharArray(), salt, iterations)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            if (encVer == ENCRYPTED_BACKUP_VERSION_V2) {
+                cipher.updateAAD(buildV2Aad(iterations, saltStr, ivStr))
+            }
+            val plainBytes = cipher.doFinal(data)
+            val plain = try {
+                plainBytes.toString(Charsets.UTF_8)
+            } finally {
+                plainBytes.fill(0)
+            }
             parseSettingsJson(plain).getOrThrow()
         }
 

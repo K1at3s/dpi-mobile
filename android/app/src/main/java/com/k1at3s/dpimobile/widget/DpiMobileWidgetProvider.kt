@@ -172,6 +172,13 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
 class DpiMobileWidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext ?: context
+        if (SettingsRepository.readBiometricLockSync(app)) {
+            val open = Intent(app, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            runCatching { app.startActivity(open) }
+            return
+        }
         when (intent.action) {
             DpiMobileWidgetProvider.ACTION_TOGGLE_WIDGET -> DpiMobileWidgetProvider.handleToggle(app)
             DpiMobileWidgetProvider.ACTION_PAUSE_WIDGET -> {

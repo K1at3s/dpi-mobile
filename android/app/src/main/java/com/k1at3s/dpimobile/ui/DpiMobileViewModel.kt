@@ -405,7 +405,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     val activeProfileId: StateFlow<String?> = combine(settings, connectionProfiles) { s, ps ->
         val p = SettingsRepository.settingsToPayload(s)
-        ps.firstOrNull { it.settings == p }?.id
+        ps.firstOrNull { SettingsRepository.tunnelMatches(it.settings, p) }?.id
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _captivePortal = MutableStateFlow(false)
@@ -425,8 +425,14 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { _networkAvailable.value = true }
-            override fun onLost(network: Network) { _networkAvailable.value = false }
-            override fun onUnavailable() { _networkAvailable.value = false }
+            override fun onLost(network: Network) {
+                _networkAvailable.value = runCatching { cm?.activeNetwork != null }.getOrDefault(false)
+                if (!_networkAvailable.value) _captivePortal.value = false
+            }
+            override fun onUnavailable() {
+                _networkAvailable.value = false
+                _captivePortal.value = false
+            }
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 _captivePortal.value = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
             }
@@ -483,42 +489,47 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val _dnsLatencies = MutableStateFlow<List<DnsLatencyResult>>(emptyList())
     val dnsLatencies: StateFlow<List<DnsLatencyResult>> = _dnsLatencies.asStateFlow()
+    private val isTestingDnsLatency = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun testDnsLatency() {
-        if (_dnsLatencies.value.isNotEmpty()) return
+        if (!isTestingDnsLatency.compareAndSet(false, true)) return
         viewModelScope.launch {
-            val targets = listOf(
-                "Cloudflare" to "1.1.1.1",
-                "Google" to "8.8.8.8",
-                "AdGuard" to "94.140.14.140",
-                "Quad9" to "9.9.9.9",
-                "Cloudflare DoH" to "https://cloudflare-dns.com/dns-query",
-                "Google DoH" to "https://dns.google/dns-query",
-            )
-            // Probe all targets concurrently: total time is one timeout, not six.
-            val results = withContext(Dispatchers.IO) {
-                targets.map { (name, address) ->
-                    async {
-                        val (host, port) = if (address.startsWith("https://", ignoreCase = true)) {
-                            val url = runCatching { URL(address) }.getOrNull()
-                            (url?.host ?: address) to (url?.port?.takeIf { it > 0 } ?: 443)
-                        } else address to 53
-                        val ms = runCatching {
-                            val start = System.currentTimeMillis()
-                            Socket().use { socket ->
-                                socket.connect(InetSocketAddress(host, port), 1500)
-                            }
-                            System.currentTimeMillis() - start
-                        }.getOrNull()
-                        DnsLatencyResult(name, address, ms)
-                    }
-                }.awaitAll()
-            }
-            _dnsLatencies.value = results
-            // Apply the fastest reachable resolver right away (same path as a
-            // manual preset tap, including reconnect prompt while connected).
-            pickFastestDns(results)?.let { fastest ->
-                setDnsAddr(fastest.address)
+            try {
+                val targets = listOf(
+                    "Cloudflare" to "1.1.1.1",
+                    "Google" to "8.8.8.8",
+                    "AdGuard" to "94.140.14.140",
+                    "Quad9" to "9.9.9.9",
+                    "Cloudflare DoH" to "https://cloudflare-dns.com/dns-query",
+                    "Google DoH" to "https://dns.google/dns-query",
+                )
+                // Probe all targets concurrently: total time is one timeout, not six.
+                val results = withContext(Dispatchers.IO) {
+                    targets.map { (name, address) ->
+                        async {
+                            val (host, port) = if (address.startsWith("https://", ignoreCase = true)) {
+                                val url = runCatching { URL(address) }.getOrNull()
+                                (url?.host ?: address) to (url?.port?.takeIf { it > 0 } ?: 443)
+                            } else address to 53
+                            val ms = runCatching {
+                                val start = System.currentTimeMillis()
+                                Socket().use { socket ->
+                                    socket.connect(InetSocketAddress(host, port), 1500)
+                                }
+                                System.currentTimeMillis() - start
+                            }.getOrNull()
+                            DnsLatencyResult(name, address, ms)
+                        }
+                    }.awaitAll()
+                }
+                _dnsLatencies.value = results
+                // Apply the fastest reachable resolver right away (same path as a
+                // manual preset tap, including reconnect prompt while connected).
+                pickFastestDns(results)?.let { fastest ->
+                    setDnsAddr(fastest.address)
+                }
+            } finally {
+                isTestingDnsLatency.set(false)
             }
         }
     }
@@ -1081,15 +1092,15 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
             appendLine("android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT}")
             appendLine("device=${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("phase=${runtime.phase}")
-            appendLine("error=${runtime.errorMessage ?: ""}")
+            appendLine("error=${redactUrlsForReport(runtime.errorMessage.orEmpty())}")
             appendLine("glass=${s.glassMode.wireName} theme=${s.theme.wireName} lang=${s.language.code}")
-            appendLine("desync=${s.desyncMode.wireName} chunk=${s.chunkSize} dns=${s.dnsAddr} doh=${s.enableDoh} ipv4Only=${s.ipv4Only} blockQuic=${s.blockQuic}")
+            appendLine("desync=${s.desyncMode.wireName} chunk=${s.chunkSize} dns=${redactDnsForReport(s.dnsAddr)} doh=${s.enableDoh} ipv4Only=${s.ipv4Only} blockQuic=${s.blockQuic}")
             appendLine("splitMode=${s.splitTunnelMode.wireName} splitPkgs=${s.splitPackages.size} bypassDomains=${s.bypassDomains.size}")
             appendLine("telemetry: running=${tel.running} up=${tel.uptimeSecs}s conns=${tel.activeConnections}/${tel.totalConnections} tx=${tel.bytesTx} rx=${tel.bytesRx} tls=${tel.tlsHandshakes} dns=${tel.dnsQueries} quicBlocked=${tel.quicBlocked} drops=${tel.droppedPackets} stage=${tel.stageNumber}/${tel.stageLabel}")
             val events = tel.events.takeLast(40)
             if (events.isNotEmpty()) {
                 appendLine("events:")
-                events.forEach { e -> appendLine("${e.tsMs} ${e.level}/${e.tag}: ${e.message}") }
+                events.forEach { e -> appendLine("${e.tsMs} ${e.level}/${e.tag}: ${redactUrlsForReport(e.message)}") }
             }
             val crash = File(ctx.cacheDir, "last_crash.txt")
             if (crash.exists()) {
@@ -1118,8 +1129,14 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         var languageChanged = false
         mutationMutex.withLock {
             val previous = repo.current()
-            languageChanged = previous.language != imported.language
-            repo.applySettings(imported)
+            // Never let a backup import silently turn off an already-enabled biometric lock.
+            val effectiveImported = if (previous.biometricLock && !imported.biometricLock) {
+                imported.copy(biometricLock = true)
+            } else {
+                imported
+            }
+            languageChanged = previous.language != effectiveImported.language
+            repo.applySettings(effectiveImported)
             val updated = repo.current()
             val phase = tunnelPhase.value
             if (phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING) {

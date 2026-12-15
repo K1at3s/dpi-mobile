@@ -22,6 +22,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
@@ -64,6 +65,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
@@ -93,6 +95,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -171,21 +175,47 @@ class MainActivity : FragmentActivity() {
     private var biometricPromptJob: Job? = null
     private var biometricPromptShowing = false
     private var lastAuthDebug: String = ""
+    private var pendingAutoConnect = false
+    private var suppressNextLockOnStop = false
+
+    private fun applySecureWindowFlag(secure: Boolean) {
+        if (secure) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
 
     private fun recordBiometricDebug(info: String) {
         lastAuthDebug = info
         SettingsRepository.writeBiometricDebug(this, info)
     }
 
-    override fun onResume() {
-        super.onResume()
+    private fun flushUnlockedActions() {
+        if (!isUnlocked.value) return
+        if (pendingAutoConnect) {
+            pendingAutoConnect = false
+            requestConnect()
+        }
         val pendingApk = viewModel.consumePendingInstallIfPermitted(
             canInstall = ApkInstaller.canRequestPackageInstalls(this),
         )
         if (pendingApk != null) {
             launchApkInstall(pendingApk)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        suppressNextLockOnStop = false
         maybePromptBiometric()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && !suppressNextLockOnStop && SettingsRepository.readBiometricLockSync(this)) {
+            isUnlocked.value = false
+        }
     }
 
     private fun maybePromptBiometric() {
@@ -200,15 +230,22 @@ class MainActivity : FragmentActivity() {
                 .getOrDefault(false)
             // Self-heal the synchronous mirror for installs predating it.
             SettingsRepository.writeBiometricMirror(this@MainActivity, enabled)
+            applySecureWindowFlag(enabled)
             recordBiometricDebug("enabled=$enabled")
             if (!enabled) {
                 isUnlocked.value = true
+                flushUnlockedActions()
+                return@launch
+            }
+            if (isUnlocked.value) {
+                flushUnlockedActions()
                 return@launch
             }
             val authenticators = resolveBiometricAuthenticators()
             if (authenticators == null) {
                 // No usable authenticator enrolled: never brick the user out.
                 isUnlocked.value = true
+                flushUnlockedActions()
                 return@launch
             }
             isUnlocked.value = false
@@ -242,7 +279,10 @@ class MainActivity : FragmentActivity() {
         return if (weakCode == BiometricManager.BIOMETRIC_SUCCESS) weak else null
     }
 
-    private fun showBiometricPrompt(authenticators: Int) {
+    private fun showBiometricPrompt(
+        authenticators: Int,
+        onAuthenticated: (() -> Unit)? = null,
+    ) {
         biometricPromptShowing = true
         val strings = localizedStrings()
         val prompt = BiometricPrompt(
@@ -251,7 +291,12 @@ class MainActivity : FragmentActivity() {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     biometricPromptShowing = false
-                    isUnlocked.value = true
+                    if (onAuthenticated != null) {
+                        onAuthenticated()
+                    } else {
+                        isUnlocked.value = true
+                        flushUnlockedActions()
+                    }
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -274,6 +319,28 @@ class MainActivity : FragmentActivity() {
         } catch (e: Exception) {
             biometricPromptShowing = false
             recordBiometricDebug("$lastAuthDebug authenticateException=${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun handleBiometricLockToggle(enable: Boolean) {
+        val authenticators = resolveBiometricAuthenticators()
+        if (enable) {
+            if (authenticators == null) {
+                uiFeedback.trySend(UiFeedbackEvent(message = localizedStrings().biometricPromptSubtitle))
+                return
+            }
+            applySecureWindowFlag(true)
+            viewModel.setBiometricLock(true)
+        } else {
+            if (authenticators == null) {
+                applySecureWindowFlag(false)
+                viewModel.setBiometricLock(false)
+                return
+            }
+            showBiometricPrompt(authenticators) {
+                applySecureWindowFlag(false)
+                viewModel.setBiometricLock(false)
+            }
         }
     }
 
@@ -387,7 +454,7 @@ class MainActivity : FragmentActivity() {
             }
 
             withContext(Dispatchers.Main.immediate) {
-                if (rawJson.contains("\"dpim_enc\"")) viewModel.setPendingEncryptedImport(rawJson)
+                if (SettingsRepository.isEncryptedBackupEnvelope(rawJson)) viewModel.setPendingEncryptedImport(rawJson)
                 else viewModel.importSettingsJson(rawJson)
             }
         }
@@ -395,7 +462,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        installCrashLogger()
+        installCrashLogger(applicationContext)
         enableEdgeToEdge()
         // Start locked when the synchronous mirror says the lock is on, so
         // there is no unlocked window before the async DataStore read lands.
@@ -403,13 +470,15 @@ class MainActivity : FragmentActivity() {
         // if the persisted setting is actually off.)
         if (SettingsRepository.readBiometricLockSync(this)) {
             isUnlocked.value = false
+            applySecureWindowFlag(true)
         }
         notificationPermissionRequestedThisSession =
             savedInstanceState?.getBoolean(KEY_NOTIF_PERMISSION_REQUESTED, false) ?: false
 
         if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_AUTO_CONNECT, false) == true) {
             intent?.removeExtra(EXTRA_AUTO_CONNECT)
-            requestConnect()
+            // Defer auto-connect until biometric authentication completes.
+            pendingAutoConnect = true
         }
 
         val openSettings = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES ||
@@ -418,7 +487,17 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.pendingInstallEvents.collect { apkFile ->
-                    launchApkInstall(apkFile)
+                    if (isUnlocked.value) {
+                        launchApkInstall(apkFile)
+                    }
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.settings.collect { s ->
+                    applySecureWindowFlag(s.biometricLock)
                 }
             }
         }
@@ -435,6 +514,7 @@ class MainActivity : FragmentActivity() {
                 onDisconnectTunnel = ::disconnectTunnel,
                 onTriggerReconnect = ::triggerReconnect,
                 onRequestConnect = ::requestConnect,
+                onSetBiometricLock = ::handleBiometricLockToggle,
                 onOpenAlwaysOnVpn = ::openAlwaysOnVpnSettings,
                 onExportSettings = ::launchExportSettings,
                 onImportSettings = ::launchImportSettings,
@@ -445,6 +525,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun launchApkInstall(apkFile: File) {
+        suppressNextLockOnStop = true
         when (ApkInstaller.installApk(this, apkFile)) {
             InstallLaunchResult.LAUNCHED_INSTALLER -> {
                 viewModel.onInstallPermissionPromptState(awaiting = false)
@@ -453,9 +534,11 @@ class MainActivity : FragmentActivity() {
                 viewModel.onInstallPermissionPromptState(awaiting = true)
             }
             InstallLaunchResult.APK_MISSING -> {
+                suppressNextLockOnStop = false
                 viewModel.onCachedApkMissing()
             }
             InstallLaunchResult.LAUNCH_FAILED -> {
+                suppressNextLockOnStop = false
                 viewModel.onInstallPermissionPromptState(awaiting = false)
                 uiFeedback.trySend(UiFeedbackEvent(message = localizedStrings().updateInstallLaunchFailed))
             }
@@ -472,7 +555,10 @@ class MainActivity : FragmentActivity() {
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_AUTO_CONNECT, false)) {
             intent.removeExtra(EXTRA_AUTO_CONNECT)
-            requestConnect()
+            pendingAutoConnect = true
+            if (isUnlocked.value) {
+                flushUnlockedActions()
+            }
         }
     }
 
@@ -517,6 +603,7 @@ class MainActivity : FragmentActivity() {
         viewModel.clearPendingReconnect()
         val prepareIntent = VpnService.prepare(this)
         if (prepareIntent != null) {
+            suppressNextLockOnStop = true
             vpnPermissionLauncher.launch(prepareIntent)
         } else {
             startVpnServiceWithPermissions()
@@ -536,6 +623,7 @@ class MainActivity : FragmentActivity() {
             ) == PackageManager.PERMISSION_GRANTED
             if (!granted) {
                 notificationPermissionRequestedThisSession = true
+                suppressNextLockOnStop = true
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 return
             }
@@ -556,19 +644,23 @@ class MainActivity : FragmentActivity() {
         runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }.isSuccess
 
     private fun launchExportSettings() {
+        suppressNextLockOnStop = true
         runCatching {
             exportSettingsLauncher.launch(SETTINGS_EXPORT_FILENAME)
         }.onFailure {
+            suppressNextLockOnStop = false
             uiFeedback.trySend(UiFeedbackEvent(message = localizedStrings().feedbackFilePickerUnavailable))
         }
     }
 
     private fun launchImportSettings() {
+        suppressNextLockOnStop = true
         runCatching {
             importSettingsLauncher.launch(
                 arrayOf("application/json", "text/plain", "application/octet-stream"),
             )
         }.onFailure {
+            suppressNextLockOnStop = false
             uiFeedback.trySend(UiFeedbackEvent(message = localizedStrings().feedbackFilePickerUnavailable))
         }
     }
@@ -582,37 +674,28 @@ class MainActivity : FragmentActivity() {
                 putExtra(Intent.EXTRA_SUBJECT, strings.diagnosticsShareSubject)
                 putExtra(Intent.EXTRA_TEXT, text)
             }
+            suppressNextLockOnStop = true
             runCatching { startActivity(Intent.createChooser(intent, strings.diagnosticsShareChooser)) }
+                .onFailure { suppressNextLockOnStop = false }
         }
     }
 
     private fun launchExportEncrypted(password: String) {
         lifecycleScope.launch {
-            val text = viewModel.exportEncryptedSettingsJsonSnapshot(password)
             val strings = localizedStrings()
+            val encrypted = runCatching { viewModel.exportEncryptedSettingsJsonSnapshot(password) }
+            if (encrypted.isFailure) {
+                uiFeedback.trySend(UiFeedbackEvent(message = strings.feedbackExportSerializeFailed))
+                return@launch
+            }
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/json"
                 putExtra(Intent.EXTRA_SUBJECT, strings.exportEncryptedSubject)
-                putExtra(Intent.EXTRA_TEXT, text)
+                putExtra(Intent.EXTRA_TEXT, encrypted.getOrThrow())
             }
+            suppressNextLockOnStop = true
             runCatching { startActivity(Intent.createChooser(intent, strings.exportEncryptedTitle)) }
-        }
-    }
-
-    private fun installCrashLogger() {
-        if (crashLoggerInstalled) return
-        crashLoggerInstalled = true
-        val prev = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            runCatching {
-                val f = java.io.File(cacheDir, "last_crash.txt")
-                f.writeText(buildString {
-                    appendLine("time=${System.currentTimeMillis()}")
-                    appendLine("thread=${t.name}")
-                    appendLine(e.stackTraceToString())
-                })
-            }
-            prev?.uncaughtException(t, e)
+                .onFailure { suppressNextLockOnStop = false }
         }
     }
 
@@ -623,6 +706,26 @@ class MainActivity : FragmentActivity() {
         private const val SETTINGS_EXPORT_FILENAME = "dpi-mobile-settings.json"
         private const val MAX_IMPORT_BYTES = 256 * 1024
         @Volatile private var crashLoggerInstalled = false
+
+        private fun installCrashLogger(appContext: Context) {
+            if (crashLoggerInstalled) return
+            crashLoggerInstalled = true
+            // Capture application cacheDir (never the Activity instance) so
+            // the global UncaughtExceptionHandler does not leak MainActivity.
+            val appCacheDir = appContext.applicationContext.cacheDir
+            val prev = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { t, e ->
+                runCatching {
+                    val f = File(appCacheDir, "last_crash.txt")
+                    f.writeText(buildString {
+                        appendLine("time=${System.currentTimeMillis()}")
+                        appendLine("thread=${t.name}")
+                        appendLine(e.stackTraceToString())
+                    })
+                }
+                prev?.uncaughtException(t, e)
+            }
+        }
     }
 }
 
@@ -640,6 +743,7 @@ private fun DpiMobileAppRoot(
     onDisconnectTunnel: () -> Unit,
     onTriggerReconnect: () -> Unit,
     onRequestConnect: () -> Unit,
+    onSetBiometricLock: (Boolean) -> Unit = {},
     onOpenAlwaysOnVpn: () -> Boolean,
     onExportSettings: () -> Unit,
     onImportSettings: () -> Unit,
@@ -1001,7 +1105,7 @@ private fun DpiMobileAppRoot(
                                             onSetIpv4Only = viewModel::setIpv4Only,
                                             onSetBlockQuic = viewModel::setBlockQuic,
                                             onSetAutoConnectOnBoot = viewModel::setAutoConnectOnBoot,
-                                            onSetBiometricLock = viewModel::setBiometricLock,
+                                            onSetBiometricLock = onSetBiometricLock,
                                             onAddBypassDomain = { domain ->
                                                 viewModel.addBypassDomain(domain)
                                                 showNotice(strings.addedBypassDomain(domain))
@@ -1165,7 +1269,9 @@ private fun DpiMobileAppRoot(
                         confirmButton = {
                             TextButton(onClick = {
                                 val raw = pendingEncryptedImport ?: return@TextButton
-                                viewModel.importEncryptedSettingsJson(raw, encImportPw)
+                                val pw = encImportPw
+                                encImportPw = ""
+                                viewModel.importEncryptedSettingsJson(raw, pw)
                             }) { Text(strings.actionApply) }
                         },
                         dismissButton = {
@@ -1173,7 +1279,17 @@ private fun DpiMobileAppRoot(
                         },
                         title = { Text(strings.labelExportEncrypted) },
                         text = {
-                            OutlinedTextField(value = encImportPw, onValueChange = { encImportPw = it }, label = { Text(strings.labelBackupPassword) }, singleLine = true)
+                            OutlinedTextField(
+                                value = encImportPw,
+                                onValueChange = { encImportPw = it },
+                                label = { Text(strings.labelBackupPassword) },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    autoCorrectEnabled = false,
+                                ),
+                            )
                         }
                     )
                 }
@@ -1257,7 +1373,12 @@ private fun rememberPowerSaveMode(): State<Boolean> {
                 state.value = pm?.isPowerSaveMode == true
             }
         }
-        context.registerReceiver(receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
     return state

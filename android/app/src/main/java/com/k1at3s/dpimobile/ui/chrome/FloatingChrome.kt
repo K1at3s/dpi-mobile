@@ -712,17 +712,22 @@ internal fun FloatingLiquidGlassTabBar(
         perfTier != PerfTier.LOW &&
         glassMode != GlassMode.OFF
     val useLiquidDroplet = useRealGlass &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         !effectiveReduceMotion &&
         perfTier == PerfTier.HIGH &&
         glassMode != GlassMode.FROSTED
-    val tabBarBgBackdrop = rememberLayerBackdrop()
-    val tabsContentOnDraw: ContentDrawScope.() -> Unit = remember(tabBarBgBackdrop) {
-        {
-            drawLayer(tabBarBgBackdrop.graphicsLayer)
-            drawContent()
+    val tabBarBgBackdrop = if (useLiquidDroplet) rememberLayerBackdrop() else null
+    val tabBarContentBackdrop = if (useLiquidDroplet && tabBarBgBackdrop != null) {
+        val tabsContentOnDraw: ContentDrawScope.() -> Unit = remember(tabBarBgBackdrop) {
+            {
+                drawLayer(tabBarBgBackdrop.graphicsLayer)
+                drawContent()
+            }
         }
+        rememberLayerBackdrop(onDraw = tabsContentOnDraw)
+    } else {
+        null
     }
-    val tabBarContentBackdrop = rememberLayerBackdrop(onDraw = tabsContentOnDraw)
     val innerPadding = if (isLandscape) 3.dp else 4.dp
 
     BoxWithConstraints(
@@ -824,7 +829,7 @@ internal fun FloatingLiquidGlassTabBar(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (useLiquidDroplet) {
+                    if (useLiquidDroplet && tabBarContentBackdrop != null) {
                         Modifier.layerBackdrop(tabBarContentBackdrop)
                     } else {
                         Modifier
@@ -929,7 +934,7 @@ internal fun FloatingLiquidGlassTabBar(
         // on press/drag/switch it swells into a full magnifying droplet with
         // chromatic aberration, curved bevel Fresnel, and jelly scale locked
         // via drawBackdrop's layerBlock.
-        if (useLiquidDroplet) {
+        if (useLiquidDroplet && tabBarContentBackdrop != null) {
             val isDark = palette.isDark
             val pillHeightDp = 7.dp + (7.dp * dropletLift)
             val pillAmountDp = 14.dp + (16.dp * dropletLift)

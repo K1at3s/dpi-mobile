@@ -156,6 +156,10 @@ impl Default for TunProfile {
     }
 }
 
+fn default_true() -> bool {
+    true
+}
+
 /// JSON-serializable runtime settings passed from desktop, Android, or iOS apps into the Rust TUN engine.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -166,6 +170,8 @@ pub struct TunnelConfig {
     pub enable_doh: bool,
     pub ipv4_only: bool,
     pub block_quic: bool,
+    #[serde(default = "default_true")]
+    pub udp_desync_preburst: bool,
     pub timeout_ms: u64,
     pub mtu: usize,
     pub bypass_domains: Vec<String>,
@@ -184,6 +190,7 @@ impl Default for TunnelConfig {
             enable_doh: true,
             ipv4_only: false,
             block_quic: true,
+            udp_desync_preburst: true,
             timeout_ms: 8000,
             mtu: DEFAULT_MTU,
             bypass_domains: Vec::new(),
@@ -232,6 +239,7 @@ impl TunnelConfig {
             socks_system_proxy: false,
             env_proxy: false,
             block_quic: self.block_quic,
+            udp_desync_preburst: self.udp_desync_preburst,
             connect_timeout: Duration::from_millis(timeout_ms),
             debug: false,
             quiet: true,

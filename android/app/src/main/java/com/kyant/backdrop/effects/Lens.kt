@@ -28,7 +28,7 @@ fun BackdropEffectScope.lens(
     // Local fix (not upstream): cornerRadii reads size.minDimension, which
     // throws on Size.Unspecified (effects can run pre-layout via onAttach).
     // draw() re-applies effects once a real size is known.
-    if (size.isUnspecified) return
+    if (size.isUnspecified || size.width <= 0f || size.height <= 0f) return
 
     val effectiveHeight = refractionHeight.fastCoerceAtMost((size.minDimension * 0.48f).fastCoerceAtLeast(1f))
     val useDispersion = chromaticAberration && dispersionIntensity > 0f
@@ -37,38 +37,35 @@ fun BackdropEffectScope.lens(
         padding = (padding - effectiveHeight).fastCoerceAtLeast(0f)
     }
 
-    val cornerRadii = cornerRadii
-    val effect =
-        if (cornerRadii != null) {
-            val shader =
-                if (!useDispersion) {
-                    obtainRuntimeShader(
-                        "Refraction",
-                        RoundedRectRefractionShaderString
-                    )
-                } else {
-                    obtainRuntimeShader(
-                        "RefractionWithDispersion",
-                        RoundedRectRefractionWithDispersionShaderString
-                    )
-                }
-            shader.apply {
-                setFloatUniform("size", size.width, size.height)
-                setFloatUniform("offset", -padding, -padding)
-                setFloatUniform("cornerRadii", cornerRadii)
-                setFloatUniform("refractionHeight", effectiveHeight)
-                setFloatUniform("refractionAmount", -refractionAmount)
-                setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
-                setFloatUniform("lightAngle", lightAngle * (PI / 180f).toFloat())
-                setFloatUniform("bevelSpecular", bevelSpecular)
-                if (useDispersion) {
-                    setFloatUniform("chromaticAberration", dispersionIntensity)
-                }
+    val cornerRadii = cornerRadii ?: return
+    val effect = runCatching {
+        val shader =
+            if (!useDispersion) {
+                obtainRuntimeShader(
+                    "Refraction",
+                    RoundedRectRefractionShaderString
+                )
+            } else {
+                obtainRuntimeShader(
+                    "RefractionWithDispersion",
+                    RoundedRectRefractionWithDispersionShaderString
+                )
             }
-            RuntimeShaderEffect(shader, "content")
-        } else {
-            throwUnsupportedSDFException()
+        shader.apply {
+            setFloatUniform("size", size.width, size.height)
+            setFloatUniform("offset", -padding, -padding)
+            setFloatUniform("cornerRadii", cornerRadii)
+            setFloatUniform("refractionHeight", effectiveHeight)
+            setFloatUniform("refractionAmount", -refractionAmount)
+            setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
+            setFloatUniform("lightAngle", lightAngle * (PI / 180f).toFloat())
+            setFloatUniform("bevelSpecular", bevelSpecular)
+            if (useDispersion) {
+                setFloatUniform("chromaticAberration", dispersionIntensity)
+            }
         }
+        RuntimeShaderEffect(shader, "content")
+    }.getOrNull() ?: return
     effect(effect)
 }
 

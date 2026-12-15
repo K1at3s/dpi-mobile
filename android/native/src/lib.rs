@@ -210,6 +210,8 @@ struct TunnelManager {
     runtime: Runtime,
     /// Serializes start/stop lifecycle transitions without blocking telemetry reads.
     lifecycle_lock: Mutex<()>,
+    /// Serializes doctor / ISP auto-probe JNI invocations to bound concurrency.
+    probe_lock: Mutex<()>,
     active: Mutex<Option<ActiveTunnel>>,
     events: Arc<EventRing>,
 }
@@ -247,6 +249,7 @@ fn manager() -> Result<&'static TunnelManager> {
             .map(|runtime| TunnelManager {
                 runtime,
                 lifecycle_lock: Mutex::new(()),
+                probe_lock: Mutex::new(()),
                 active: Mutex::new(None),
                 events: Arc::new(EventRing::new()),
             })
@@ -265,6 +268,10 @@ pub fn engine_version() -> &'static str {
 fn stop_active_locked(mgr: &TunnelManager) {
     let active = mgr.active.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let Some(tunnel) = active {
+        // Cancel detached debounced cache-persist tasks immediately so a
+        // stopped session cannot overwrite a newer session's cache or pin
+        // GlobalRef<VpnService>.
+        tunnel.ctx.shutdown_background_persist();
         let _ = tunnel.shutdown_tx.send(true);
         let mut handle = tunnel.task;
         // Wait boundedly for graceful teardown so `OwnedFd` closes before returning.
@@ -510,6 +517,7 @@ pub fn run_doctor_json(config_json: &str) -> String {
     let Ok(mgr) = manager() else {
         return r#"{"ok":false,"checks":[]}"#.to_string();
     };
+    let _probe_guard = mgr.probe_lock.lock().unwrap_or_else(|e| e.into_inner());
     let binder = active_outbound_binder(mgr);
     mgr.events
         .push_client("info", "doctor", "running live connectivity diagnostics");
@@ -532,6 +540,7 @@ pub fn run_auto_probe_json(config_json: &str) -> String {
     let Ok(mgr) = manager() else {
         return FALLBACK.to_string();
     };
+    let _probe_guard = mgr.probe_lock.lock().unwrap_or_else(|e| e.into_inner());
     let binder = active_outbound_binder(mgr);
     let binder_for_cache = binder.clone();
     let cfg_for_cache = cfg.clone();
@@ -561,11 +570,22 @@ pub fn run_auto_probe_json(config_json: &str) -> String {
             })
             .collect();
         if winning.filter(|&s| (1..=11).contains(&s)).is_some() || !host_wins.is_empty() {
+            // Serialize cache mutation/flush with tunnel lifecycle transitions.
+            let _life_guard = mgr
+                .lifecycle_lock
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            let live_ctx = mgr
+                .active
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .as_ref()
+                .map(|t| t.ctx.clone());
             mgr.runtime.block_on(async move {
                 // Connected: update the live engine context. Disconnected: build a
                 // throwaway context backed by the same adaptive-cache file so the
                 // probe result is persisted and restored on the next tunnel start.
-                let ctx_opt = match active_ctx {
+                let ctx_opt = match live_ctx.or(active_ctx) {
                     Some(ctx) => Some(ctx),
                     None => vdpi_tun::build_engine_context_with_binder(
                         cfg_for_cache,
@@ -575,23 +595,7 @@ pub fn run_auto_probe_json(config_json: &str) -> String {
                     .ok(),
                 };
                 if let Some(ctx) = ctx_opt {
-                    if !host_wins.is_empty() {
-                        let mut guard = ctx.adaptive_cache.write().await;
-                        for (host, stage_num) in host_wins {
-                            guard.insert(
-                                host,
-                                vdpi_core::desync::LearnedStrategy::from_u8(stage_num - 1),
-                            );
-                        }
-                        ctx.telemetry
-                            .learned_hosts
-                            .store(guard.len(), std::sync::atomic::Ordering::Relaxed);
-                    }
-                    if let Some(stage_num) = winning.filter(|&s| (1..=11).contains(&s)) {
-                        let strat = vdpi_core::desync::LearnedStrategy::from_u8(stage_num - 1);
-                        ctx.preferred_isp_stage
-                            .store(strat as u8, std::sync::atomic::Ordering::Relaxed);
-                    }
+                    ctx.record_probe_results(&host_wins, winning).await;
                     vdpi_tun::flush_engine_cache(&ctx).await;
                 }
             });

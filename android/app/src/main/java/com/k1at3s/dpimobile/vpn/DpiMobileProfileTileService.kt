@@ -48,6 +48,12 @@ class DpiMobileProfileTileService : TileService() {
     }
 
     private fun cycleProfile() {
+        // Require in-app biometric authentication before mutating settings when
+        // app biometric lock is enabled.
+        if (SettingsRepository.readBiometricLockSync(applicationContext)) {
+            openSettings()
+            return
+        }
         collectJob?.cancel()
         collectJob = scope.launch {
             val repo = SettingsRepository(applicationContext)
@@ -58,8 +64,9 @@ class DpiMobileProfileTileService : TileService() {
             }
             val settings = repo.current()
             val currentPayload = SettingsRepository.settingsToPayload(settings)
-            val currentIdx = profiles.indexOfFirst { it.settings == currentPayload }
-            val next = profiles[(currentIdx + 1).coerceAtMost(profiles.lastIndex)]
+            val currentIdx = profiles.indexOfFirst { SettingsRepository.tunnelMatches(it.settings, currentPayload) }
+            val nextIdx = if (currentIdx < 0) 0 else (currentIdx + 1) % profiles.size
+            val next = profiles[nextIdx]
             if (repo.applyConnectionProfile(next.id)) {
                 DpiMobileVpnService.refreshLocalizedSurfaces(applicationContext)
                 if (TunnelRuntimeState.state.value.phase == TunnelPhase.CONNECTED) {
@@ -87,12 +94,14 @@ class DpiMobileProfileTileService : TileService() {
             val profiles = repo.profilesFlow.first()
             val settings = repo.current()
             val currentPayload = SettingsRepository.settingsToPayload(settings)
-            val idx = profiles.indexOfFirst { it.settings == currentPayload }
+            val idx = profiles.indexOfFirst { SettingsRepository.tunnelMatches(it.settings, currentPayload) }
             val strings = SettingsRepository.resolveStrings(applicationContext)
             tile.label = strings.tileProfileLabel
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = if (profiles.isEmpty()) strings.tileProfileNone else
-                    "${profiles[(idx + 1).coerceAtMost(profiles.lastIndex)].name} →"
+                tile.subtitle = if (profiles.isEmpty()) strings.tileProfileNone else {
+                    val nextIdx = if (idx < 0) 0 else (idx + 1) % profiles.size
+                    "${profiles[nextIdx].name} →"
+                }
             }
             tile.state = if (profiles.isEmpty()) Tile.STATE_UNAVAILABLE else Tile.STATE_INACTIVE
             tile.updateTile()

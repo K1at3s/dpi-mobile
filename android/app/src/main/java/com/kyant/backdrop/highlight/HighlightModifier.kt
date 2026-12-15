@@ -93,7 +93,7 @@ internal class HighlightNode(
         drawContent()
 
         val highlightLayer = highlightLayer
-        if (highlightLayer != null) {
+        if (highlightLayer != null && size.width > 0f && size.height > 0f) {
             val size = size
             val density: Density = this
             val layoutDirection = layoutDirection
@@ -153,13 +153,14 @@ internal class HighlightNode(
         paint.strokeWidth = ceil(highlight.width.toPx().fastCoerceAtMost(size.minDimension / 2f)) * 2f
         paint.blur(highlight.blurRadius.toPx())
         if (isRuntimeShaderSupported()) {
-            val shader =
+            val shader = runCatching {
                 with(highlight.style) {
                     createShader(
                         shape = shapeProvider.shape,
                         runtimeShaderCache = runtimeShaderCache
                     )
                 }
+            }.getOrNull()
             paint.setRuntimeShader(shader)
         }
     }

@@ -147,16 +147,16 @@ object NativeEngine {
     private external fun nativeStop()
 
     @JvmStatic
-    private external fun nativeSnapshotJson(): String
+    private external fun nativeSnapshotJson(): String?
 
     @JvmStatic
-    private external fun nativeConsoleText(): String
+    private external fun nativeConsoleText(): String?
 
     @JvmStatic
-    private external fun nativeRunDoctor(configJson: String): String
+    private external fun nativeRunDoctor(configJson: String): String?
 
     @JvmStatic
-    private external fun nativeAutoProbe(configJson: String): String
+    private external fun nativeAutoProbe(configJson: String): String?
 
     @JvmStatic
     private external fun nativeClearCache()
@@ -165,7 +165,7 @@ object NativeEngine {
     private external fun nativeNotifyRouteChange()
 
     @JvmStatic
-    private external fun nativeVersion(): String
+    private external fun nativeVersion(): String?
 
     fun encodeConfig(config: NativeEngineConfig): String =
         json.encodeToString(NativeEngineConfig.serializer(), config)
@@ -340,18 +340,19 @@ object NativeEngine {
         runCatching { nativeStop() }
     }
 
-    fun consoleText(): String = if (loaded) nativeConsoleText() else ""
+    fun consoleText(): String =
+        if (loaded) runCatching { nativeConsoleText() }.getOrNull().orEmpty() else ""
 
     fun snapshot(): TelemetrySnapshot {
         if (!loaded) return TelemetrySnapshot()
-        return runCatching { decodeSnapshot(nativeSnapshotJson()) }
+        return runCatching { decodeSnapshot(nativeSnapshotJson().orEmpty()) }
             .getOrDefault(TelemetrySnapshot())
     }
 
     fun runDoctor(config: NativeEngineConfig): DoctorReport {
         return runCatching {
             ensureLoaded()
-            decodeDoctorReport(nativeRunDoctor(encodeConfig(config)))
+            decodeDoctorReport(nativeRunDoctor(encodeConfig(config)).orEmpty())
         }.getOrElse { err ->
             DoctorReport(
                 ok = false,
@@ -371,7 +372,7 @@ object NativeEngine {
     fun runAutoProbe(config: NativeEngineConfig): AutoProbeReport {
         return runCatching {
             ensureLoaded()
-            decodeAutoProbeReport(nativeAutoProbe(encodeConfig(config)))
+            decodeAutoProbeReport(nativeAutoProbe(encodeConfig(config)).orEmpty())
         }.getOrElse { err ->
             AutoProbeReport(
                 ok = false,
@@ -407,7 +408,7 @@ object NativeEngine {
     fun version(): String {
         return runCatching {
             ensureLoaded()
-            nativeVersion()
+            nativeVersion()?.takeIf { it.isNotBlank() } ?: BuildConfig.VERSION_NAME
         }.getOrDefault(BuildConfig.VERSION_NAME)
     }
 }

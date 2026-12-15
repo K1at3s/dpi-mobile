@@ -994,9 +994,16 @@ fn classify_inbound_tcp(frame: &[u8]) -> InboundTcpKind {
             if ip.next_header() != IpProtocol::Tcp {
                 return InboundTcpKind::Invalid;
             }
+            if ip.more_frags() || ip.frag_offset() != 0 {
+                return InboundTcpKind::Invalid;
+            }
             let src_ip = ip.src_addr();
             let dst_ip = ip.dst_addr();
-            if src_ip.is_unspecified() || dst_ip.is_unspecified() {
+            if src_ip.is_unspecified()
+                || dst_ip.is_unspecified()
+                || dst_ip.is_multicast()
+                || dst_ip.is_broadcast()
+            {
                 return InboundTcpKind::Invalid;
             }
             let Ok(tcp) = TcpPacket::new_checked(ip.payload()) else {
@@ -1021,7 +1028,7 @@ fn classify_inbound_tcp(frame: &[u8]) -> InboundTcpKind {
             };
             let src_ip = ip.src_addr();
             let dst_ip = ip.dst_addr();
-            if src_ip.is_unspecified() || dst_ip.is_unspecified() {
+            if src_ip.is_unspecified() || dst_ip.is_unspecified() || dst_ip.is_multicast() {
                 return InboundTcpKind::Invalid;
             }
             let Some(tcp_payload) = crate::packet::ipv6_tcp_payload(frame) else {

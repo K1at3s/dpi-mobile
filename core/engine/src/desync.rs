@@ -852,6 +852,8 @@ pub struct EngineContext {
     cache_path: Arc<RwLock<Option<PathBuf>>>,
     last_persist_epoch: Arc<AtomicU64>,
     persist_scheduled: Arc<AtomicBool>,
+    persist_closed: Arc<AtomicBool>,
+    persist_tasks: Arc<std::sync::Mutex<Vec<tokio::task::AbortHandle>>>,
     persist_lock: Arc<Mutex<()>>,
     dead_retry_ips: Arc<RwLock<HashMap<SocketAddr, Instant>>>,
 }
@@ -889,6 +891,8 @@ impl EngineContext {
             cache_path: Arc::new(RwLock::new(None)),
             last_persist_epoch: Arc::new(AtomicU64::new(0)),
             persist_scheduled: Arc::new(AtomicBool::new(false)),
+            persist_closed: Arc::new(AtomicBool::new(false)),
+            persist_tasks: Arc::new(std::sync::Mutex::new(Vec::new())),
             persist_lock: Arc::new(Mutex::new(())),
             dead_retry_ips: Arc::new(RwLock::new(HashMap::new())),
         })
@@ -1177,7 +1181,82 @@ impl EngineContext {
         self.save_persisted_cache_locked(&path, true).await
     }
 
+    /// Cancels all pending/debounced background adaptive-cache persist tasks
+    /// and prevents new ones from spawning on this context. Call on tunnel
+    /// shutdown so stopped sessions cannot overwrite a newer session's cache
+    /// or pin `outbound_binder` (`GlobalRef<VpnService>`) for up to 10s.
+    pub fn shutdown_background_persist(&self) {
+        self.persist_closed.store(true, Ordering::Release);
+        self.persist_scheduled.store(false, Ordering::Release);
+        let mut tasks = self
+            .persist_tasks
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        for handle in tasks.drain(..) {
+            handle.abort();
+        }
+    }
+
+    /// Records ISP auto-probe host wins and global winning stage while
+    /// maintaining adaptive timestamps, capacity limits, and the 24h TTL clock.
+    pub async fn record_probe_results(
+        &self,
+        host_wins: &[(String, u8)],
+        winning_stage: Option<u8>,
+    ) {
+        let now = unix_now_secs().max(1);
+        if !host_wins.is_empty() {
+            let mut guard = self.adaptive_cache.write().await;
+            let mut ts_guard = self.adaptive_timestamps.write().await;
+            for (host, stage_num) in host_wins {
+                if (1..=11).contains(stage_num) {
+                    let key = host.to_ascii_lowercase();
+                    guard.insert(key.clone(), LearnedStrategy::from_u8(*stage_num - 1));
+                    ts_guard.insert(key, now);
+                }
+            }
+            if guard.len() > MAX_PERSISTED_HOSTS {
+                let mut by_age: Vec<(String, u64)> = guard
+                    .keys()
+                    .map(|k| (k.clone(), ts_guard.get(k).copied().unwrap_or(0)))
+                    .collect();
+                by_age.sort_by_key(|(_, ts)| *ts);
+                let excess = guard.len().saturating_sub(MAX_PERSISTED_HOSTS);
+                for (old_key, _) in by_age.into_iter().take(excess) {
+                    guard.remove(&old_key);
+                    ts_guard.remove(&old_key);
+                }
+            }
+            self.telemetry
+                .learned_hosts
+                .store(guard.len(), Ordering::Relaxed);
+        }
+        if let Some(stage_num) = winning_stage.filter(|&s| (1..=11).contains(&s)) {
+            let strat = LearnedStrategy::from_u8(stage_num - 1);
+            self.preferred_isp_stage
+                .store(strat as u8, Ordering::Release);
+            self.preferred_isp_stage_updated_at
+                .store(now, Ordering::Release);
+        }
+    }
+
+    fn track_persist_handle(&self, handle: tokio::task::AbortHandle) {
+        let mut tasks = self
+            .persist_tasks
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        tasks.retain(|h| !h.is_finished());
+        if self.persist_closed.load(Ordering::Acquire) {
+            handle.abort();
+        } else {
+            tasks.push(handle);
+        }
+    }
+
     fn maybe_persist_cache(&self) {
+        if self.persist_closed.load(Ordering::Acquire) {
+            return;
+        }
         let has_path = match self.cache_path.try_read() {
             Ok(guard) => guard.is_some(),
             Err(_) => return,
@@ -1195,11 +1274,15 @@ impl EngineContext {
                 .is_ok()
         {
             let ctx = self.clone();
-            tokio::spawn(async move {
+            let join = tokio::spawn(async move {
+                if ctx.persist_closed.load(Ordering::Acquire) {
+                    return;
+                }
                 if let Err(e) = ctx.flush_persisted_cache().await {
                     debug!(error = %e, "background adaptive cache persist failed");
                 }
             });
+            self.track_persist_handle(join.abort_handle());
             return;
         }
 
@@ -1215,13 +1298,17 @@ impl EngineContext {
         let elapsed = now.saturating_sub(self.last_persist_epoch.load(Ordering::Relaxed));
         let wait_secs = PERSIST_DEBOUNCE_SECS.saturating_sub(elapsed).max(1);
         let ctx = self.clone();
-        tokio::spawn(async move {
+        let join = tokio::spawn(async move {
             tokio::time::sleep(Duration::from_secs(wait_secs)).await;
             ctx.persist_scheduled.store(false, Ordering::Release);
+            if ctx.persist_closed.load(Ordering::Acquire) {
+                return;
+            }
             if let Err(e) = ctx.flush_persisted_cache().await {
                 debug!(error = %e, "delayed adaptive cache persist failed");
             }
         });
+        self.track_persist_handle(join.abort_handle());
     }
 
     pub async fn clear_adaptive_cache(&self) {
@@ -3875,22 +3962,17 @@ fn raw_send_oob(stream: &TcpStream, data: &[u8]) -> std::io::Result<usize> {
     #[cfg(target_vendor = "apple")]
     set_apple_nosigpipe(stream);
 
-    const MSG_OOB: i32 = 0x1;
     #[cfg(any(target_os = "linux", target_os = "android"))]
-    const SEND_FLAGS: i32 = MSG_OOB | 0x4000; // MSG_OOB | MSG_NOSIGNAL
+    let send_flags: libc::c_int = libc::MSG_OOB | libc::MSG_NOSIGNAL;
     #[cfg(not(any(target_os = "linux", target_os = "android")))]
-    const SEND_FLAGS: i32 = MSG_OOB;
-
-    extern "C" {
-        fn send(sockfd: i32, buf: *const c_void, len: usize, flags: i32) -> isize;
-    }
+    let send_flags: libc::c_int = libc::MSG_OOB;
 
     let n = unsafe {
-        send(
+        libc::send(
             stream.as_raw_fd(),
             data.as_ptr().cast::<c_void>(),
             data.len(),
-            SEND_FLAGS,
+            send_flags,
         )
     };
     if n < 0 {

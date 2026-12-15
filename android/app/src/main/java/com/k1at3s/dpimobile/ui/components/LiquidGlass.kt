@@ -31,6 +31,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -628,36 +629,34 @@ fun Modifier.ambientCanvasBackground(): Modifier = composed {
     val aBottomLeft = if (palette.isDark) 0.42f else 0.34f
     val aBottomCentre = if (palette.isDark) 0.44f else 0.32f
     val aTopLeft = if (palette.isDark) 0.22f else 0.30f
-    drawBehind {
-        drawRect(palette.canvas)
-        drawRect(
-            Brush.radialGradient(
-                colors = listOf(topRight.copy(alpha = aTopRight), Color.Transparent),
-                center = Offset(size.width * 0.88f, size.height * 0.04f),
-                radius = size.maxDimension * 0.80f,
-            ),
+    drawWithCache {
+        val bTopRight = Brush.radialGradient(
+            colors = listOf(topRight.copy(alpha = aTopRight), Color.Transparent),
+            center = Offset(size.width * 0.88f, size.height * 0.04f),
+            radius = (size.maxDimension * 0.80f).coerceAtLeast(1f),
         )
-        drawRect(
-            Brush.radialGradient(
-                colors = listOf(bottomLeft.copy(alpha = aBottomLeft), Color.Transparent),
-                center = Offset(size.width * 0.06f, size.height * 0.99f),
-                radius = size.maxDimension * 0.72f,
-            ),
+        val bBottomLeft = Brush.radialGradient(
+            colors = listOf(bottomLeft.copy(alpha = aBottomLeft), Color.Transparent),
+            center = Offset(size.width * 0.06f, size.height * 0.99f),
+            radius = (size.maxDimension * 0.72f).coerceAtLeast(1f),
         )
-        drawRect(
-            Brush.radialGradient(
-                colors = listOf(bottomCentre.copy(alpha = aBottomCentre), Color.Transparent),
-                center = Offset(size.width * 0.55f, size.height * 1.04f),
-                radius = size.maxDimension * 0.40f,
-            ),
+        val bBottomCentre = Brush.radialGradient(
+            colors = listOf(bottomCentre.copy(alpha = aBottomCentre), Color.Transparent),
+            center = Offset(size.width * 0.55f, size.height * 1.04f),
+            radius = (size.maxDimension * 0.40f).coerceAtLeast(1f),
         )
-        drawRect(
-            Brush.radialGradient(
-                colors = listOf(topLeft.copy(alpha = aTopLeft), Color.Transparent),
-                center = Offset(size.width * 0.10f, size.height * 0.08f),
-                radius = size.maxDimension * 0.55f,
-            ),
+        val bTopLeft = Brush.radialGradient(
+            colors = listOf(topLeft.copy(alpha = aTopLeft), Color.Transparent),
+            center = Offset(size.width * 0.10f, size.height * 0.08f),
+            radius = (size.maxDimension * 0.55f).coerceAtLeast(1f),
         )
+        onDrawBehind {
+            drawRect(palette.canvas)
+            drawRect(bTopRight)
+            drawRect(bBottomLeft)
+            drawRect(bBottomCentre)
+            drawRect(bTopLeft)
+        }
     }
 }
 
