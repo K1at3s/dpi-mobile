@@ -333,8 +333,8 @@ class DpiMobileVpnService : VpnService() {
             val strings = localizedStrings()
             startForegroundSafe(
                 buildNotification(
-                    title = strings.notificationConnectingTitle,
-                    subtitle = strings.notificationConnectingSubtitle,
+                    title = strings.notificationTitleConnecting,
+                    subtitle = strings.notificationSubtitleConnecting,
                     ongoing = true,
                     showReconnect = false,
                 )

@@ -1672,7 +1672,7 @@ private fun LiveTelemetrySection(
                 InsetGroupedRow(
                     title = strings.labelStageTimeline,
                     subtitle = stageTimeline.joinToString(" → ") { p ->
-                        "S${p.number} " + com.k1at3s.dpimobile.ui.formatEventTime(p.tsMs)
+                        "S${p.number} " + com.k1at3s.dpimobile.util.formatEventTime(p.tsMs)
                     },
                 )
             }

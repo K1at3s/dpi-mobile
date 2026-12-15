@@ -57,7 +57,7 @@ private class LayerBackdropNode(
         if (backdrop.isDefaultOnDraw) {
             // Record content once into the backdrop layer and blit it to screen,
             // avoiding double-drawing the entire subtree every frame.
-            recordLayer(backdrop.graphicsLayer) { drawContent() }
+            recordLayer(backdrop.graphicsLayer) { this@draw.drawContent() }
             drawLayer(backdrop.graphicsLayer)
         } else {
             drawContent()
