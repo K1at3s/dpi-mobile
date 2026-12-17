@@ -1,0 +1,1 @@
+Hardened biometric lock, v2 encrypted backups, and in-app APK verification. Fixed DNS latency test, QS profile tile cycling, and Android 15+ 16 KB ELF alignment.

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -199,7 +197,7 @@ fun Modifier.liquidGlass(
     // unmistakable 3D liquid crystal rim of iOS 26 / Kyant0 / QWEA0.
     val useLens = perfTier == PerfTier.HIGH && shape is CornerBasedShape && !isFrosted
 
-    if (useRealBlur && backdrop != null) {
+    if (useRealBlur) {
         val isDark = palette.isDark
         val refractionHeightPx = remember(density, isClearLiquid) {
             with(density) { (if (isClearLiquid) 16.dp else 15.dp).toPx() }

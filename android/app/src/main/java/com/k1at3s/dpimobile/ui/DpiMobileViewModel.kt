@@ -19,7 +19,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.k1at3s.dpimobile.BuildConfig
 import com.k1at3s.dpimobile.data.AppLanguage
-import com.k1at3s.dpimobile.data.ConnectionProfile
 import com.k1at3s.dpimobile.data.ReleaseUpdateInfo
 import com.k1at3s.dpimobile.data.SettingsImportException
 import com.k1at3s.dpimobile.data.SettingsRepository
@@ -44,7 +43,6 @@ import com.k1at3s.dpimobile.vpn.TunnelPhase
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeSnapshot
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeState
 import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
-import java.io.FileOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +71,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.net.URL
 import java.net.URI
 import java.util.Locale
 import kotlin.math.roundToInt

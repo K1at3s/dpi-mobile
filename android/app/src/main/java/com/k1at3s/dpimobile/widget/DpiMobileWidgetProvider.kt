@@ -15,9 +15,6 @@ import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.vpn.TunnelPhase
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeState
 import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class DpiMobileWidgetProvider : AppWidgetProvider() {
 

@@ -13,7 +13,6 @@ import com.k1at3s.dpimobile.R
 import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.vpn.TunnelPhase
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeState
-import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
 import com.k1at3s.dpimobile.util.formatBytes
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -85,6 +84,7 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
                 setTextViewText(R.id.widget_subtitle, subtitle)
                 setTextViewText(R.id.widget_detail, detail)
+                setTextViewText(R.id.widget_updated, SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
                 setTextViewText(R.id.widget_toggle_button, action)
                 setTextViewText(R.id.widget_pause_button, pauseLabel.ifEmpty { "—" })
                 setViewVisibility(R.id.widget_pause_button, if (snap.phase == TunnelPhase.CONNECTED) android.view.View.VISIBLE else android.view.View.GONE)

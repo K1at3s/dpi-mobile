@@ -74,7 +74,7 @@
             android:name=".vpn.DpiMobileProfileTileService"
             android:exported="true"
             android:icon="@drawable/ic_dpi_mobile_status"
-            android:label="@string/app_name"
+            android:label="@string/tile_profile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

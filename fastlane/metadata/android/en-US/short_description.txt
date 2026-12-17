@@ -1,1 +1,1 @@
-Open blocked websites and games on your own device with a local VPN and iOS-style glass UI.
+Bypass DPI locally on Android with a local VPN tunnel and iOS-style glass UI.

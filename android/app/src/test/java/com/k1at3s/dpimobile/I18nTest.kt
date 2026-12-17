@@ -49,8 +49,8 @@ class I18nTest {
 
     @Test
     fun resolveAndForLanguageRespectExplicitAndSystemLocales() {
-        val trLocale = Locale("tr", "TR")
-        val trLangOnly = Locale("tr")
+        val trLocale = Locale.forLanguageTag("tr-TR")
+        val trLangOnly = Locale.forLanguageTag("tr")
         val enLocale = Locale.US
         val deLocale = Locale.GERMANY
 
