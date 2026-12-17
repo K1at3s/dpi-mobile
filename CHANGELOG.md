@@ -4,6 +4,18 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-17
+
+### Fixed
+- Fixed Quick Settings profile tile manifest label (`@string/tile_profile_label`) so both QS tiles are clearly distinguishable in the Android tile editor.
+- Populated the last-updated timestamp (`HH:mm`) in the 2×2 detail home screen widget, switched widget status dot tinting to `android:tint` for `RemoteViews`, and added `android:importantForAccessibility="no"` on the detail widget status dot.
+- Fixed Fastlane / F-Droid metadata (`title.txt`, 80-character `short_description.txt` limit, and versioned changelogs).
+- Resolved remaining Kotlin compiler warnings (`LiquidGlass.kt` smart-cast check, deprecated `Locale` constructors in `I18nTest.kt`) and cleaned up unused imports.
+
+### Changed
+- Upgraded Gradle wrapper from `8.12.1` to `8.14.9`.
+- Hardened GitHub Actions CI and Release workflows: added Gradle caching (`setup-gradle@v6`), upgraded actions to Node 24 (`checkout@v7`, `upload-artifact@v7`), aligned `ANDROID_NDK_HOME`/`ANDROID_NDK_ROOT`, added `dpi-mobile-android` to Rust CI tests, verified `x86_64` in debug APKs, and added `apksigner verify` release signature verification.
+
 ## [0.7.3] - 2026-12-15
 
 ### Security

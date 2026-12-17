@@ -1,0 +1,1 @@
+Fixed Quick Settings profile tile label, 2x2 widget timestamp and RemoteViews tinting, Fastlane metadata, and Kotlin compiler warnings. Upgraded Gradle to 8.14.9 and hardened CI/Release signing verification.
