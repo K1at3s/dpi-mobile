@@ -108,6 +108,7 @@ class DpiMobileVpnService : VpnService() {
     @Volatile private var committedNetworkId: Long? = null
     @Volatile private var committedIpv4Signature: String? = null
     @Volatile private var committedIpv6Signature: String? = null
+    @Volatile private var committedTransport: String? = null
     @Volatile private var appliedTunIpv6: Boolean = false
     @Volatile private var lastNotification: Notification? = null
     @Volatile private var connectedAtWallMs: Long? = null
@@ -841,12 +842,15 @@ class DpiMobileVpnService : VpnService() {
         val initialLinkProps = initialActive?.let { cm.getLinkProperties(it) }
         val initialIpv4Sig = initialActive?.let { ipv4Signature(initialLinkProps) }
         val initialIpv6Sig = initialActive?.let { ipv6Signature(initialLinkProps) }
+        val initialCaps = initialActive?.let { cm.getNetworkCapabilities(it) }
+        val initialTransport = transportTag(initialCaps)
         synchronized(networkStateLock) {
             activeObservedNetworkId = initialHandle
             lastObservedPhysicalNetwork = initialActive
             committedNetworkId = initialHandle
             committedIpv4Signature = initialIpv4Sig
             committedIpv6Signature = initialIpv6Sig
+            committedTransport = initialTransport
         }
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
@@ -912,6 +916,7 @@ class DpiMobileVpnService : VpnService() {
                         committedNetworkId = null
                         committedIpv4Signature = null
                         committedIpv6Signature = null
+                        committedTransport = null
                         true
                     }
                 }
@@ -972,10 +977,12 @@ class DpiMobileVpnService : VpnService() {
                 val nowIpv6 = hasGlobalIpv6OnLinkProperties(freshLinkProps)
                 val nowIpv4Sig = ipv4Signature(freshLinkProps)
                 val nowIpv6Sig = ipv6Signature(freshLinkProps)
+                val nowTransport = transportTag(caps)
                 var stillCurrent = false
                 var prevHandle: Long? = null
                 var prevIpv4Sig: String? = null
                 var prevIpv6Sig: String? = null
+                var prevTransport: String? = null
                 synchronized(networkStateLock) {
                     if (activeObservedNetworkId == handle &&
                         networkCallback === callback &&
@@ -984,14 +991,42 @@ class DpiMobileVpnService : VpnService() {
                         prevHandle = committedNetworkId
                         prevIpv4Sig = committedIpv4Signature
                         prevIpv6Sig = committedIpv6Signature
+                        prevTransport = committedTransport
                         committedNetworkId = handle
                         committedIpv4Signature = nowIpv4Sig
                         committedIpv6Signature = nowIpv6Sig
+                        committedTransport = nowTransport
                         stillCurrent = true
                     }
                 }
                 if (!stillCurrent) return@launch
                 setUnderlyingNetworksSafe(network)
+
+                if (nowTransport != null && nowTransport != prevTransport) {
+                    val repo = SettingsRepository(applicationContext)
+                    val currentSettings = runCatching { repo.current() }.getOrNull()
+                    val targetProfileId = currentSettings?.let {
+                        SettingsRepository.autoProfileIdForTransport(
+                            settings = it,
+                            isWifi = nowTransport == "wifi",
+                            isCellular = nowTransport == "cellular",
+                        )
+                    }
+                    if (currentSettings != null && targetProfileId != null) {
+                        val targetSettings = runCatching { repo.getConnectionProfileSettings(targetProfileId) }.getOrNull()
+                        if (targetSettings != null &&
+                            !SettingsRepository.tunnelMatches(
+                                SettingsRepository.settingsToPayload(currentSettings),
+                                SettingsRepository.settingsToPayload(targetSettings),
+                            )
+                        ) {
+                            runCatching { repo.applySettings(targetSettings) }
+                            refreshLocalizedSurfaces(applicationContext)
+                            scheduleStart(startId = latestStartId, preferredPhysicalNetwork = network)
+                            return@launch
+                        }
+                    }
+                }
 
                 val userForcesIpv4Only = TunnelRuntimeState.appliedSettings.value?.ipv4Only == true
                 val desiredTunIpv6 = !userForcesIpv4Only && nowIpv6
@@ -1007,6 +1042,13 @@ class DpiMobileVpnService : VpnService() {
                 }
             }
         }
+    }
+
+    private fun transportTag(caps: NetworkCapabilities?): String? = when {
+        caps == null -> null
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+        else -> null
     }
 
     private fun unregisterNetworkMonitor() {

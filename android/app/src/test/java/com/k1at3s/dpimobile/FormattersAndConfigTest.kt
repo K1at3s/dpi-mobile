@@ -597,4 +597,28 @@ class FormattersAndConfigTest {
         assertFalse(text.contains("private-bank.example"))
         assertFalse(text.contains("com.secret.wallet"))
     }
+
+    @Test
+    fun autoProfileAndSplitDomainsRoundtripAndMatch() {
+        val settings = DpiMobileSettings(
+            bypassDomains = listOf("bank.example"),
+            splitDomains = listOf("game.example"),
+            splitPackages = setOf("com.example.game"),
+            wifiProfileId = "wifi-1",
+            cellularProfileId = "cell-2",
+        )
+        assertEquals("wifi-1", SettingsRepository.autoProfileIdForTransport(settings, isWifi = true, isCellular = false))
+        assertEquals("cell-2", SettingsRepository.autoProfileIdForTransport(settings, isWifi = false, isCellular = true))
+        assertEquals(null, SettingsRepository.autoProfileIdForTransport(settings, isWifi = false, isCellular = false))
+
+        val payloadA = SettingsRepository.settingsToPayload(settings)
+        val payloadB = SettingsRepository.settingsToPayload(settings.copy(splitDomains = listOf("other.example")))
+        assertTrue(SettingsRepository.tunnelMatches(payloadA, payloadA))
+        assertFalse(SettingsRepository.tunnelMatches(payloadA, payloadB))
+
+        val roundtrip = SettingsRepository.payloadToSettings(payloadA)
+        assertEquals(listOf("game.example"), roundtrip?.splitDomains)
+        assertEquals("wifi-1", roundtrip?.wifiProfileId)
+        assertEquals("cell-2", roundtrip?.cellularProfileId)
+    }
 }

@@ -191,6 +191,8 @@ fun SettingsScreen(
     onDeleteProfile: (String) -> Unit = {},
     onRenameProfile: (String, String) -> Unit = { _, _ -> },
     onDuplicateProfile: (String) -> Unit = {},
+    onSetWifiProfile: (String?) -> Unit = {},
+    onSetCellularProfile: (String?) -> Unit = {},
     activeProfileId: String? = null,
     dnsLatencies: List<DnsLatencyResult> = emptyList(),
     isTestingDnsLatency: Boolean = false,
@@ -308,11 +310,15 @@ fun SettingsScreen(
             ProfilesSection(
                 profiles = connectionProfiles,
                 activeProfileId = activeProfileId,
+                wifiProfileId = settings.wifiProfileId,
+                cellularProfileId = settings.cellularProfileId,
                 onSaveProfile = onSaveProfile,
                 onApplyProfile = onApplyProfile,
                 onDeleteProfile = onDeleteProfile,
                 onRenameProfile = onRenameProfile,
                 onDuplicateProfile = onDuplicateProfile,
+                onSetWifiProfile = onSetWifiProfile,
+                onSetCellularProfile = onSetCellularProfile,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -1150,18 +1156,22 @@ private fun BackupRestoreSection(
 private fun ProfilesSection(
     profiles: List<ConnectionProfile>,
     activeProfileId: String?,
+    wifiProfileId: String?,
+    cellularProfileId: String?,
     onSaveProfile: (String) -> Unit,
     onApplyProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     onRenameProfile: (String, String) -> Unit,
     onDuplicateProfile: (String) -> Unit,
+    onSetWifiProfile: (String?) -> Unit,
+    onSetCellularProfile: (String?) -> Unit,
 ) {
-    val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
     val haptic = LocalHapticFeedback.current
     var name by remember { mutableStateOf("") }
     var renameId by remember { mutableStateOf<String?>(null) }
     var renameName by remember { mutableStateOf("") }
+    var networkPickerTarget by remember { mutableStateOf<String?>(null) }
     if (renameId != null) {
         AlertDialog(
             onDismissRequest = { renameId = null },
@@ -1169,6 +1179,31 @@ private fun ProfilesSection(
             dismissButton = { TextButton(onClick = { renameId = null }) { Text(strings.actionCancel) } },
             title = { Text(strings.labelRenameProfile) },
             text = { OutlinedTextField(value = renameName, onValueChange = { renameName = it.take(40) }, singleLine = true, label = { Text(strings.profileNameHint) }) }
+        )
+    }
+    if (networkPickerTarget != null) {
+        val isWifiPicker = networkPickerTarget == "wifi"
+        val currentAssigned = if (isWifiPicker) wifiProfileId else cellularProfileId
+        val onSelect: (String?) -> Unit = { chosen ->
+            if (isWifiPicker) onSetWifiProfile(chosen) else onSetCellularProfile(chosen)
+            networkPickerTarget = null
+        }
+        AlertDialog(
+            onDismissRequest = { networkPickerTarget = null },
+            confirmButton = { TextButton(onClick = { networkPickerTarget = null }) { Text(strings.actionCancel) } },
+            title = { Text(if (isWifiPicker) strings.labelWifiProfile else strings.labelCellularProfile) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { onSelect(null) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (currentAssigned == null) "• ${strings.labelNone}" else strings.labelNone)
+                    }
+                    profiles.forEach { p ->
+                        TextButton(onClick = { onSelect(p.id) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (currentAssigned == p.id) "• ${p.name}" else p.name)
+                        }
+                    }
+                }
+            },
         )
     }
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1181,9 +1216,18 @@ private fun ProfilesSection(
             if (profiles.isNotEmpty()) HairlineRule(startIndent = 16.dp)
             profiles.forEachIndexed { idx, p ->
                 val isActive = p.id == activeProfileId
+                val details = buildList {
+                    add(p.settings.desyncMode.uppercase(Locale.ROOT))
+                    if (p.settings.dnsAddr.isNotBlank()) add(p.settings.dnsAddr.take(24))
+                    if (p.settings.splitPackages.isNotEmpty()) add("${p.settings.splitPackages.size} ${strings.tabApps.lowercase(Locale.ROOT)}")
+                    val domainCount = p.settings.bypassDomains.size + p.settings.splitDomains.size
+                    if (domainCount > 0) add("$domainCount DNS")
+                    if (p.id == wifiProfileId) add("Wi-Fi")
+                    if (p.id == cellularProfileId) add("4G/5G")
+                }.joinToString(" · ")
                 InsetGroupedRow(
                     title = if (isActive) "${p.name} • ${strings.profileActive}" else p.name,
-                    subtitle = p.settings.desyncMode.uppercase(Locale.ROOT),
+                    subtitle = details,
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = { onApplyProfile(p.id) }) { Text(strings.actionApply) }
@@ -1194,6 +1238,33 @@ private fun ProfilesSection(
                     },
                 )
                 if (idx != profiles.lastIndex) HairlineRule(startIndent = 16.dp)
+            }
+            if (profiles.isNotEmpty()) {
+                val palette = DpiMobileThemeTokens.palette
+                HairlineRule(startIndent = 16.dp)
+                val wifiName = profiles.firstOrNull { it.id == wifiProfileId }?.name ?: strings.labelNone
+                val cellularName = profiles.firstOrNull { it.id == cellularProfileId }?.name ?: strings.labelNone
+                InsetGroupedRow(
+                    title = strings.labelWifiProfile,
+                    onClick = { networkPickerTarget = "wifi" },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(text = wifiName, style = DpiMobileTextStyles.body, color = palette.inkSecondary, maxLines = 1)
+                            Text(text = "›", style = DpiMobileTextStyles.body, color = palette.inkMuted)
+                        }
+                    },
+                )
+                HairlineRule(startIndent = 16.dp)
+                InsetGroupedRow(
+                    title = strings.labelCellularProfile,
+                    onClick = { networkPickerTarget = "cellular" },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(text = cellularName, style = DpiMobileTextStyles.body, color = palette.inkSecondary, maxLines = 1)
+                            Text(text = "›", style = DpiMobileTextStyles.body, color = palette.inkMuted)
+                        }
+                    },
+                )
             }
         }
     }

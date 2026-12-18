@@ -443,8 +443,8 @@ object UpdateChecker {
     internal suspend fun fetchLatestReleaseResult(
         currentVersion: String,
     ): Result<ReleaseUpdateInfo?> = withContext(Dispatchers.IO) {
+        val userAgent = "dpi-mobile-android/${normalizeVersionTag(currentVersion).ifEmpty { "0.0.0" }}"
         try {
-            val userAgent = "dpi-mobile-android/${normalizeVersionTag(currentVersion).ifEmpty { "0.0.0" }}"
             val extraHeaders = mapOf(
                 "Accept" to "application/vnd.github+json",
                 "X-GitHub-Api-Version" to "2022-11-28",
@@ -503,9 +503,72 @@ object UpdateChecker {
             )
         } catch (e: CancellationException) {
             throw e
-        } catch (t: Throwable) {
+        } catch (apiError: Throwable) {
             coroutineContext.ensureActive()
-            Result.failure(t)
+            // Mobile carrier CGNAT IPs frequently hit GitHub's 60 req/hr anonymous API
+            // rate limit (HTTP 403/429). Fall back to the rate-limit-free web redirect
+            // `github.com/<owner>/<repo>/releases/latest` -> `.../releases/tag/vX.Y.Z`.
+            fetchLatestReleaseViaRedirectFallback(currentVersion, userAgent)
+                .recoverCatching { throw apiError }
+        }
+    }
+
+    internal fun parseReleaseFromRedirectLocation(
+        locationHeader: String?,
+        currentVersion: String,
+    ): ReleaseUpdateInfo? {
+        val location = locationHeader?.trim().orEmpty()
+        val releaseUrl = validateGitHubReleasePageUrl(location) ?: return null
+        val tagPrefix = "${GITHUB_REPO_PATH_PREFIX}releases/tag/"
+        val rawPath = runCatching { URI(releaseUrl).rawPath.orEmpty() }.getOrNull().orEmpty()
+        if (!rawPath.startsWith(tagPrefix)) return null
+        val rawTag = rawPath.removePrefix(tagPrefix).substringBefore('/').substringBefore('?').trim()
+        if (rawTag.isEmpty() || !isNewerVersion(rawTag, currentVersion)) return null
+
+        val latestVersion = normalizeVersionTag(rawTag)
+        val downloadBase = "https://github.com$GITHUB_RELEASE_DOWNLOAD_PATH_PREFIX$rawTag"
+        val apkUrl = "$downloadBase/$PREFERRED_APK_ASSET_NAME"
+        val sumsUrl = "$downloadBase/$SHA256SUMS_ASSET_NAME"
+        if (validateGitHubInitialAssetUrl(apkUrl).isFailure ||
+            validateGitHubInitialAssetUrl(sumsUrl).isFailure
+        ) {
+            return null
+        }
+        return ReleaseUpdateInfo(
+            latestVersion = latestVersion,
+            releaseUrl = releaseUrl,
+            apkDownloadUrl = apkUrl,
+            releaseNotes = "",
+            sha256SumsUrl = sumsUrl,
+            apkAssetName = PREFERRED_APK_ASSET_NAME,
+        )
+    }
+
+    private suspend fun fetchLatestReleaseViaRedirectFallback(
+        currentVersion: String,
+        userAgent: String,
+    ): Result<ReleaseUpdateInfo?> = runCatching {
+        val connection = (URL(FALLBACK_RELEASE_PAGE_URL).openConnection() as HttpURLConnection)
+        try {
+            connection.requestMethod = "HEAD"
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
+            connection.readTimeout = READ_TIMEOUT_MS
+            connection.setRequestProperty("User-Agent", userAgent)
+            val statusCode = connection.responseCode
+            if (statusCode in REDIRECT_STATUS_CODES) {
+                val location = connection.getHeaderField("Location")
+                if (location.isNullOrBlank()) {
+                    error("GitHub releases/latest redirect missing Location header")
+                }
+                parseReleaseFromRedirectLocation(location, currentVersion)
+            } else if (statusCode in 200..299) {
+                null
+            } else {
+                error("GitHub releases/latest returned HTTP $statusCode")
+            }
+        } finally {
+            connection.disconnect()
         }
     }
 

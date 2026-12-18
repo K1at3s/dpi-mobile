@@ -144,7 +144,7 @@ data class DpiMobileUiState(
 
 private const val MAX_THROUGHPUT_SAMPLES = 24
 private const val MIN_RATE_SAMPLE_DELTA_MS = 250L
-private const val UPDATE_CHECK_COOLDOWN_MS = 6L * 60L * 60L * 1000L
+private const val UPDATE_CHECK_COOLDOWN_MS = 1L * 60L * 60L * 1000L
 
 fun appendThroughputSample(
     samples: List<Long>,
@@ -652,6 +652,11 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                 mutationMutex.withLock {
                     when (curr) {
                         TunnelPhase.CONNECTED -> {
+                            if (prevPhase != TunnelPhase.CONNECTED) {
+                                // Retry silent update check once the tunnel comes up in case
+                                // the cold-start check failed while offline or before VPN start.
+                                checkForUpdates(manual = false)
+                            }
                             val current = repo.current()
                             if (tunnelPhase.value == TunnelPhase.CONNECTED) {
                                 val baseline = applied ?: appliedSettings ?: current
@@ -821,7 +826,14 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                         UpdateChecker.isNewerVersion(it.latestVersion, appVersion) &&
                             !isSameVersion(it.latestVersion, cache.dismissedUpdateVersion)
                     }
-                    _uiState.update { it.copy(availableUpdate = visible) }
+                    val strings = currentStrings()
+                    _uiState.update { state ->
+                        state.copy(
+                            availableUpdate = visible,
+                            updateStatus = if (visible != null) UpdateStatus.Available(visible.latestVersion) else state.updateStatus,
+                            updateStatusMessage = if (visible != null) strings.updateVersionAvailable(visible.latestVersion) else state.updateStatusMessage,
+                        )
+                    }
                     return@launch
                 }
 
@@ -860,12 +872,12 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                             state.copy(
                                 availableUpdate = visible,
                                 isCheckingUpdate = false,
-                                updateStatus = if (manual) {
+                                updateStatus = if (manual || visible != null) {
                                     UpdateStatus.Available(release.latestVersion)
                                 } else {
                                     state.updateStatus
                                 },
-                                updateStatusMessage = if (manual) {
+                                updateStatusMessage = if (manual || visible != null) {
                                     strings.updateVersionAvailable(release.latestVersion)
                                 } else {
                                     state.updateStatusMessage
@@ -1189,6 +1201,14 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val imported = repo.getConnectionProfileSettings(id) ?: return@launch
         applyImportedSettings(imported)
         emitStatusFeedback(currentStrings().profileApplied)
+    }
+
+    fun setWifiProfileId(id: String?) = viewModelScope.launch {
+        repo.setWifiProfileId(id)
+    }
+
+    fun setCellularProfileId(id: String?) = viewModelScope.launch {
+        repo.setCellularProfileId(id)
     }
 
     fun formatDiagnosticsReport(): String = buildDiagnosticsReport(

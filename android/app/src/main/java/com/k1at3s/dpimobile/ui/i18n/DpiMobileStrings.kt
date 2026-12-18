@@ -274,6 +274,8 @@ class DpiMobileStrings internal constructor(
     val subtitleClearCrashLog: String = values["subtitleClearCrashLog"] ?: "Delete last crash report"
     val sectionProfiles: String = values["sectionProfiles"] ?: "Profiles"
     val labelSaveProfile: String = values["labelSaveProfile"] ?: "Save current as profile"
+    val labelWifiProfile: String = values["labelWifiProfile"] ?: "Wi-Fi auto-profile"
+    val labelCellularProfile: String = values["labelCellularProfile"] ?: "Cellular auto-profile"
     val profileSaved: String = values["profileSaved"] ?: "Profile saved"
     val profileApplied: String = values["profileApplied"] ?: "Profile applied"
     val profileNameHint: String = values["profileNameHint"] ?: "Profile name"
@@ -1021,6 +1023,8 @@ val EnglishStrings = DpiMobileStrings(
         "sectionBackupRestore" to "Backup & Restore",
         "sectionProfiles" to "Profiles",
         "labelSaveProfile" to "Save current as profile",
+        "labelWifiProfile" to "Wi-Fi auto-profile",
+        "labelCellularProfile" to "Cellular auto-profile",
         "profileSaved" to "Profile saved",
         "profileApplied" to "Profile applied",
         "profileNameHint" to "Profile name",
@@ -1404,6 +1408,8 @@ val TurkishStrings = DpiMobileStrings(
         "sectionBackupRestore" to "Yedekle ve Geri Yükle",
         "sectionProfiles" to "Profiller",
         "labelSaveProfile" to "Mevcut ayarları profil olarak kaydet",
+        "labelWifiProfile" to "Wi-Fi otomatik profil",
+        "labelCellularProfile" to "Mobil veri otomatik profil",
         "profileSaved" to "Profil kaydedildi",
         "profileApplied" to "Profil uygulandı",
         "profileNameHint" to "Profil adı",

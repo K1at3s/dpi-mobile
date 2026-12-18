@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -101,7 +103,9 @@ fun SectionOverline(
     val palette = DpiMobileThemeTokens.palette
     Text(
         text = text,
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 7.dp),
+        modifier = modifier
+            .padding(start = 16.dp, end = 16.dp, bottom = 7.dp)
+            .semantics { heading() },
         style = DpiMobileTextStyles.caption.copy(letterSpacing = 0.sp),
         color = palette.inkMuted,
     )

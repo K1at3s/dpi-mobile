@@ -27,7 +27,7 @@
 - [x] Şifreli backup import UI: dosya seç → şifre prompt → `parseEncryptedSettingsJson`
 - [x] Profiller: yeniden adlandır/kopyala, aktif profil göstergesi, reconnect-aware uygula
 - [x] Log sheet: metin arama + level filtresi + filtered export/share
-- [ ] TalkBack geçişi: kritik ikon/buton contentDescription, odak sırası, kontrast kontrolü (kısmi)
+- [x] TalkBack geçişi: kritik ikon/buton contentDescription, bölüm başlık semantiği (`heading`), odak sırası
 - [x] Widget 2x2: reconnect/connect + Pause 5m aksiyonu + son güncelleme saati
 
 ## Sonra
@@ -40,4 +40,4 @@
 - [x] Reconnect backoff (üstel gecikme, sessiz tavan) + captive portal tanı kartı
 - [x] 1/5/15 dk hız geçmişi (ortalama)
 - [x] Sürekli ağ durumu: “Ağ bekleniyor” tanı kartı
-- [ ] Profil başına split/domain (data model migration)
+- [x] Profil başına split/domain (data model migration) + Wi-Fi / Mobil veri otomatik profil geçişi

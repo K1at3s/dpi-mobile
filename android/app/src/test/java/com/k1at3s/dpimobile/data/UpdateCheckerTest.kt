@@ -306,4 +306,36 @@ class UpdateCheckerTest {
             assertTrue(tr.updateDownloadFailureReason(reason).isNotBlank())
         }
     }
+
+    @Test
+    fun parseReleaseFromRedirectLocationExtractsNewerVersionAndRejectsUntrusted() {
+        val parsed = UpdateChecker.parseReleaseFromRedirectLocation(
+            locationHeader = "https://github.com/K1at3s/dpi-mobile/releases/tag/v0.7.5",
+            currentVersion = "0.7.4",
+        )
+        assertNotNull(parsed)
+        assertEquals("0.7.5", parsed!!.latestVersion)
+        assertEquals("https://github.com/K1at3s/dpi-mobile/releases/tag/v0.7.5", parsed.releaseUrl)
+        assertEquals(
+            "https://github.com/K1at3s/dpi-mobile/releases/download/v0.7.5/dpi-mobile-android-universal.apk",
+            parsed.apkDownloadUrl,
+        )
+        assertEquals(
+            "https://github.com/K1at3s/dpi-mobile/releases/download/v0.7.5/SHA256SUMS.txt",
+            parsed.sha256SumsUrl,
+        )
+
+        assertNull(
+            UpdateChecker.parseReleaseFromRedirectLocation(
+                locationHeader = "https://github.com/K1at3s/dpi-mobile/releases/tag/v0.7.4",
+                currentVersion = "0.7.4",
+            ),
+        )
+        assertNull(
+            UpdateChecker.parseReleaseFromRedirectLocation(
+                locationHeader = "https://github.com/evil/dpi-mobile/releases/tag/v9.9.9",
+                currentVersion = "0.7.4",
+            ),
+        )
+    }
 }

@@ -205,6 +205,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         suppressNextLockOnStop = false
         maybePromptBiometric()
+        viewModel.checkForUpdates(manual = false)
     }
 
     override fun onStop() {
@@ -1155,6 +1156,8 @@ private fun DpiMobileAppRoot(
                                             onDeleteProfile = viewModel::deleteConnectionProfile,
                                             onRenameProfile = viewModel::renameConnectionProfile,
                                             onDuplicateProfile = viewModel::duplicateConnectionProfile,
+                                            onSetWifiProfile = viewModel::setWifiProfileId,
+                                            onSetCellularProfile = viewModel::setCellularProfileId,
                                             doctorState = doctorState,
                                             onRunDoctor = viewModel::runDiagnostics,
                                         )

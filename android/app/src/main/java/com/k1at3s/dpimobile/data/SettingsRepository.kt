@@ -158,6 +158,8 @@ data class DpiMobileSettings(
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val glassMode: GlassMode = GlassMode.SOFT,
+    val wifiProfileId: String? = null,
+    val cellularProfileId: String? = null,
 ) {
     fun toNativeConfig(): NativeEngineConfig {
         val cleanedDns = dnsAddr.trim().ifEmpty { "1.1.1.1" }
@@ -198,6 +200,8 @@ data class SettingsBackupPayload(
     val language: String = AppLanguage.SYSTEM.code,
     @SerialName("glass_mode") val glassMode: String = GlassMode.SOFT.wireName,
     @SerialName("glass_enabled") val glassEnabled: Boolean? = null,
+    @SerialName("wifi_profile_id") val wifiProfileId: String? = null,
+    @SerialName("cellular_profile_id") val cellularProfileId: String? = null,
 )
 
 @Serializable
@@ -221,11 +225,14 @@ private val KNOWN_BACKUP_KEYS = setOf(
     "biometric_lock",
     "bypass_domains",
     "split_tunnel_mode",
+    "split_domains",
     "split_packages",
     "theme",
     "language",
     "glass_mode",
     "glass_enabled",
+    "wifi_profile_id",
+    "cellular_profile_id",
 )
 
 sealed class SettingsImportException(
@@ -263,11 +270,14 @@ class SettingsRepository(private val context: Context) {
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
         val BYPASS_DOMAINS = stringSetPreferencesKey("bypass_domains")
         val SPLIT_MODE = stringPreferencesKey("split_mode")
+        val SPLIT_DOMAINS = stringSetPreferencesKey("split_domains")
         val SPLIT_PACKAGES = stringSetPreferencesKey("split_packages")
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
         val GLASS_MODE = stringPreferencesKey("glass_mode")
         val GLASS_ENABLED = booleanPreferencesKey("glass_enabled")
+        val WIFI_PROFILE_ID = stringPreferencesKey("wifi_profile_id")
+        val CELLULAR_PROFILE_ID = stringPreferencesKey("cellular_profile_id")
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
         val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
         val CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
@@ -314,12 +324,15 @@ class SettingsRepository(private val context: Context) {
                 biometricLock = prefs[Keys.BIOMETRIC_LOCK] ?: false,
                 bypassDomains = prefs[Keys.BYPASS_DOMAINS]?.sorted() ?: emptyList(),
                 splitTunnelMode = splitMode,
+                splitDomains = prefs[Keys.SPLIT_DOMAINS]?.sorted() ?: emptyList(),
                 splitPackages = prefs[Keys.SPLIT_PACKAGES] ?: emptySet(),
                 theme = theme,
                 language = language,
                 glassMode = prefs[Keys.GLASS_MODE]?.let { GlassMode.fromWire(it) }
                     ?: prefs[Keys.GLASS_ENABLED]?.let { if (it) GlassMode.SOFT else GlassMode.OFF }
                     ?: defaultGlassMode,
+                wifiProfileId = prefs[Keys.WIFI_PROFILE_ID]?.takeIf { it.isNotBlank() },
+                cellularProfileId = prefs[Keys.CELLULAR_PROFILE_ID]?.takeIf { it.isNotBlank() },
             )
         }
 
@@ -422,11 +435,29 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setWifiProfileId(profileId: String?) {
+        val cleaned = profileId?.trim()?.takeIf { it.isNotEmpty() }
+        context.vdpiDataStore.edit { prefs ->
+            if (cleaned == null) prefs.remove(Keys.WIFI_PROFILE_ID) else prefs[Keys.WIFI_PROFILE_ID] = cleaned
+        }
+    }
+
+    suspend fun setCellularProfileId(profileId: String?) {
+        val cleaned = profileId?.trim()?.takeIf { it.isNotEmpty() }
+        context.vdpiDataStore.edit { prefs ->
+            if (cleaned == null) prefs.remove(Keys.CELLULAR_PROFILE_ID) else prefs[Keys.CELLULAR_PROFILE_ID] = cleaned
+        }
+    }
+
     suspend fun applySettings(settings: DpiMobileSettings) {
         val cleanedDns = settings.dnsAddr.trim().ifEmpty { "1.1.1.1" }
         val normalizedEnableDoh = settings.enableDoh ||
             cleanedDns.startsWith("https://", ignoreCase = true)
         val cleanedDomains = settings.bypassDomains
+            .map { sanitizeDomainInput(it) }
+            .filter { isValidBypassDomain(it) }
+            .toSet()
+        val cleanedSplitDomains = settings.splitDomains
             .map { sanitizeDomainInput(it) }
             .filter { isValidBypassDomain(it) }
             .toSet()
@@ -443,11 +474,16 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.BIOMETRIC_LOCK] = settings.biometricLock
             prefs[Keys.BYPASS_DOMAINS] = cleanedDomains
             prefs[Keys.SPLIT_MODE] = settings.splitTunnelMode.wireName
+            prefs[Keys.SPLIT_DOMAINS] = cleanedSplitDomains
             prefs[Keys.SPLIT_PACKAGES] = settings.splitPackages
             prefs[Keys.THEME] = settings.theme.wireName
             prefs[Keys.LANGUAGE] = settings.language.code
             prefs[Keys.GLASS_MODE] = settings.glassMode.wireName
             prefs[Keys.GLASS_ENABLED] = settings.glassMode != GlassMode.OFF
+            val wifiId = settings.wifiProfileId?.trim()?.takeIf { it.isNotEmpty() }
+            if (wifiId == null) prefs.remove(Keys.WIFI_PROFILE_ID) else prefs[Keys.WIFI_PROFILE_ID] = wifiId
+            val cellId = settings.cellularProfileId?.trim()?.takeIf { it.isNotEmpty() }
+            if (cellId == null) prefs.remove(Keys.CELLULAR_PROFILE_ID) else prefs[Keys.CELLULAR_PROFILE_ID] = cellId
         }
     }
 
@@ -504,6 +540,8 @@ class SettingsRepository(private val context: Context) {
         context.vdpiDataStore.edit { prefs ->
             val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).filterNot { it.id == id }
             prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list)
+            if (prefs[Keys.WIFI_PROFILE_ID] == id) prefs.remove(Keys.WIFI_PROFILE_ID)
+            if (prefs[Keys.CELLULAR_PROFILE_ID] == id) prefs.remove(Keys.CELLULAR_PROFILE_ID)
         }
     }
 
@@ -718,12 +756,14 @@ class SettingsRepository(private val context: Context) {
                 biometricLock = settings.biometricLock,
                 bypassDomains = settings.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitTunnelMode = settings.splitTunnelMode.wireName,
-                splitDomains = settings.splitDomains,
+                splitDomains = settings.splitDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitPackages = settings.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted(),
                 theme = settings.theme.wireName,
                 language = settings.language.code,
                 glassMode = settings.glassMode.wireName,
                 glassEnabled = settings.glassMode != GlassMode.OFF,
+                wifiProfileId = settings.wifiProfileId?.trim()?.takeIf { it.isNotEmpty() },
+                cellularProfileId = settings.cellularProfileId?.trim()?.takeIf { it.isNotEmpty() },
             )
         }
 
@@ -743,11 +783,13 @@ class SettingsRepository(private val context: Context) {
                 biometricLock = payload.biometricLock,
                 bypassDomains = payload.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitTunnelMode = splitMode,
-                splitDomains = payload.splitDomains,
+                splitDomains = payload.splitDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitPackages = payload.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted().toSet(),
                 theme = ThemePreference.fromWire(payload.theme),
                 language = AppLanguage.fromCode(payload.language),
                 glassMode = GlassMode.fromWire(payload.glassMode).let { m -> if (payload.glassEnabled == false && payload.glassMode == GlassMode.SOFT.wireName) GlassMode.OFF else m },
+                wifiProfileId = payload.wifiProfileId?.trim()?.takeIf { it.isNotEmpty() },
+                cellularProfileId = payload.cellularProfileId?.trim()?.takeIf { it.isNotEmpty() },
             )
         }.getOrNull()
 
@@ -764,7 +806,18 @@ class SettingsRepository(private val context: Context) {
                 a.blockQuic == b.blockQuic &&
                 a.bypassDomains == b.bypassDomains &&
                 a.splitTunnelMode.equals(b.splitTunnelMode, ignoreCase = true) &&
+                a.splitDomains == b.splitDomains &&
                 a.splitPackages == b.splitPackages
+
+        fun autoProfileIdForTransport(
+            settings: DpiMobileSettings,
+            isWifi: Boolean,
+            isCellular: Boolean,
+        ): String? = when {
+            isWifi -> settings.wifiProfileId?.takeIf { it.isNotBlank() }
+            isCellular -> settings.cellularProfileId?.takeIf { it.isNotBlank() }
+            else -> null
+        }
 
         fun isEncryptedBackupEnvelope(raw: String): Boolean {
             if (raw.length > MAX_BACKUP_JSON_CHARS) return false
