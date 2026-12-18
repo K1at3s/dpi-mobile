@@ -4,6 +4,16 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-18
+
+### Fixed
+- Fixed automatic update checks: added a rate-limit-free `releases/latest` web redirect fallback when `api.github.com` returns 403/429 (common on carrier CGNAT IPs), re-checked on `onResume()` and tunnel `CONNECTED`, reduced cooldown from 6 hours to 1 hour, and updated Settings status immediately when an update is found.
+
+### Added
+- Added Wi-Fi and cellular auto-profile switching: assign saved profiles for Wi-Fi and mobile data in Settings → Profiles so the tunnel switches and reconnects automatically when the transport changes (localized across all 107 locales).
+- Completed per-profile split tunnel and domain persistence: `split_domains` is now persisted in DataStore, included in backup/restore (`KNOWN_BACKUP_KEYS`), and compared in `tunnelMatches()`; profile rows now show a compact summary of mode, DNS, app/domain counts, and auto-switch assignment.
+- Added TalkBack `heading()` semantics on `SectionOverline` section headers.
+
 ## [0.7.4] - 2026-12-17
 
 ### Fixed

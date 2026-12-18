@@ -1,0 +1,1 @@
+Fixed automatic update checks with a rate-limit-free releases/latest fallback, onResume/connect retries, and 1h cooldown. Added Wi-Fi/cellular auto-profile switching, per-profile split_domains persistence with profile summaries, and TalkBack section heading semantics.
