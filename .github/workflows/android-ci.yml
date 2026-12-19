@@ -28,6 +28,17 @@ jobs:
           yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=${ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Check Cargo.lock sync (temp)
+        working-directory: .
+        run: |
+          if ! cargo metadata --format-version 1 --locked >/dev/null 2>&1; then
+            cargo metadata --format-version 1 >/dev/null
+          fi
+      - name: Upload regenerated Cargo.lock (temp)
+        uses: actions/upload-artifact@v7
+        with:
+          name: cargo-lock-fixed
+          path: Cargo.lock
       - name: Build native JNI libraries
         uses: ./.github/actions/build-android-native
       - name: Rust engine unit tests
