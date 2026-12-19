@@ -6,7 +6,6 @@ authors.workspace = true
 description = "Shared pure-Rust userspace TUN anti-DPI engine for Desktop, Android, and iOS powered by vdpi-core"
 license.workspace = true
 repository.workspace = true
-homepage.workspace = true
 readme = "../../README.md"
 keywords = ["dpi", "tun", "smoltcp", "doh", "network"]
 categories = ["network-programming"]

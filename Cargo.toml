@@ -13,7 +13,6 @@ edition = "2021"
 authors = ["Vuln-Inc"]
 license = "MIT"
 repository = "https://github.com/K1at3s/dpi-mobile"
-homepage = "https://github.com/K1at3s/dpi-mobile"
 
 [workspace.dependencies]
 vdpi-core = { version = "0.7.5", path = "core/engine" }

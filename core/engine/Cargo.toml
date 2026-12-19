@@ -6,7 +6,6 @@ authors.workspace = true
 description = "Core pure-Rust anti-DPI TLS desync, DoH DNS, and bypass engine for vdpi"
 license.workspace = true
 repository.workspace = true
-homepage.workspace = true
 readme = "../../README.md"
 keywords = ["dpi", "tls", "doh", "network", "anti-censorship"]
 categories = ["network-programming"]
