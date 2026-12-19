@@ -36,4 +36,4 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
       - name: Gradle lint + unit tests
-        run: ./gradlew :app:lintDebug :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :app:lintGithubDebug :app:lintFdroidDebug :app:testGithubDebugUnitTest --stacktrace

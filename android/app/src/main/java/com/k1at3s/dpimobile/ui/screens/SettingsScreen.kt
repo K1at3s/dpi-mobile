@@ -55,7 +55,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -105,6 +108,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.k1at3s.dpimobile.BuildConfig
 import com.k1at3s.dpimobile.data.AppLanguage
 import com.k1at3s.dpimobile.data.ConnectionProfile
 import com.k1at3s.dpimobile.data.GlassMode
@@ -191,6 +195,7 @@ fun SettingsScreen(
     onDeleteProfile: (String) -> Unit = {},
     onRenameProfile: (String, String) -> Unit = { _, _ -> },
     onDuplicateProfile: (String) -> Unit = {},
+    onUpdateProfile: (String) -> Unit = {},
     onSetWifiProfile: (String?) -> Unit = {},
     onSetCellularProfile: (String?) -> Unit = {},
     activeProfileId: String? = null,
@@ -317,24 +322,27 @@ fun SettingsScreen(
                 onDeleteProfile = onDeleteProfile,
                 onRenameProfile = onRenameProfile,
                 onDuplicateProfile = onDuplicateProfile,
+                onUpdateProfile = onUpdateProfile,
                 onSetWifiProfile = onSetWifiProfile,
                 onSetCellularProfile = onSetCellularProfile,
             )
             Spacer(Modifier.height(sectionGap))
 
-            UpdatesSettingsSection(
-                appVersion = engineVersion,
-                availableUpdate = availableUpdate,
-                isCheckingUpdate = isCheckingUpdate,
-                updateStatusMessage = updateStatusMessage,
-                onCheckForUpdates = onCheckForUpdates,
-                updateDownloadState = updateDownloadState,
-                onDownloadUpdate = onDownloadUpdate,
-                onCancelUpdateDownload = onCancelUpdateDownload,
-                onInstallUpdate = onInstallReadyUpdate,
-                onOpenReleaseUrl = ::openExternalUrl,
-            )
-            Spacer(Modifier.height(sectionGap))
+            if (BuildConfig.ENABLE_SELF_UPDATE) {
+                UpdatesSettingsSection(
+                    appVersion = engineVersion,
+                    availableUpdate = availableUpdate,
+                    isCheckingUpdate = isCheckingUpdate,
+                    updateStatusMessage = updateStatusMessage,
+                    onCheckForUpdates = onCheckForUpdates,
+                    updateDownloadState = updateDownloadState,
+                    onDownloadUpdate = onDownloadUpdate,
+                    onCancelUpdateDownload = onCancelUpdateDownload,
+                    onInstallUpdate = onInstallReadyUpdate,
+                    onOpenReleaseUrl = ::openExternalUrl,
+                )
+                Spacer(Modifier.height(sectionGap))
+            }
 
             DoctorSettingsSection(doctorState = doctorState, onRunDoctor = onRunDoctor)
             Spacer(Modifier.height(sectionGap))
@@ -1163,15 +1171,18 @@ private fun ProfilesSection(
     onDeleteProfile: (String) -> Unit,
     onRenameProfile: (String, String) -> Unit,
     onDuplicateProfile: (String) -> Unit,
+    onUpdateProfile: (String) -> Unit,
     onSetWifiProfile: (String?) -> Unit,
     onSetCellularProfile: (String?) -> Unit,
 ) {
+    val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
     val haptic = LocalHapticFeedback.current
     var name by remember { mutableStateOf("") }
     var renameId by remember { mutableStateOf<String?>(null) }
     var renameName by remember { mutableStateOf("") }
     var networkPickerTarget by remember { mutableStateOf<String?>(null) }
+    var openMenuProfileId by remember { mutableStateOf<String?>(null) }
     if (renameId != null) {
         AlertDialog(
             onDismissRequest = { renameId = null },
@@ -1220,7 +1231,7 @@ private fun ProfilesSection(
                     add(p.settings.desyncMode.uppercase(Locale.ROOT))
                     if (p.settings.dnsAddr.isNotBlank()) add(p.settings.dnsAddr.take(24))
                     if (p.settings.splitPackages.isNotEmpty()) add("${p.settings.splitPackages.size} ${strings.tabApps.lowercase(Locale.ROOT)}")
-                    val domainCount = p.settings.bypassDomains.size + p.settings.splitDomains.size
+                    val domainCount = p.settings.bypassDomains.size
                     if (domainCount > 0) add("$domainCount DNS")
                     if (p.id == wifiProfileId) add("Wi-Fi")
                     if (p.id == cellularProfileId) add("4G/5G")
@@ -1229,18 +1240,70 @@ private fun ProfilesSection(
                     title = if (isActive) "${p.name} • ${strings.profileActive}" else p.name,
                     subtitle = details,
                     trailing = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            TextButton(onClick = { onApplyProfile(p.id) }) { Text(strings.actionApply) }
-                            TextButton(onClick = { renameId = p.id; renameName = p.name }) { Text(strings.actionRename) }
-                            TextButton(onClick = { onDuplicateProfile(p.id) }) { Text(strings.actionDuplicate) }
-                            TextButton(onClick = { onDeleteProfile(p.id) }) { Text(strings.actionDelete) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (!isActive) {
+                                TextButton(onClick = { onApplyProfile(p.id) }) {
+                                    Text(strings.actionApply, maxLines = 1)
+                                }
+                            }
+                            Box {
+                                IconButton(
+                                    onClick = { openMenuProfileId = p.id },
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .semantics { contentDescription = strings.cdProfileActions },
+                                ) {
+                                    Text(
+                                        text = "⋯",
+                                        style = DpiMobileTextStyles.screenTitle,
+                                        color = palette.inkSecondary,
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = openMenuProfileId == p.id,
+                                    onDismissRequest = { openMenuProfileId = null },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(strings.actionUpdateProfile) },
+                                        onClick = {
+                                            openMenuProfileId = null
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onUpdateProfile(p.id)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(strings.actionRename) },
+                                        onClick = {
+                                            openMenuProfileId = null
+                                            renameId = p.id
+                                            renameName = p.name
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(strings.actionDuplicate) },
+                                        onClick = {
+                                            openMenuProfileId = null
+                                            onDuplicateProfile(p.id)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(strings.actionDelete, color = palette.danger) },
+                                        onClick = {
+                                            openMenuProfileId = null
+                                            onDeleteProfile(p.id)
+                                        },
+                                    )
+                                }
+                            }
                         }
                     },
                 )
                 if (idx != profiles.lastIndex) HairlineRule(startIndent = 16.dp)
             }
             if (profiles.isNotEmpty()) {
-                val palette = DpiMobileThemeTokens.palette
                 HairlineRule(startIndent = 16.dp)
                 val wifiName = profiles.firstOrNull { it.id == wifiProfileId }?.name ?: strings.labelNone
                 val cellularName = profiles.firstOrNull { it.id == cellularProfileId }?.name ?: strings.labelNone

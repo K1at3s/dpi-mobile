@@ -153,7 +153,6 @@ data class DpiMobileSettings(
     val biometricLock: Boolean = false,
     val bypassDomains: List<String> = emptyList(),
     val splitTunnelMode: SplitTunnelMode = SplitTunnelMode.BYPASS_SELECTED,
-    val splitDomains: List<String> = emptyList(),
     val splitPackages: Set<String> = emptySet(),
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
@@ -194,7 +193,6 @@ data class SettingsBackupPayload(
     @SerialName("biometric_lock") val biometricLock: Boolean = false,
     @SerialName("bypass_domains") val bypassDomains: List<String> = emptyList(),
     @SerialName("split_tunnel_mode") val splitTunnelMode: String = SplitTunnelMode.BYPASS_SELECTED.wireName,
-    @SerialName("split_domains") val splitDomains: List<String> = emptyList(),
     @SerialName("split_packages") val splitPackages: List<String> = emptyList(),
     val theme: String = ThemePreference.SYSTEM.wireName,
     val language: String = AppLanguage.SYSTEM.code,
@@ -225,7 +223,6 @@ private val KNOWN_BACKUP_KEYS = setOf(
     "biometric_lock",
     "bypass_domains",
     "split_tunnel_mode",
-    "split_domains",
     "split_packages",
     "theme",
     "language",
@@ -270,7 +267,6 @@ class SettingsRepository(private val context: Context) {
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
         val BYPASS_DOMAINS = stringSetPreferencesKey("bypass_domains")
         val SPLIT_MODE = stringPreferencesKey("split_mode")
-        val SPLIT_DOMAINS = stringSetPreferencesKey("split_domains")
         val SPLIT_PACKAGES = stringSetPreferencesKey("split_packages")
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
@@ -324,7 +320,6 @@ class SettingsRepository(private val context: Context) {
                 biometricLock = prefs[Keys.BIOMETRIC_LOCK] ?: false,
                 bypassDomains = prefs[Keys.BYPASS_DOMAINS]?.sorted() ?: emptyList(),
                 splitTunnelMode = splitMode,
-                splitDomains = prefs[Keys.SPLIT_DOMAINS]?.sorted() ?: emptyList(),
                 splitPackages = prefs[Keys.SPLIT_PACKAGES] ?: emptySet(),
                 theme = theme,
                 language = language,
@@ -457,10 +452,6 @@ class SettingsRepository(private val context: Context) {
             .map { sanitizeDomainInput(it) }
             .filter { isValidBypassDomain(it) }
             .toSet()
-        val cleanedSplitDomains = settings.splitDomains
-            .map { sanitizeDomainInput(it) }
-            .filter { isValidBypassDomain(it) }
-            .toSet()
         writeLanguageMirror(context, settings.language)
         writeBiometricMirror(context, settings.biometricLock)
         context.vdpiDataStore.edit { prefs ->
@@ -474,7 +465,6 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.BIOMETRIC_LOCK] = settings.biometricLock
             prefs[Keys.BYPASS_DOMAINS] = cleanedDomains
             prefs[Keys.SPLIT_MODE] = settings.splitTunnelMode.wireName
-            prefs[Keys.SPLIT_DOMAINS] = cleanedSplitDomains
             prefs[Keys.SPLIT_PACKAGES] = settings.splitPackages
             prefs[Keys.THEME] = settings.theme.wireName
             prefs[Keys.LANGUAGE] = settings.language.code
@@ -563,6 +553,25 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun updateConnectionProfile(id: String): Boolean {
+        val snap = settingsToPayload(current())
+        var updated = false
+        context.vdpiDataStore.edit { prefs ->
+            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).map { p ->
+                if (p.id == id) {
+                    updated = true
+                    p.copy(settings = snap)
+                } else {
+                    p
+                }
+            }
+            if (updated) {
+                prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list)
+            }
+        }
+        return updated
+    }
+
     suspend fun getConnectionProfileSettings(id: String): DpiMobileSettings? {
         val profile = decodeProfiles(context.vdpiDataStore.data.first()[Keys.PROFILES_JSON].orEmpty()).firstOrNull { it.id == id } ?: return null
         val parsed = payloadToSettings(profile.settings) ?: return null
@@ -580,7 +589,6 @@ class SettingsRepository(private val context: Context) {
             blockQuic = parsed.blockQuic,
             bypassDomains = parsed.bypassDomains,
             splitTunnelMode = parsed.splitTunnelMode,
-            splitDomains = parsed.splitDomains,
             splitPackages = parsed.splitPackages,
         )
     }
@@ -756,7 +764,6 @@ class SettingsRepository(private val context: Context) {
                 biometricLock = settings.biometricLock,
                 bypassDomains = settings.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitTunnelMode = settings.splitTunnelMode.wireName,
-                splitDomains = settings.splitDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitPackages = settings.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted(),
                 theme = settings.theme.wireName,
                 language = settings.language.code,
@@ -783,7 +790,6 @@ class SettingsRepository(private val context: Context) {
                 biometricLock = payload.biometricLock,
                 bypassDomains = payload.bypassDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitTunnelMode = splitMode,
-                splitDomains = payload.splitDomains.map { sanitizeDomainInput(it) }.filter { isValidBypassDomain(it) }.distinct().sorted(),
                 splitPackages = payload.splitPackages.map { it.trim() }.filter { PACKAGE_NAME_REGEX.matches(it) }.distinct().sorted().toSet(),
                 theme = ThemePreference.fromWire(payload.theme),
                 language = AppLanguage.fromCode(payload.language),
@@ -806,7 +812,6 @@ class SettingsRepository(private val context: Context) {
                 a.blockQuic == b.blockQuic &&
                 a.bypassDomains == b.bypassDomains &&
                 a.splitTunnelMode.equals(b.splitTunnelMode, ignoreCase = true) &&
-                a.splitDomains == b.splitDomains &&
                 a.splitPackages == b.splitPackages
 
         fun autoProfileIdForTransport(

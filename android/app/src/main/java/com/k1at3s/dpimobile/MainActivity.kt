@@ -1156,6 +1156,7 @@ private fun DpiMobileAppRoot(
                                             onDeleteProfile = viewModel::deleteConnectionProfile,
                                             onRenameProfile = viewModel::renameConnectionProfile,
                                             onDuplicateProfile = viewModel::duplicateConnectionProfile,
+                                            onUpdateProfile = viewModel::updateConnectionProfile,
                                             onSetWifiProfile = viewModel::setWifiProfileId,
                                             onSetCellularProfile = viewModel::setCellularProfileId,
                                             doctorState = doctorState,

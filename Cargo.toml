@@ -3,18 +3,17 @@ resolver = "2"
 members = [
     "core/engine",
     "core/tun",
-    "core",
     "android/native",
 ]
-default-members = ["core"]
+default-members = ["android/native"]
 
 [workspace.package]
 version = "0.7.5"
 edition = "2021"
 authors = ["Vuln-Inc"]
 license = "MIT"
-repository = "https://github.com/Vuln-Inc/vdpi"
-homepage = "https://github.com/Vuln-Inc/vdpi"
+repository = "https://github.com/K1at3s/dpi-mobile"
+homepage = "https://github.com/K1at3s/dpi-mobile"
 
 [workspace.dependencies]
 vdpi-core = { version = "0.7.5", path = "core/engine" }
@@ -26,5 +25,5 @@ lto = "thin"
 codegen-units = 1
 strip = "symbols"
 # Keep unwinding enabled so FFI/JNI std::panic::catch_unwind guards in
-# vdpi-android and vdpi-ios actually prevent panics from aborting mobile hosts.
+# dpi-mobile-android actually prevent panics from aborting the host app.
 panic = "unwind"

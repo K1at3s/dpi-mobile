@@ -599,10 +599,9 @@ class FormattersAndConfigTest {
     }
 
     @Test
-    fun autoProfileAndSplitDomainsRoundtripAndMatch() {
+    fun autoProfileRoundtripAndLegacySplitDomainsIgnored() {
         val settings = DpiMobileSettings(
             bypassDomains = listOf("bank.example"),
-            splitDomains = listOf("game.example"),
             splitPackages = setOf("com.example.game"),
             wifiProfileId = "wifi-1",
             cellularProfileId = "cell-2",
@@ -612,13 +611,17 @@ class FormattersAndConfigTest {
         assertEquals(null, SettingsRepository.autoProfileIdForTransport(settings, isWifi = false, isCellular = false))
 
         val payloadA = SettingsRepository.settingsToPayload(settings)
-        val payloadB = SettingsRepository.settingsToPayload(settings.copy(splitDomains = listOf("other.example")))
+        val payloadB = SettingsRepository.settingsToPayload(settings.copy(bypassDomains = listOf("other.example")))
         assertTrue(SettingsRepository.tunnelMatches(payloadA, payloadA))
         assertFalse(SettingsRepository.tunnelMatches(payloadA, payloadB))
 
         val roundtrip = SettingsRepository.payloadToSettings(payloadA)
-        assertEquals(listOf("game.example"), roundtrip?.splitDomains)
         assertEquals("wifi-1", roundtrip?.wifiProfileId)
         assertEquals("cell-2", roundtrip?.cellularProfileId)
+
+        // Legacy backup containing removed `split_domains` field still parses cleanly.
+        val legacyJson = """{"version":1,"desync_mode":"combo","dns_addr":"1.1.1.1","split_domains":["old.example"],"bypass_domains":["bank.example"]}"""
+        val parsed = SettingsRepository.parseSettingsJson(legacyJson).getOrNull()
+        assertEquals(listOf("bank.example"), parsed?.bypassDomains)
     }
 }

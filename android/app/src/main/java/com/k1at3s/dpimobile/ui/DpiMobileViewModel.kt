@@ -802,6 +802,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun checkForUpdates(manual: Boolean = false) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         if (!manual && updateCheckJob?.isActive == true) return
         if (manual && activeManualUpdateCheck && updateCheckJob?.isActive == true) return
 
@@ -912,6 +913,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun startUpdateDownload() {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         if (updateDownloadJob?.isActive == true) return
         val currentUpdate = _uiState.value.availableUpdate ?: return
         val existingState = _updateDownloadState.value
@@ -1195,6 +1197,12 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun duplicateConnectionProfile(id: String) = viewModelScope.launch {
         repo.duplicateConnectionProfile(id)
+    }
+
+    fun updateConnectionProfile(id: String) = viewModelScope.launch {
+        if (repo.updateConnectionProfile(id)) {
+            emitStatusFeedback(currentStrings().profileUpdated)
+        }
     }
 
     fun applyConnectionProfile(id: String) = viewModelScope.launch {
