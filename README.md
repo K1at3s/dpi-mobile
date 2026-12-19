@@ -1,7 +1,7 @@
 # DPI Mobile
 
 [![CI](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml/badge.svg)](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml)
-[![Version](https://img.shields.io/badge/version-0.7.5-blue)](https://github.com/K1at3s/dpi-mobile/releases)
+[![Version](https://img.shields.io/badge/version-0.7.6-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Languages](https://img.shields.io/badge/locales-107-orange)](#supported-languages)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
@@ -200,7 +200,7 @@ library (Apache-2.0, vendored — see `android/app/src/main/java/com/kyant/backd
 # DPI Mobile <sub>(Türkçe)</sub>
 
 [![CI](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml/badge.svg)](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml)
-[![Sürüm](https://img.shields.io/badge/version-0.7.5-blue)](https://github.com/K1at3s/dpi-mobile/releases)
+[![Sürüm](https://img.shields.io/badge/version-0.7.6-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Diller](https://img.shields.io/badge/locales-107-orange)](#desteklenen-diller)
 [![Lisans](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)

@@ -1,0 +1,1 @@
+Added github/fdroid flavors and Fastlane images, redesigned Settings profile rows with an overflow menu and "Update with current" action, completed translations across all 107 locales, removed unused splitDomains and desktop core/src code, and upgraded to Gradle 9.9.4 / AGP 9.5.3 / Compose BOM 2025.12.00.

@@ -4,6 +4,23 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-19
+
+### Added
+- Added `github` and `fdroid` product flavors for F-Droid / IzzyOnDroid readiness: `REQUEST_INSTALL_PACKAGES` is now declared only in the `github` flavor manifest, and the in-app updater is gated behind `BuildConfig.ENABLE_SELF_UPDATE`.
+- Added Fastlane store assets under `fastlane/metadata/android/en-US/images/` (`icon.png` 512×512 and phone screenshots).
+- Added a "Update with current" action to saved connection profiles in Settings so existing profiles can be overwritten in place.
+- Completed translations for all 5 new profile/auto-switch string keys across all 107 locales (383 keys per locale, 100% parity).
+
+### Changed
+- Redesigned profile rows in Settings to use a primary `Apply` button and a compact `⋯` overflow menu (`Update with current`, `Rename`, `Duplicate`, `Delete`) to prevent crowding on narrow screens.
+- Upgraded the Android build toolchain to Gradle `9.9.4`, AGP `9.5.3` (built-in Kotlin `2.2.10`), Compose BOM `2025.12.00`, `core-ktx` `1.18.0`, `activity-compose` `1.12.4`, `lifecycle` `2.10.0`, `datastore-preferences` `1.2.1`, `fragment-ktx` `1.8.9`, `kotlinx-coroutines-android` `1.10.2`, and `kotlinx-serialization-json` `1.9.0`.
+- Updated GitHub Actions CI, Debug, and Release workflows for the new `github` / `fdroid` flavor tasks (`lintGithubDebug`, `lintFdroidDebug`, `testGithubDebugUnitTest`, `assembleGithubDebug`, `assembleGithubRelease`).
+
+### Removed
+- Removed the unused `splitDomains` dead field from `SettingsRepository` and settings backups (legacy backups containing `split_domains` continue to import cleanly via `ignoreUnknownKeys = true`).
+- Removed unused desktop CLI/TUI code under `core/src`, `core/tests`, `core/build.rs`, and `core/Cargo.toml`, pruned `Cargo.lock` accordingly (with strict `--locked` restored), and cleared remaining Gradle/Cargo/Kotlin warnings.
+
 ## [0.7.5] - 2026-12-18
 
 ### Fixed
