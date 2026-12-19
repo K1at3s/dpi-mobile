@@ -25,9 +25,15 @@ jobs:
       - name: Accept SDK licenses and install packages
         run: |
           yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=${ANDROID_SDK_ROOT}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          pkgs="platforms;android-36 build-tools;36.0.0"
+          ndk_dir="${ANDROID_NDK_ROOT:-}"
+          if [ -z "$ndk_dir" ] || [ ! -d "$ndk_dir" ]; then
+            ndk_dir="${ANDROID_SDK_ROOT}/ndk/27.3.13750724"
+            pkgs="$pkgs ndk;27.3.13750724"
+          fi
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install $pkgs
+          echo "ANDROID_NDK_HOME=${ndk_dir}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=${ndk_dir}" >> "$GITHUB_ENV"
       - name: Build native JNI libraries
         uses: ./.github/actions/build-android-native
       - name: Rust engine unit tests
@@ -36,4 +42,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
       - name: Gradle lint + unit tests
-        run: ./gradlew :app:lintGithubDebug :app:lintFdroidDebug :app:testGithubDebugUnitTest --stacktrace
+        env:
+          JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+        run: ./gradlew -Dorg.gradle.jvmargs="-Xmx4g -XX:+UseParallelGC -Dfile.encoding=UTF-8" :app:lintGithubDebug :app:lintFdroidDebug :app:testGithubDebugUnitTest --stacktrace

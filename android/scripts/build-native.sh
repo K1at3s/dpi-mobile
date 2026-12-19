@@ -6,10 +6,19 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 cd "$REPO_ROOT"
 
+if [ "$#" -gt 0 ]; then
+  ABIS=("$@")
+else
+  ABIS=(arm64-v8a armeabi-v7a x86_64)
+fi
+
+TARGET_ARGS=()
+for abi in "${ABIS[@]}"; do
+  TARGET_ARGS+=(-t "$abi")
+done
+
 cargo ndk \
   -P 26 \
-  -t arm64-v8a \
-  -t armeabi-v7a \
-  -t x86_64 \
+  "${TARGET_ARGS[@]}" \
   -o android/app/src/main/jniLibs \
   build -p dpi-mobile-android --release --locked
