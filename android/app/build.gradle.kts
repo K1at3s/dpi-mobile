@@ -128,7 +128,7 @@ android {
     }
 }
 
-val verifyNativeLibs by tasks.registering {
+val verifyNativeLibs = tasks.register("verifyNativeLibs") {
     val jniDir = file("src/main/jniLibs")
     val requiredAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     // Never skip: an APK without the engine "builds successfully" and then fails on device

@@ -1446,7 +1446,6 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val nextMode = when (currentMode) {
             SplitTunnelMode.BYPASS_SELECTED -> SplitTunnelMode.ONLY_SELECTED
             SplitTunnelMode.ONLY_SELECTED -> SplitTunnelMode.BYPASS_SELECTED
-            else -> SplitTunnelMode.BYPASS_SELECTED
         }
         repo.setSplitTunnelMode(nextMode)
     }
