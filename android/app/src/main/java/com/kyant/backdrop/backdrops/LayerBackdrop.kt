@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.Density
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.internal.InverseLayerScope
@@ -52,17 +51,20 @@ class LayerBackdrop internal constructor(
     ) {
         val coordinates = coordinates ?: return
         val layerCoordinates = layerCoordinates ?: return
+        // Only the layer-local offset is valid under ancestor transforms (scale, rotation,
+        // translation). Window-space differences are not, so when it cannot be resolved
+        // (detached nodes during recomposition) skip this frame instead of drawing misaligned.
+        if (!coordinates.isAttached || !layerCoordinates.isAttached) return
+        val offset =
+            try {
+                layerCoordinates.localPositionOf(coordinates)
+            } catch (_: Exception) {
+                return
+            }
         withTransform({
             if (layerBlock != null) {
                 with(obtainInverseLayerScope()) { inverseTransform(density, layerBlock) }
             }
-            val offset =
-                try {
-                    layerCoordinates.localPositionOf(coordinates)
-                } catch (_: Exception) {
-                    // TODO: outer transformations lead to wrong position calculation
-                    coordinates.positionInWindow() - layerCoordinates.positionInWindow()
-                }
             translate(-offset.x, -offset.y)
         }) {
             drawLayer(graphicsLayer)
