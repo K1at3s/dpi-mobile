@@ -4,6 +4,11 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.7] - 2026-12-24
+
+### Fixed
+- Fixed backdrop (liquid glass) layer offset: the offset is now resolved only from valid, attached layer-local coordinates. The old window-space fallback was wrong under ancestor transforms, so the frame is skipped instead of drawn misaligned.
+
 ### Changed
 - Release pipeline is faster: the three native ABIs build in parallel, Gradle build cache and parallel execution are enabled, and the preinstalled Android NDK is reused. `cargo-ndk` is fetched as a prebuilt binary with a `cargo install` fallback.
 

@@ -1,0 +1,1 @@
+Fixed liquid glass backdrop alignment under animated ancestor transforms, and sped up the release pipeline (parallel native builds, Gradle cache, preinstalled NDK). Store screenshots refreshed.
