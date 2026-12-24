@@ -33,7 +33,7 @@
 ## Sonra
 - [ ] Per-app trafik (VPNService sınırı; uygulanabilir değil)
 - [x] README/docs, imzalı release workflow, fastlane metadata
-- [ ] Gerçek Android ekran görüntüleri (docs/screenshots/android-*.png)
+- [x] Gerçek Android ekran görüntüleri (fastlane phoneScreenshots + docs/screenshots/android-showcase.png)
 - [x] TalkBack kritik geçişi: grouped row semantics, dekoratif glyph gizleme
 - [x] Aşama geçiş zaman çizelgesi
 - [x] Biyometrik kilit (opt-in, androidx.biometric)

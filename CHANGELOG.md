@@ -4,6 +4,12 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+### Changed
+- Release pipeline is faster: the three native ABIs build in parallel, Gradle build cache and parallel execution are enabled, and the preinstalled Android NDK is reused. `cargo-ndk` is fetched as a prebuilt binary with a `cargo install` fallback.
+
+### Documentation
+- Refreshed the Play / F-Droid store screenshots (tunnel while connected, settings, apps, log, diagnostics, profiles) and added the `docs/screenshots/android-showcase.png` overview image.
+
 ## [0.7.6] - 2026-12-19
 
 ### Added
