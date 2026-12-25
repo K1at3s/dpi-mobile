@@ -1186,6 +1186,7 @@ private fun SessionHistorySection(
     entries: List<SessionHistoryEntry>,
     onClear: () -> Unit,
 ) {
+    val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
     val dateFormat = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1193,13 +1194,16 @@ private fun SessionHistorySection(
         InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (entries.isEmpty()) {
-                    Text(strings.historyEmpty)
+                    Text(strings.historyEmpty, color = palette.inkSecondary)
                 } else {
                     entries.take(10).forEach { entry ->
                         val durationSecs = ((entry.endedAtMs - entry.startedAtMs) / 1000L).coerceAtLeast(0L)
                         Column {
-                            Text(dateFormat.format(java.util.Date(entry.startedAtMs)))
-                            Text("${formatUptime(durationSecs)} · ↓ ${formatBytes(entry.bytesRx)} · ↑ ${formatBytes(entry.bytesTx)}")
+                            Text(dateFormat.format(java.util.Date(entry.startedAtMs)), color = palette.inkPrimary)
+                            Text(
+                                "${formatUptime(durationSecs)} · ↓ ${formatBytes(entry.bytesRx)} · ↑ ${formatBytes(entry.bytesTx)}",
+                                color = palette.inkSecondary,
+                            )
                         }
                     }
                     TextButton(onClick = onClear) { Text(strings.labelClearHistory) }
@@ -1245,7 +1249,7 @@ private fun ProfilesSection(
                     .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                     .setPrompt(strings.qrScanPrompt)
                     .setBeepEnabled(false)
-                    .setOrientationLocked(false),
+                    .setOrientationLocked(true),
             )
         } else {
             qrMessage = strings.cameraPermissionDenied
