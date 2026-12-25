@@ -280,6 +280,17 @@ class DpiMobileStrings internal constructor(
     val labelWifiProfile: String = values["labelWifiProfile"] ?: "Wi-Fi auto-profile"
     val labelCellularProfile: String = values["labelCellularProfile"] ?: "Cellular auto-profile"
     val profileSaved: String = values["profileSaved"] ?: "Profile saved"
+    val sectionSessionHistory: String = values["sectionSessionHistory"] ?: "Connection history"
+    val historyEmpty: String = values["historyEmpty"] ?: "No sessions yet"
+    val labelClearHistory: String = values["labelClearHistory"] ?: "Clear history"
+    val labelShowQr: String = values["labelShowQr"] ?: "Show QR code"
+    val labelImportQr: String = values["labelImportQr"] ?: "Import profile from QR"
+    val qrScanPrompt: String = values["qrScanPrompt"] ?: "Scan a DPI Mobile profile QR code"
+    val qrTooLarge: String = values["qrTooLarge"] ?: "Profile is too large for a QR code"
+    val qrInvalid: String = values["qrInvalid"] ?: "This QR code is not a valid profile"
+    val qrImported: String = values["qrImported"] ?: "Profile imported from QR"
+    val cameraPermissionDenied: String = values["cameraPermissionDenied"] ?: "Camera permission is needed to scan"
+    val qrHint: String = values["qrHint"] ?: "Scan this code on another device to import the profile."
     val profileApplied: String = values["profileApplied"] ?: "Profile applied"
     val profileNameHint: String = values["profileNameHint"] ?: "Profile name"
     val actionDelete: String = values["actionDelete"] ?: "Delete"
@@ -1032,6 +1043,17 @@ val EnglishStrings = DpiMobileStrings(
         "labelWifiProfile" to "Wi-Fi auto-profile",
         "labelCellularProfile" to "Cellular auto-profile",
         "profileSaved" to "Profile saved",
+        "sectionSessionHistory" to "Connection history",
+        "historyEmpty" to "No sessions yet",
+        "labelClearHistory" to "Clear history",
+        "labelShowQr" to "Show QR code",
+        "labelImportQr" to "Import profile from QR",
+        "qrScanPrompt" to "Scan a DPI Mobile profile QR code",
+        "qrTooLarge" to "Profile is too large for a QR code",
+        "qrInvalid" to "This QR code is not a valid profile",
+        "qrImported" to "Profile imported from QR",
+        "cameraPermissionDenied" to "Camera permission is needed to scan",
+        "qrHint" to "Scan this code on another device to import the profile.",
         "profileApplied" to "Profile applied",
         "profileNameHint" to "Profile name",
         "actionDelete" to "Delete",
@@ -1420,6 +1442,17 @@ val TurkishStrings = DpiMobileStrings(
         "labelWifiProfile" to "Wi-Fi otomatik profil",
         "labelCellularProfile" to "Mobil veri otomatik profil",
         "profileSaved" to "Profil kaydedildi",
+        "sectionSessionHistory" to "Bağlantı geçmişi",
+        "historyEmpty" to "Henüz bağlantı kaydı yok",
+        "labelClearHistory" to "Geçmişi temizle",
+        "labelShowQr" to "QR kodunu göster",
+        "labelImportQr" to "QR ile profil içe aktar",
+        "qrScanPrompt" to "DPI Mobile profil QR kodunu tarayın",
+        "qrTooLarge" to "Profil QR kod için çok büyük",
+        "qrInvalid" to "Bu QR kod geçerli bir profil değil",
+        "qrImported" to "Profil QR koddan içe aktarıldı",
+        "cameraPermissionDenied" to "QR taramak için kamera izni gerekli",
+        "qrHint" to "Profili içe aktarmak için bu kodu diğer cihazda tarayın.",
         "profileApplied" to "Profil uygulandı",
         "profileNameHint" to "Profil adı",
         "actionDelete" to "Sil",

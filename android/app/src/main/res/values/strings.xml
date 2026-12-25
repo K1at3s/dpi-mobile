@@ -19,6 +19,8 @@
     <string name="widget_action_disconnect">Disconnect</string>
     <string name="widget_action_pause">Pause 5m</string>
     <string name="tile_profile_label">DPI Mobile profile</string>
+    <string name="shortcut_connect_short">Connect</string>
+    <string name="shortcut_connect_long">Connect to tunnel</string>
     <string name="tile_profile_none">No profiles</string>
     <string name="diagnostics_subject">DPI Mobile Diagnostics</string>
     <string name="diagnostics_chooser_title">Diagnostics</string>

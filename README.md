@@ -23,6 +23,8 @@ no accounts — the tunnel runs entirely on your device.
 
 ## Screenshots
 
+<p align="center"><img src="docs/screenshots/android-showcase.png" width="900" alt="DPI Mobile screens: Settings, Tunnel and Diagnostics"></p>
+
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/tunnel.png" width="290" alt="Tunnel screen"><br><b>Tunnel</b> — one-tap connect, live profile</td>
@@ -221,6 +223,8 @@ yok — tünel tamamen cihazınızda çalışır.
 > tasarımının tüm kredisi Vuln‑Inc ekibine aittir.
 
 ## Ekran görüntüleri
+
+<p align="center"><img src="docs/screenshots/android-showcase.png" width="900" alt="DPI Mobile ekranları: Ayarlar, Tünel ve Tanılama"></p>
 
 <table>
   <tr>

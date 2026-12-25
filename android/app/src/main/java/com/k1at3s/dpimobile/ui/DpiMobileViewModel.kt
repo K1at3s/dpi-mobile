@@ -400,6 +400,12 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         initialValue = emptyList(),
     )
 
+    val sessionHistory = repo.sessionHistoryFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = emptyList(),
+    )
+
     val activeProfileId: StateFlow<String?> = combine(settings, connectionProfiles) { s, ps ->
         val p = SettingsRepository.settingsToPayload(s)
         ps.firstOrNull { SettingsRepository.tunnelMatches(it.settings, p) }?.id
@@ -1209,6 +1215,20 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val imported = repo.getConnectionProfileSettings(id) ?: return@launch
         applyImportedSettings(imported)
         emitStatusFeedback(currentStrings().profileApplied)
+    }
+
+    fun clearSessionHistory() = viewModelScope.launch {
+        repo.clearSessionHistory()
+    }
+
+    fun importProfileFromQr(raw: String) = viewModelScope.launch {
+        val share = SettingsRepository.parseProfileQr(raw).getOrNull()
+        if (share == null) {
+            emitStatusFeedback(currentStrings().qrInvalid)
+            return@launch
+        }
+        repo.importConnectionProfile(share.name, share.settings)
+        emitStatusFeedback(currentStrings().qrImported)
     }
 
     fun setWifiProfileId(id: String?) = viewModelScope.launch {

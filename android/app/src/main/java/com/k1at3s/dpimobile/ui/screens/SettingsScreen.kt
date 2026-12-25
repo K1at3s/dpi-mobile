@@ -1,5 +1,16 @@
 package com.k1at3s.dpimobile.ui.screens
 
+import com.k1at3s.dpimobile.util.formatUptime
+import com.k1at3s.dpimobile.util.formatBytes
+import com.k1at3s.dpimobile.util.renderQrBitmap
+import com.k1at3s.dpimobile.data.SettingsRepository
+import com.k1at3s.dpimobile.data.SessionHistoryEntry
+import com.journeyapps.barcodescanner.ScanOptions
+import com.journeyapps.barcodescanner.ScanContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -198,6 +209,9 @@ fun SettingsScreen(
     onUpdateProfile: (String) -> Unit = {},
     onSetWifiProfile: (String?) -> Unit = {},
     onSetCellularProfile: (String?) -> Unit = {},
+    sessionHistory: List<SessionHistoryEntry> = emptyList(),
+    onClearSessionHistory: () -> Unit = {},
+    onImportProfileQr: (String) -> Unit = {},
     activeProfileId: String? = null,
     dnsLatencies: List<DnsLatencyResult> = emptyList(),
     isTestingDnsLatency: Boolean = false,
@@ -312,6 +326,12 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(sectionGap))
 
+            SessionHistorySection(
+                entries = sessionHistory,
+                onClear = onClearSessionHistory,
+            )
+            Spacer(Modifier.height(sectionGap))
+
             ProfilesSection(
                 profiles = connectionProfiles,
                 activeProfileId = activeProfileId,
@@ -325,6 +345,7 @@ fun SettingsScreen(
                 onUpdateProfile = onUpdateProfile,
                 onSetWifiProfile = onSetWifiProfile,
                 onSetCellularProfile = onSetCellularProfile,
+                onImportProfileQr = onImportProfileQr,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -1161,6 +1182,34 @@ private fun BackupRestoreSection(
 }
 
 @Composable
+private fun SessionHistorySection(
+    entries: List<SessionHistoryEntry>,
+    onClear: () -> Unit,
+) {
+    val strings = LocalDpiMobileStrings.current
+    val dateFormat = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionOverline(strings.sectionSessionHistory)
+        InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (entries.isEmpty()) {
+                    Text(strings.historyEmpty)
+                } else {
+                    entries.take(10).forEach { entry ->
+                        val durationSecs = ((entry.endedAtMs - entry.startedAtMs) / 1000L).coerceAtLeast(0L)
+                        Column {
+                            Text(dateFormat.format(java.util.Date(entry.startedAtMs)))
+                            Text("${formatUptime(durationSecs)} · ↓ ${formatBytes(entry.bytesRx)} · ↑ ${formatBytes(entry.bytesTx)}")
+                        }
+                    }
+                    TextButton(onClick = onClear) { Text(strings.labelClearHistory) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ProfilesSection(
     profiles: List<ConnectionProfile>,
     activeProfileId: String?,
@@ -1174,6 +1223,7 @@ private fun ProfilesSection(
     onUpdateProfile: (String) -> Unit,
     onSetWifiProfile: (String?) -> Unit,
     onSetCellularProfile: (String?) -> Unit,
+    onImportProfileQr: (String) -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
@@ -1183,6 +1233,24 @@ private fun ProfilesSection(
     var renameName by remember { mutableStateOf("") }
     var networkPickerTarget by remember { mutableStateOf<String?>(null) }
     var openMenuProfileId by remember { mutableStateOf<String?>(null) }
+    var qrProfile by remember { mutableStateOf<ConnectionProfile?>(null) }
+    var qrMessage by remember { mutableStateOf<String?>(null) }
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        result.contents?.let(onImportProfileQr)
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            scanLauncher.launch(
+                ScanOptions()
+                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setPrompt(strings.qrScanPrompt)
+                    .setBeepEnabled(false)
+                    .setOrientationLocked(false),
+            )
+        } else {
+            qrMessage = strings.cameraPermissionDenied
+        }
+    }
     if (renameId != null) {
         AlertDialog(
             onDismissRequest = { renameId = null },
@@ -1190,6 +1258,29 @@ private fun ProfilesSection(
             dismissButton = { TextButton(onClick = { renameId = null }) { Text(strings.actionCancel) } },
             title = { Text(strings.labelRenameProfile) },
             text = { OutlinedTextField(value = renameName, onValueChange = { renameName = it.take(40) }, singleLine = true, label = { Text(strings.profileNameHint) }) }
+        )
+    }
+    qrProfile?.let { profile ->
+        val qrText = remember(profile.id) { SettingsRepository.encodeProfileForQr(profile) }
+        val qrBitmap = remember(qrText) { qrText?.let { renderQrBitmap(it, 720).asImageBitmap() } }
+        AlertDialog(
+            onDismissRequest = { qrProfile = null },
+            confirmButton = { TextButton(onClick = { qrProfile = null }) { Text(strings.actionCancel) } },
+            title = { Text(profile.name) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (qrBitmap != null) {
+                        Image(
+                            bitmap = qrBitmap,
+                            contentDescription = profile.name,
+                            modifier = Modifier.size(240.dp),
+                        )
+                        Text(strings.qrHint)
+                    } else {
+                        Text(strings.qrTooLarge)
+                    }
+                }
+            },
         )
     }
     if (networkPickerTarget != null) {
@@ -1225,6 +1316,18 @@ private fun ProfilesSection(
                 TextButton(onClick = { val n = name.trim().ifEmpty { "Profile ${profiles.size + 1}" }; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSaveProfile(n); name = "" }) { Text(strings.labelSaveProfile) }
             }
             if (profiles.isNotEmpty()) HairlineRule(startIndent = 16.dp)
+            TextButton(
+                onClick = {
+                    qrMessage = null
+                    cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(strings.labelImportQr)
+            }
+            qrMessage?.let { message ->
+                Text(text = message, color = palette.inkSecondary)
+            }
             profiles.forEachIndexed { idx, p ->
                 val isActive = p.id == activeProfileId
                 val details = buildList {
@@ -1272,6 +1375,17 @@ private fun ProfilesSection(
                                             openMenuProfileId = null
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             onUpdateProfile(p.id)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(strings.labelShowQr) },
+                                        onClick = {
+                                            openMenuProfileId = null
+                                            if (SettingsRepository.encodeProfileForQr(p) == null) {
+                                                qrMessage = strings.qrTooLarge
+                                            } else {
+                                                qrProfile = p
+                                            }
                                         },
                                     )
                                     DropdownMenuItem(

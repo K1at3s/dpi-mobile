@@ -18,6 +18,9 @@ import android.net.VpnService
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -472,11 +475,15 @@ class MainActivity : FragmentActivity() {
         notificationPermissionRequestedThisSession =
             savedInstanceState?.getBoolean(KEY_NOTIF_PERMISSION_REQUESTED, false) ?: false
 
-        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_AUTO_CONNECT, false) == true) {
+        if (savedInstanceState == null && (intent?.getBooleanExtra(EXTRA_AUTO_CONNECT, false) == true ||
+                intent?.action == ACTION_CONNECT)
+        ) {
             intent?.removeExtra(EXTRA_AUTO_CONNECT)
+            intent?.action = null
             // Defer auto-connect until biometric authentication completes.
             pendingAutoConnect = true
         }
+        publishConnectShortcut()
 
         val openSettings = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES ||
             intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
@@ -550,8 +557,9 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_AUTO_CONNECT, false)) {
+        if (intent.getBooleanExtra(EXTRA_AUTO_CONNECT, false) || intent.action == ACTION_CONNECT) {
             intent.removeExtra(EXTRA_AUTO_CONNECT)
+            intent.action = null
             pendingAutoConnect = true
             if (isUnlocked.value) {
                 flushUnlockedActions()
@@ -610,6 +618,19 @@ class MainActivity : FragmentActivity() {
     private fun isConnectedOrConnecting(): Boolean {
         val phase = viewModel.tunnelPhase.value
         return phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING
+    }
+
+    /** Launcher long-press shortcut that connects the tunnel through the normal auto-connect path. */
+    private fun publishConnectShortcut() {
+        runCatching {
+            val info = ShortcutInfoCompat.Builder(this, "connect")
+                .setShortLabel(getString(R.string.shortcut_connect_short))
+                .setLongLabel(getString(R.string.shortcut_connect_long))
+                .setIcon(IconCompat.createWithResource(this, R.drawable.ic_dpi_mobile_status))
+                .setIntent(Intent(this, MainActivity::class.java).setAction(ACTION_CONNECT))
+                .build()
+            ShortcutManagerCompat.setDynamicShortcuts(this, listOf(info))
+        }
     }
 
     private fun startVpnServiceWithPermissions() {
@@ -698,6 +719,7 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         const val EXTRA_AUTO_CONNECT = "com.k1at3s.dpimobile.extra.AUTO_CONNECT"
+        const val ACTION_CONNECT = "com.k1at3s.dpimobile.action.CONNECT"
         const val EXTRA_OPEN_SETTINGS = "com.k1at3s.dpimobile.extra.OPEN_SETTINGS"
         private const val KEY_NOTIF_PERMISSION_REQUESTED = "notif_permission_requested_session"
         private const val SETTINGS_EXPORT_FILENAME = "dpi-mobile-settings.json"
@@ -758,6 +780,7 @@ private fun DpiMobileAppRoot(
     val doctorState by viewModel.doctorState.collectAsStateWithLifecycle()
     val tunnelPhase by viewModel.tunnelPhase.collectAsStateWithLifecycle()
     val connectionProfiles by viewModel.connectionProfiles.collectAsStateWithLifecycle()
+    val sessionHistory by viewModel.sessionHistory.collectAsStateWithLifecycle()
     val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
     val dnsLatencies by viewModel.dnsLatencies.collectAsStateWithLifecycle()
     val dnsLatencyTesting by viewModel.dnsLatencyTesting.collectAsStateWithLifecycle()
@@ -1147,6 +1170,9 @@ private fun DpiMobileAppRoot(
                                             onClearCrashLog = viewModel::clearCrashLog,
                                             onExportEncrypted = onExportEncrypted,
                                             connectionProfiles = connectionProfiles,
+                                            sessionHistory = sessionHistory,
+                                            onClearSessionHistory = viewModel::clearSessionHistory,
+                                            onImportProfileQr = viewModel::importProfileFromQr,
                                             activeProfileId = activeProfileId,
                                             dnsLatencies = dnsLatencies,
                                             isTestingDnsLatency = dnsLatencyTesting,

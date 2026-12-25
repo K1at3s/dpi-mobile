@@ -209,6 +209,26 @@ data class ConnectionProfile(
     val settings: SettingsBackupPayload,
 )
 
+/** One finished tunnel session, shown in Settings > Connection history. */
+@Serializable
+data class SessionHistoryEntry(
+    @SerialName("started_at_ms") val startedAtMs: Long,
+    @SerialName("ended_at_ms") val endedAtMs: Long,
+    @SerialName("bytes_rx") val bytesRx: Long = 0L,
+    @SerialName("bytes_tx") val bytesTx: Long = 0L,
+)
+
+/** Payload carried inside a profile QR code. */
+@Serializable
+data class ProfileShare(
+    val name: String,
+    val settings: SettingsBackupPayload,
+)
+
+private const val MAX_SESSION_HISTORY = 30
+private const val PROFILE_QR_PREFIX = "dpim-profile:1:"
+private const val MAX_PROFILE_QR_CHARS = 2400
+
 private const val BACKUP_SCHEMA_VERSION = 1
 private const val MAX_BACKUP_JSON_CHARS = 512 * 1024
 private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+$")
@@ -278,6 +298,7 @@ class SettingsRepository(private val context: Context) {
         val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
         val CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
         val PROFILES_JSON = stringPreferencesKey("connection_profiles_json")
+        val SESSION_HISTORY_JSON = stringPreferencesKey("session_history_json")
     }
 
     /**
@@ -593,6 +614,40 @@ class SettingsRepository(private val context: Context) {
         )
     }
 
+    val sessionHistoryFlow: Flow<List<SessionHistoryEntry>> = context.vdpiDataStore.data
+        .catch { err -> if (err is IOException) emit(emptyPreferences()) else throw err }
+        .map { prefs -> decodeSessionHistory(prefs[Keys.SESSION_HISTORY_JSON].orEmpty()) }
+
+    suspend fun appendSessionHistory(entry: SessionHistoryEntry) {
+        context.vdpiDataStore.edit { prefs ->
+            val list = listOf(entry) + decodeSessionHistory(prefs[Keys.SESSION_HISTORY_JSON].orEmpty())
+            prefs[Keys.SESSION_HISTORY_JSON] = compactJson.encodeToString(
+                kotlinx.serialization.builtins.ListSerializer(SessionHistoryEntry.serializer()),
+                list.take(MAX_SESSION_HISTORY),
+            )
+        }
+    }
+
+    suspend fun clearSessionHistory() {
+        context.vdpiDataStore.edit { prefs -> prefs.remove(Keys.SESSION_HISTORY_JSON) }
+    }
+
+    /** Saves a profile received from a QR code. Name collisions get a numeric suffix instead of overwriting. */
+    suspend fun importConnectionProfile(name: String, payload: SettingsBackupPayload) {
+        val base = name.trim().take(40).ifEmpty { "Profile" }
+        context.vdpiDataStore.edit { prefs ->
+            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).toMutableList()
+            var candidate = base
+            var n = 2
+            while (list.any { it.name.equals(candidate, ignoreCase = true) }) {
+                candidate = "${base.take(36)} $n"
+                n++
+            }
+            list.add(0, ConnectionProfile(id = java.util.UUID.randomUUID().toString(), name = candidate, settings = payload))
+            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list.take(12))
+        }
+    }
+
     suspend fun applyConnectionProfile(id: String): Boolean {
         val settings = getConnectionProfileSettings(id) ?: return false
         applySettings(settings)
@@ -748,6 +803,31 @@ class SettingsRepository(private val context: Context) {
             return runCatching {
                 compactJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), raw)
             }.getOrDefault(emptyList())
+        }
+
+        fun decodeSessionHistory(raw: String): List<SessionHistoryEntry> {
+            if (raw.isBlank()) return emptyList()
+            return runCatching {
+                compactJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(SessionHistoryEntry.serializer()), raw)
+            }.getOrDefault(emptyList())
+        }
+
+        /** Serializes a profile for QR. Returns null when the result would not fit in a single QR code. */
+        fun encodeProfileForQr(profile: ConnectionProfile): String? {
+            val text = PROFILE_QR_PREFIX + compactJson.encodeToString(
+                ProfileShare.serializer(),
+                ProfileShare(name = profile.name, settings = profile.settings),
+            )
+            return text.takeIf { it.length <= MAX_PROFILE_QR_CHARS }
+        }
+
+        /** Parses text scanned from a profile QR code. Validates the settings before returning them. */
+        fun parseProfileQr(raw: String): Result<ProfileShare> = runCatching {
+            require(raw.length <= MAX_PROFILE_QR_CHARS) { "Profile QR too large" }
+            require(raw.startsWith(PROFILE_QR_PREFIX)) { "Not a DPI Mobile profile" }
+            val share = compactJson.decodeFromString(ProfileShare.serializer(), raw.removePrefix(PROFILE_QR_PREFIX))
+            requireNotNull(payloadToSettings(share.settings)) { "Invalid profile settings" }
+            share
         }
 
         fun settingsToPayload(settings: DpiMobileSettings): SettingsBackupPayload {

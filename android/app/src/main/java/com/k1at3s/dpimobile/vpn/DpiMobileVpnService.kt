@@ -29,6 +29,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.k1at3s.dpimobile.MainActivity
 import com.k1at3s.dpimobile.R
+import com.k1at3s.dpimobile.data.SessionHistoryEntry
 import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.DpiMobileSettings
@@ -1187,6 +1188,7 @@ class DpiMobileVpnService : VpnService() {
         // If a newer start superseded this stop while JNI stop ran, leave the new session intact.
         if (sessionGeneration.get() != expectedGen) return
         val finalSnap = NativeEngine.snapshot()
+        val endingSessionStartMs = connectedAtWallMs
         val committed = synchronized(notificationLock) {
             if (sessionGeneration.get() != expectedGen) return@synchronized false
             clearNotificationStateLocked()
@@ -1203,6 +1205,7 @@ class DpiMobileVpnService : VpnService() {
             true
         }
         if (!committed) return
+        recordSessionEnd(endingSessionStartMs, finalSnap)
         requestTileSync()
         if (startId != null && startId >= 0) {
             stopSelf(startId)
@@ -1266,6 +1269,20 @@ class DpiMobileVpnService : VpnService() {
     private fun clearNotificationState() {
         synchronized(notificationLock) {
             clearNotificationStateLocked()
+        }
+    }
+
+    private fun recordSessionEnd(startedAtMs: Long?, snap: TelemetrySnapshot) {
+        if (startedAtMs == null) return
+        val entry = SessionHistoryEntry(
+            startedAtMs = startedAtMs,
+            endedAtMs = System.currentTimeMillis(),
+            bytesRx = snap.bytesRx,
+            bytesTx = snap.bytesTx,
+        )
+        val appContext = applicationContext
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { SettingsRepository(appContext).appendSessionHistory(entry) }
         }
     }
 
