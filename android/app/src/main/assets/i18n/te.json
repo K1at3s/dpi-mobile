@@ -381,5 +381,16 @@
   "widgetStatusConnected": "రక్షించబడిన",
   "widgetStatusConnecting": "కనెక్ట్ అవుతున్నది...",
   "widgetStatusError": "జాగ్రత్త అవసరం",
-  "widgetStatusOff": "ఆఫ్"
+  "widgetStatusOff": "ఆఫ్",
+  "sectionSessionHistory": "Connection history",
+  "historyEmpty": "No sessions yet",
+  "labelClearHistory": "Clear history",
+  "labelShowQr": "Show QR code",
+  "labelImportQr": "Import profile from QR",
+  "qrScanPrompt": "Scan a DPI Mobile profile QR code",
+  "qrTooLarge": "Profile is too large for a QR code",
+  "qrInvalid": "This QR code is not a valid profile",
+  "qrImported": "Profile imported from QR",
+  "cameraPermissionDenied": "Camera permission is needed to scan",
+  "qrHint": "Scan this code on another device to import the profile."
 }

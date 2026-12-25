@@ -381,5 +381,16 @@
   "widgetStatusConnected": "အာမခံထားသော",
   "widgetStatusConnecting": "ချိတ်ဆက်နေပါသည်...",
   "widgetStatusError": "အာရုံစိုက်ရန်လိုအပ်သည်",
-  "widgetStatusOff": "ပိတ်ထားသည်"
+  "widgetStatusOff": "ပိတ်ထားသည်",
+  "sectionSessionHistory": "Connection history",
+  "historyEmpty": "No sessions yet",
+  "labelClearHistory": "Clear history",
+  "labelShowQr": "Show QR code",
+  "labelImportQr": "Import profile from QR",
+  "qrScanPrompt": "Scan a DPI Mobile profile QR code",
+  "qrTooLarge": "Profile is too large for a QR code",
+  "qrInvalid": "This QR code is not a valid profile",
+  "qrImported": "Profile imported from QR",
+  "cameraPermissionDenied": "Camera permission is needed to scan",
+  "qrHint": "Scan this code on another device to import the profile."
 }

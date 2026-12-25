@@ -381,5 +381,16 @@
   "widgetStatusConnected": "Korunuyor",
   "widgetStatusConnecting": "Bağlanıyor...",
   "widgetStatusError": "Dikkat gerekiyor",
-  "widgetStatusOff": "Kapalı"
+  "widgetStatusOff": "Kapalı",
+  "sectionSessionHistory": "Bağlantı geçmişi",
+  "historyEmpty": "Henüz bağlantı kaydı yok",
+  "labelClearHistory": "Geçmişi temizle",
+  "labelShowQr": "QR kodunu göster",
+  "labelImportQr": "QR ile profil içe aktar",
+  "qrScanPrompt": "DPI Mobile profil QR kodunu tarayın",
+  "qrTooLarge": "Profil QR kod için çok büyük",
+  "qrInvalid": "Bu QR kod geçerli bir profil değil",
+  "qrImported": "Profil QR koddan içe aktarıldı",
+  "cameraPermissionDenied": "QR taramak için kamera izni gerekli",
+  "qrHint": "Profili içe aktarmak için bu kodu diğer cihazda tarayın."
 }
