@@ -1,5 +1,6 @@
 package com.k1at3s.dpimobile.ui.screens
 
+import com.k1at3s.dpimobile.util.PortraitCaptureActivity
 import com.k1at3s.dpimobile.util.formatUptime
 import com.k1at3s.dpimobile.util.formatBytes
 import com.k1at3s.dpimobile.util.renderQrBitmap
@@ -1249,7 +1250,7 @@ private fun ProfilesSection(
                     .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                     .setPrompt(strings.qrScanPrompt)
                     .setBeepEnabled(false)
-                    .setOrientationLocked(true),
+                    .setCaptureActivity(PortraitCaptureActivity::class.java),
             )
         } else {
             qrMessage = strings.cameraPermissionDenied
