@@ -1,0 +1,1 @@
+Added a Connect shortcut on the app icon, connection history in Settings, and profile sharing by QR code. The camera permission is used only to scan profile QR codes.

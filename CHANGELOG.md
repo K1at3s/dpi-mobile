@@ -4,6 +4,17 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-27
+
+### Added
+- Added a "Connect" launcher shortcut: long-press the app icon to start the tunnel directly.
+- Added connection history in Settings: the last 30 sessions with their time and traffic, stored only on the device, with a clear action.
+- Added profile sharing by QR code: show a saved profile as a QR code and import it on another device. Imported settings are validated, and a name collision gets a numeric suffix instead of overwriting the existing profile.
+- The app now declares the `CAMERA` permission. It is used only to scan profile QR codes, and a camera is not required to install the app.
+
+### Documentation
+- Added a "Buy Me a Coffee" badge to the README.
+
 ## [0.7.7] - 2026-12-24
 
 ### Fixed
