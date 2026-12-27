@@ -6,6 +6,12 @@
 [![Languages](https://img.shields.io/badge/locales-107-orange)](#supported-languages)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
+<p align="center">
+  <a href="https://buymeacoffee.com/haki27">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50">
+  </a>
+</p>
+
 **English** | [Türkçe](#turkce)
 
 Android-native censorship-bypass client with a **local Rust DPI-desync engine**
@@ -394,9 +400,3 @@ MIT — bkz. [`LICENSE`](LICENSE). Upstream motoru
 backdrop efektleri [Kyant Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
 kütüphanesini kullanır (Apache-2.0, vendored — bkz.
 `android/app/src/main/java/com/kyant/backdrop/NOTICE.md`).
-
-<p align="center">
-  <a href="https://buymeacoffee.com/haki27">
-    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50">
-  </a>
-</p>
