@@ -99,7 +99,7 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
                 }
                 TunnelPhase.DISCONNECTED -> {
                     dotColor = COLOR_DOT_OFF
-                    subtitleText = strings.widgetStatusOff
+                    subtitleText = if (snap.trustedStandby) strings.statusTrustedWifiPaused else strings.widgetStatusOff
                     actionText = strings.widgetActionConnect
                 }
                 TunnelPhase.ERROR -> {

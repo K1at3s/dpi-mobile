@@ -291,6 +291,14 @@ class DpiMobileStrings internal constructor(
     val qrImported: String = values["qrImported"] ?: "Profile imported from QR"
     val cameraPermissionDenied: String = values["cameraPermissionDenied"] ?: "Camera permission is needed to scan"
     val qrHint: String = values["qrHint"] ?: "Scan this code on another device to import the profile."
+    val profileLimitReached: String = values["profileLimitReached"] ?: "The profile list is full (12). Delete a profile first."
+    val sectionTrustedWifi: String = values["sectionTrustedWifi"] ?: "Trusted Wi-Fi"
+    val footerTrustedWifi: String = values["footerTrustedWifi"] ?: "While the tunnel is on, it pauses on these networks and starts again when you leave. To use it anyway, tap Connect."
+    val trustedWifiAddCurrent: String = values["trustedWifiAddCurrent"] ?: "Add current network"
+    val trustedWifiLocationRationale: String = values["trustedWifiLocationRationale"] ?: "Android shares the Wi-Fi name only with apps that have location access. Choose \"Allow all the time\" so this also works in the background. The name stays on this device and your location is not read."
+    val trustedWifiAccessMissing: String = values["trustedWifiAccessMissing"] ?: "Location access is not set to \"Allow all the time\", so the tunnel will not pause. Tap to open settings."
+    val trustedWifiReadFailed: String = values["trustedWifiReadFailed"] ?: "Could not read the Wi-Fi name. Check that Wi-Fi and location are turned on."
+    val statusTrustedWifiPaused: String = values["statusTrustedWifiPaused"] ?: "Paused on trusted Wi-Fi"
     val profileApplied: String = values["profileApplied"] ?: "Profile applied"
     val profileNameHint: String = values["profileNameHint"] ?: "Profile name"
     val actionDelete: String = values["actionDelete"] ?: "Delete"
@@ -1054,6 +1062,14 @@ val EnglishStrings = DpiMobileStrings(
         "qrImported" to "Profile imported from QR",
         "cameraPermissionDenied" to "Camera permission is needed to scan",
         "qrHint" to "Scan this code on another device to import the profile.",
+        "profileLimitReached" to "The profile list is full (12). Delete a profile first.",
+        "sectionTrustedWifi" to "Trusted Wi-Fi",
+        "footerTrustedWifi" to "While the tunnel is on, it pauses on these networks and starts again when you leave. To use it anyway, tap Connect.",
+        "trustedWifiAddCurrent" to "Add current network",
+        "trustedWifiLocationRationale" to "Android shares the Wi-Fi name only with apps that have location access. Choose \"Allow all the time\" so this also works in the background. The name stays on this device and your location is not read.",
+        "trustedWifiAccessMissing" to "Location access is not set to \"Allow all the time\", so the tunnel will not pause. Tap to open settings.",
+        "trustedWifiReadFailed" to "Could not read the Wi-Fi name. Check that Wi-Fi and location are turned on.",
+        "statusTrustedWifiPaused" to "Paused on trusted Wi-Fi",
         "profileApplied" to "Profile applied",
         "profileNameHint" to "Profile name",
         "actionDelete" to "Delete",
@@ -1453,6 +1469,14 @@ val TurkishStrings = DpiMobileStrings(
         "qrImported" to "Profil QR koddan içe aktarıldı",
         "cameraPermissionDenied" to "QR taramak için kamera izni gerekli",
         "qrHint" to "Profili içe aktarmak için bu kodu diğer cihazda tarayın.",
+        "profileLimitReached" to "Profil listesi dolu (12). Önce bir profil silin.",
+        "sectionTrustedWifi" to "Güvenilir Wi-Fi",
+        "footerTrustedWifi" to "Tünel açıkken bu ağlarda duraklar, ağdan çıkınca yeniden başlar. Yine de kullanmak için Bağlan'a dokunun.",
+        "trustedWifiAddCurrent" to "Bağlı ağı ekle",
+        "trustedWifiLocationRationale" to "Android, Wi-Fi adını yalnızca konum izni olan uygulamalarla paylaşır. Arka planda da çalışması için \"Her zaman izin ver\" seçeneğini seçin. Ağ adı bu cihazda kalır, konumunuz okunmaz.",
+        "trustedWifiAccessMissing" to "Konum izni \"Her zaman izin ver\" değil, bu yüzden tünel duraklamaz. Ayarları açmak için dokunun.",
+        "trustedWifiReadFailed" to "Wi-Fi adı okunamadı. Wi-Fi ve konumun açık olduğunu kontrol edin.",
+        "statusTrustedWifiPaused" to "Güvenilir Wi-Fi'da duraklatıldı",
         "profileApplied" to "Profil uygulandı",
         "profileNameHint" to "Profil adı",
         "actionDelete" to "Sil",

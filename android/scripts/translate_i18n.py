@@ -41,7 +41,7 @@ def t_batch(texts, target):
             r = ts.translate_text(joined, to_language=target, translator=engine)
             if not isinstance(r, str) or not r.strip():
                 continue
-            parts = [p.strip('\n') for p in r.split(SEP.strip())] if SEP.strip() in r else None
+            parts = [p.strip() for p in r.split(SEP.strip())] if SEP.strip() in r else None
             if parts is None:
                 # engines sometimes normalise the separator line; fall back to line split
                 lines = r.splitlines()

@@ -226,6 +226,7 @@ data class ProfileShare(
 )
 
 private const val MAX_SESSION_HISTORY = 30
+const val MAX_CONNECTION_PROFILES = 12
 private const val PROFILE_QR_PREFIX = "dpim-profile:1:"
 private const val MAX_PROFILE_QR_CHARS = 2400
 
@@ -299,6 +300,7 @@ class SettingsRepository(private val context: Context) {
         val CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
         val PROFILES_JSON = stringPreferencesKey("connection_profiles_json")
         val SESSION_HISTORY_JSON = stringPreferencesKey("session_history_json")
+        val TRUSTED_WIFI_SSIDS = stringSetPreferencesKey("trusted_wifi_ssids")
     }
 
     /**
@@ -535,16 +537,21 @@ class SettingsRepository(private val context: Context) {
         .catch { err -> if (err is IOException) emit(emptyPreferences()) else throw err }
         .map { prefs -> decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()) }
 
-    suspend fun saveConnectionProfile(name: String) {
+    /** Saves the current settings as a profile, replacing one with the same name. Returns false when the list is full. */
+    suspend fun saveConnectionProfile(name: String): Boolean {
         val trimmed = name.trim().take(40)
-        if (trimmed.isEmpty()) return
+        if (trimmed.isEmpty()) return true
         val snap = settingsToPayload(current())
+        var saved = false
         context.vdpiDataStore.edit { prefs ->
-            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).toMutableList()
-            list.removeAll { it.name.equals(trimmed, ignoreCase = true) }
-            list.add(0, ConnectionProfile(id = java.util.UUID.randomUUID().toString(), name = trimmed, settings = snap))
-            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list.take(12))
+            val others = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty())
+                .filterNot { it.name.equals(trimmed, ignoreCase = true) }
+            val added = ConnectionProfile(id = java.util.UUID.randomUUID().toString(), name = trimmed, settings = snap)
+            val list = prependProfile(others, added)
+            saved = list != null
+            if (list != null) prefs[Keys.PROFILES_JSON] = encodeProfiles(list)
         }
+        return saved
     }
 
     suspend fun deleteConnectionProfile(id: String) {
@@ -565,13 +572,18 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    suspend fun duplicateConnectionProfile(id: String) {
+    /** Returns false when the profile list is full. */
+    suspend fun duplicateConnectionProfile(id: String): Boolean {
+        var saved = true
         context.vdpiDataStore.edit { prefs ->
             val src = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty())
             val p = src.firstOrNull { it.id == id } ?: return@edit
             val copy = p.copy(id = java.util.UUID.randomUUID().toString(), name = (p.name + " copy").take(40))
-            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), (listOf(copy) + src).take(12))
+            val list = prependProfile(src, copy)
+            saved = list != null
+            if (list != null) prefs[Keys.PROFILES_JSON] = encodeProfiles(list)
         }
+        return saved
     }
 
     suspend fun updateConnectionProfile(id: String): Boolean {
@@ -632,20 +644,44 @@ class SettingsRepository(private val context: Context) {
         context.vdpiDataStore.edit { prefs -> prefs.remove(Keys.SESSION_HISTORY_JSON) }
     }
 
-    /** Saves a profile received from a QR code. Name collisions get a numeric suffix instead of overwriting. */
-    suspend fun importConnectionProfile(name: String, payload: SettingsBackupPayload) {
-        val base = name.trim().take(40).ifEmpty { "Profile" }
+    val trustedWifiFlow: Flow<Set<String>> = context.vdpiDataStore.data
+        .catch { err -> if (err is IOException) emit(emptyPreferences()) else throw err }
+        .map { prefs -> prefs[Keys.TRUSTED_WIFI_SSIDS].orEmpty() }
+
+    /** Trusted Wi-Fi names stay on the device: they are not part of backups, profiles or diagnostics. */
+    suspend fun addTrustedWifi(ssid: String) {
         context.vdpiDataStore.edit { prefs ->
-            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty()).toMutableList()
+            prefs[Keys.TRUSTED_WIFI_SSIDS] = prefs[Keys.TRUSTED_WIFI_SSIDS].orEmpty() + ssid
+        }
+    }
+
+    suspend fun removeTrustedWifi(ssid: String) {
+        context.vdpiDataStore.edit { prefs ->
+            prefs[Keys.TRUSTED_WIFI_SSIDS] = prefs[Keys.TRUSTED_WIFI_SSIDS].orEmpty() - ssid
+        }
+    }
+
+    /**
+     * Saves a profile received from a QR code. Name collisions get a numeric suffix instead of overwriting.
+     * Returns false when the profile list is full.
+     */
+    suspend fun importConnectionProfile(name: String, payload: SettingsBackupPayload): Boolean {
+        val base = name.trim().take(40).ifEmpty { "Profile" }
+        var saved = false
+        context.vdpiDataStore.edit { prefs ->
+            val list = decodeProfiles(prefs[Keys.PROFILES_JSON].orEmpty())
             var candidate = base
             var n = 2
             while (list.any { it.name.equals(candidate, ignoreCase = true) }) {
                 candidate = "${base.take(36)} $n"
                 n++
             }
-            list.add(0, ConnectionProfile(id = java.util.UUID.randomUUID().toString(), name = candidate, settings = payload))
-            prefs[Keys.PROFILES_JSON] = compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list.take(12))
+            val added = ConnectionProfile(id = java.util.UUID.randomUUID().toString(), name = candidate, settings = payload)
+            val updated = prependProfile(list, added)
+            saved = updated != null
+            if (updated != null) prefs[Keys.PROFILES_JSON] = encodeProfiles(updated)
         }
+        return saved
     }
 
     suspend fun applyConnectionProfile(id: String): Boolean {
@@ -829,6 +865,16 @@ class SettingsRepository(private val context: Context) {
             requireNotNull(payloadToSettings(share.settings)) { "Invalid profile settings" }
             share
         }
+
+        /** Puts [added] first, or returns null when the list is full, so no saved profile is dropped silently. */
+        internal fun prependProfile(
+            existing: List<ConnectionProfile>,
+            added: ConnectionProfile,
+        ): List<ConnectionProfile>? =
+            if (existing.size >= MAX_CONNECTION_PROFILES) null else listOf(added) + existing
+
+        private fun encodeProfiles(list: List<ConnectionProfile>): String =
+            compactJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(ConnectionProfile.serializer()), list)
 
         fun settingsToPayload(settings: DpiMobileSettings): SettingsBackupPayload {
             val cleanedDns = settings.dnsAddr.trim().takeIf { isValidDnsInput(it) } ?: "1.1.1.1"

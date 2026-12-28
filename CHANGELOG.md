@@ -4,6 +4,21 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-28
+
+### Added
+- Added a trusted Wi-Fi rule: while the tunnel is on, it pauses on the Wi-Fi networks you choose and starts again when you leave. Connecting by hand on such a network overrides the rule until the network changes. The rule is off until you add a network, and it is ignored while Android's "Block connections without VPN" is on.
+- The app now declares location permissions. They are requested only when you add a trusted Wi-Fi network, because Android does not reveal the Wi-Fi name without them. The app does not read your location, and the saved names stay on the device and are not part of backups, profiles or diagnostics.
+- Added `android/scripts/release_local.py`, which builds, tests, signs and verifies a release on a local machine and publishes it with `--publish`.
+
+### Fixed
+- Fixed connection history: ended sessions were not saved.
+- Saving, copying or importing a profile when 12 are already stored no longer deletes the last one. The app now says that the list is full.
+- Auto-Probe no longer reports a blocked host as a plain timeout when a busy device finishes the probe just after the deadline.
+
+### Changed
+- Translated the connection history and profile QR texts, which were still in English in most languages, and removed stray line breaks from many existing translations.
+
 ## [0.7.8] - 2026-12-27
 
 ### Added

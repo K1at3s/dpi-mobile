@@ -36,6 +36,7 @@ import com.k1at3s.dpimobile.data.DpiMobileSettings
 import com.k1at3s.dpimobile.engine.NativeEngine
 import com.k1at3s.dpimobile.engine.TelemetrySnapshot
 import com.k1at3s.dpimobile.ui.i18n.DpiMobileStrings
+import com.k1at3s.dpimobile.util.TrustedWifi
 import com.k1at3s.dpimobile.util.formatBytes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -72,6 +74,8 @@ data class TunnelRuntimeSnapshot(
     val phase: TunnelPhase = TunnelPhase.DISCONNECTED,
     val errorMessage: String? = null,
     val telemetry: TelemetrySnapshot = TelemetrySnapshot(),
+    /** The tunnel is off because of the trusted Wi-Fi rule and starts again on another network. */
+    val trustedStandby: Boolean = false,
 )
 
 object TunnelRuntimeState {
@@ -82,7 +86,8 @@ object TunnelRuntimeState {
     val appliedSettings: StateFlow<DpiMobileSettings?> = _appliedSettings.asStateFlow()
 
     internal fun update(transform: (TunnelRuntimeSnapshot) -> TunnelRuntimeSnapshot) {
-        _state.value = transform(_state.value)
+        val next = transform(_state.value)
+        _state.value = if (next.phase == TunnelPhase.DISCONNECTED) next else next.copy(trustedStandby = false)
     }
 
     internal fun setAppliedSettings(settings: DpiMobileSettings?) {
@@ -114,6 +119,13 @@ class DpiMobileVpnService : VpnService() {
     @Volatile private var lastNotification: Notification? = null
     @Volatile private var connectedAtWallMs: Long? = null
     @Volatile private var repostJob: Job? = null
+
+    /** Wall-clock start of the session not yet written to the history; 0 when there is none. */
+    private val unrecordedSessionStartMs = AtomicLong(0L)
+
+    /** Trusted network the user chose to connect on anyway. */
+    @Volatile private var trustOverrideHandle: Long? = null
+    @Volatile private var standbyNetworkHandle: Long? = null
 
     @Volatile
     private var latestStartId: Int = -1
@@ -172,7 +184,7 @@ class DpiMobileVpnService : VpnService() {
             val phase = TunnelRuntimeState.state.value.phase
             if (!serviceActive.get() ||
                 !canPostNotifications() ||
-                (phase != TunnelPhase.CONNECTING && phase != TunnelPhase.CONNECTED)
+                (phase != TunnelPhase.CONNECTING && phase != TunnelPhase.CONNECTED && !isInStandby())
             ) {
                 return
             }
@@ -186,7 +198,7 @@ class DpiMobileVpnService : VpnService() {
                         if (isActive &&
                             serviceActive.get() &&
                             sessionGeneration.get() == expectedGen &&
-                            (currentPhase == TunnelPhase.CONNECTING || currentPhase == TunnelPhase.CONNECTED) &&
+                            (currentPhase == TunnelPhase.CONNECTING || currentPhase == TunnelPhase.CONNECTED || isInStandby()) &&
                             notification != null
                         ) {
                             notifySafely(notification)
@@ -264,6 +276,15 @@ class DpiMobileVpnService : VpnService() {
                 }
                 return START_NOT_STICKY
             }
+            ACTION_TRUSTED_WIFI_CHANGED -> {
+                trustOverrideHandle = null
+                val phase = TunnelRuntimeState.state.value.phase
+                if (isInStandby() || phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING) {
+                    val preferred = synchronized(networkStateLock) { lastObservedPhysicalNetwork }
+                    scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
+                }
+                return START_NOT_STICKY
+            }
             ACTION_PAUSE_5M -> {
                 schedulePause(startId)
                 return START_NOT_STICKY
@@ -319,6 +340,8 @@ class DpiMobileVpnService : VpnService() {
                     stopSelf(startId)
                     return START_NOT_STICKY
                 }
+                // Connecting by hand while paused on trusted Wi-Fi overrides the rule for this network.
+                if (isInStandby()) trustOverrideHandle = standbyNetworkHandle
                 scheduleStart(startId = startId)
                 return START_NOT_STICKY
             }
@@ -420,7 +443,7 @@ class DpiMobileVpnService : VpnService() {
                 pollJob = null
                 unregisterNetworkMonitor()
                 appliedTunIpv6 = false
-                NativeEngine.stop()
+                stopEngine()
 
                 ensureActive()
                 if (!serviceActive.get() || sessionGeneration.get() != gen) return@withLock
@@ -430,6 +453,12 @@ class DpiMobileVpnService : VpnService() {
                 val activeNetwork = preferredPhysicalNetwork
                     ?.takeIf { isUsablePhysicalNetwork(cm, it) }
                     ?: findActivePhysicalNetwork(cm)
+                if (activeNetwork != null && isOnTrustedWifi(activeNetwork)) {
+                    enterStandby(gen, activeNetwork)
+                    return@withLock
+                }
+                ensureActive()
+                if (!serviceActive.get() || sessionGeneration.get() != gen) return@withLock
                 val hasGlobalIpv6 = activeNetwork != null && hasGlobalIpv6Connectivity(activeNetwork)
                 val effectiveIpv4Only = settings.ipv4Only || !hasGlobalIpv6
                 val tunIpv6Enabled = !effectiveIpv4Only
@@ -509,7 +538,7 @@ class DpiMobileVpnService : VpnService() {
                 }
 
                 if (!isActive || !serviceActive.get() || sessionGeneration.get() != gen) {
-                    NativeEngine.stop()
+                    stopEngine()
                     return@withLock
                 }
 
@@ -538,6 +567,7 @@ class DpiMobileVpnService : VpnService() {
                         repostJob?.cancel()
                         repostJob = null
                         connectedAtWallMs = connectedAt
+                        unrecordedSessionStartMs.set(connectedAt)
                         TunnelRuntimeState.setAppliedSettings(settings)
                         reconnectAttempts.set(0)
                         lastReconnectAtMs.set(0L)
@@ -554,7 +584,7 @@ class DpiMobileVpnService : VpnService() {
                     }
                 }
                 if (!committed) {
-                    NativeEngine.stop()
+                    stopEngine()
                     return@withLock
                 }
 
@@ -623,7 +653,7 @@ class DpiMobileVpnService : VpnService() {
         appliedTunIpv6 = false
         pollJob?.cancel()
         pollJob = null
-        NativeEngine.stop()
+        stopEngine()
         // If a newer start superseded this failed attempt while JNI stop ran, do not tear it down.
         if (sessionGeneration.get() != expectedGen) return
         val finalSnap = NativeEngine.snapshot()
@@ -1003,6 +1033,14 @@ class DpiMobileVpnService : VpnService() {
                 if (!stillCurrent) return@launch
                 setUnderlyingNetworksSafe(network)
 
+                if (prevHandle != handle && isOnTrustedWifi(network)) {
+                    // The start path sees the same network and pauses the tunnel.
+                    if (sessionGeneration.get() == sessionGen) {
+                        scheduleStart(startId = latestStartId, preferredPhysicalNetwork = network)
+                    }
+                    return@launch
+                }
+
                 if (nowTransport != null && nowTransport != prevTransport) {
                     val repo = SettingsRepository(applicationContext)
                     val currentSettings = runCatching { repo.current() }.getOrNull()
@@ -1043,6 +1081,86 @@ class DpiMobileVpnService : VpnService() {
                 }
             }
         }
+    }
+
+    private fun isInStandby(): Boolean = TunnelRuntimeState.state.value.trustedStandby
+
+    /** An unreadable Wi-Fi name counts as untrusted, so the tunnel stays on when in doubt. */
+    private suspend fun isOnTrustedWifi(network: Network): Boolean {
+        if (network.networkHandle == trustOverrideHandle) return false
+        // With "Block connections without VPN" a paused tunnel would cut the network completely.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && runCatching { isLockdownEnabled }.getOrDefault(false)) {
+            return false
+        }
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return false
+        if (transportTag(cm.getNetworkCapabilities(network)) != "wifi") return false
+        val trusted = runCatching { SettingsRepository(applicationContext).trustedWifiFlow.first() }.getOrDefault(emptySet())
+        if (trusted.isEmpty()) return false
+        repeat(SSID_READ_ATTEMPTS) { attempt ->
+            // The name can be missing for a moment right after joining a network.
+            if (attempt > 0) delay(SSID_READ_RETRY_MS)
+            TrustedWifi.currentSsid(applicationContext)?.let { return it in trusted }
+        }
+        return false
+    }
+
+    /** Keeps the service in the foreground without a tunnel until the device leaves the trusted network. */
+    private fun enterStandby(gen: Long, network: Network) {
+        val strings = localizedStrings()
+        synchronized(notificationLock) {
+            if (!serviceActive.get() || sessionGeneration.get() != gen) return
+            standbyNetworkHandle = network.networkHandle
+            connectedAtWallMs = null
+            reconnectAttempts.set(0)
+            TunnelRuntimeState.update {
+                TunnelRuntimeSnapshot(phase = TunnelPhase.DISCONNECTED, trustedStandby = true)
+            }
+            val notification = buildNotification(
+                title = getString(R.string.app_name),
+                subtitle = strings.statusTrustedWifiPaused,
+                strings = strings,
+            )
+            lastNotification = notification
+            notifySafely(notification)
+        }
+        registerStandbyMonitor(gen)
+        requestTileSync()
+    }
+
+    private fun registerStandbyMonitor(gen: Long) {
+        unregisterNetworkMonitor()
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = evaluate(network)
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
+                evaluate(network)
+
+            private fun evaluate(network: Network) {
+                synchronized(networkStateLock) {
+                    if (networkCallback !== this || sessionGeneration.get() != gen) return
+                    if (activeObservedNetworkId == network.networkHandle && networkChangeJob?.isActive == true) return
+                    activeObservedNetworkId = network.networkHandle
+                    networkChangeJob?.cancel()
+                    if (network.networkHandle == standbyNetworkHandle) return
+                    networkChangeJob = scope.launch {
+                        delay(NETWORK_CHANGE_DEBOUNCE_MS)
+                        if (!isUsablePhysicalNetwork(cm, network)) return@launch
+                        val trusted = isOnTrustedWifi(network)
+                        ensureActive()
+                        if (!serviceActive.get() || sessionGeneration.get() != gen) return@launch
+                        if (trusted) {
+                            standbyNetworkHandle = network.networkHandle
+                        } else {
+                            scheduleStart(startId = latestStartId, preferredPhysicalNetwork = network)
+                        }
+                    }
+                }
+            }
+        }
+        networkCallback = cb
+        runCatching { cm.registerDefaultNetworkCallback(cb) }
+            .onFailure { Log.w(TAG, "Trusted Wi-Fi monitor could not be registered", it) }
     }
 
     private fun transportTag(caps: NetworkCapabilities?): String? = when {
@@ -1184,11 +1302,10 @@ class DpiMobileVpnService : VpnService() {
         appliedTunIpv6 = false
         pollJob?.cancel()
         pollJob = null
-        NativeEngine.stop()
+        stopEngine()
         // If a newer start superseded this stop while JNI stop ran, leave the new session intact.
         if (sessionGeneration.get() != expectedGen) return
         val finalSnap = NativeEngine.snapshot()
-        val endingSessionStartMs = connectedAtWallMs
         val committed = synchronized(notificationLock) {
             if (sessionGeneration.get() != expectedGen) return@synchronized false
             clearNotificationStateLocked()
@@ -1205,7 +1322,6 @@ class DpiMobileVpnService : VpnService() {
             true
         }
         if (!committed) return
-        recordSessionEnd(endingSessionStartMs, finalSnap)
         requestTileSync()
         if (startId != null && startId >= 0) {
             stopSelf(startId)
@@ -1240,7 +1356,7 @@ class DpiMobileVpnService : VpnService() {
         getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         if (TunnelRuntimeState.state.value.phase != TunnelPhase.ERROR) {
             TunnelRuntimeState.update {
-                it.copy(phase = TunnelPhase.DISCONNECTED)
+                it.copy(phase = TunnelPhase.DISCONNECTED, trustedStandby = false)
             }
         }
         TunnelRuntimeState.setAppliedSettings(null)
@@ -1250,7 +1366,7 @@ class DpiMobileVpnService : VpnService() {
         val appContext = applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             if (!serviceActive.get()) {
-                NativeEngine.stop()
+                stopEngine()
                 if (!serviceActive.get()) {
                     val finalSnap = NativeEngine.snapshot()
                     if (TunnelRuntimeState.state.value.phase != TunnelPhase.ERROR) {
@@ -1272,8 +1388,14 @@ class DpiMobileVpnService : VpnService() {
         }
     }
 
-    private fun recordSessionEnd(startedAtMs: Long?, snap: TelemetrySnapshot) {
-        if (startedAtMs == null) return
+    /** Stops the engine and writes the ended session to the history. Counters are gone once it stops. */
+    private fun stopEngine() {
+        val startedAtMs = unrecordedSessionStartMs.getAndSet(0L)
+        if (startedAtMs > 0L) recordSessionEnd(startedAtMs, NativeEngine.snapshot())
+        NativeEngine.stop()
+    }
+
+    private fun recordSessionEnd(startedAtMs: Long, snap: TelemetrySnapshot) {
         val entry = SessionHistoryEntry(
             startedAtMs = startedAtMs,
             endedAtMs = System.currentTimeMillis(),
@@ -1320,7 +1442,15 @@ class DpiMobileVpnService : VpnService() {
                     connectedAtMs = null,
                     strings = strings,
                 )
-                TunnelPhase.DISCONNECTED, TunnelPhase.ERROR -> null
+                TunnelPhase.DISCONNECTED, TunnelPhase.ERROR -> if (snapshot.trustedStandby) {
+                    buildNotification(
+                        title = getString(R.string.app_name),
+                        subtitle = strings.statusTrustedWifiPaused,
+                        strings = strings,
+                    )
+                } else {
+                    null
+                }
             }
             if (notif != null) {
                 lastNotification = notif
@@ -1449,6 +1579,7 @@ class DpiMobileVpnService : VpnService() {
         const val ACTION_STOP = "com.k1at3s.dpimobile.action.STOP"
         const val ACTION_PAUSE_5M = "com.k1at3s.dpimobile.action.PAUSE_5M"
         const val ACTION_RESUME = "com.k1at3s.dpimobile.action.RESUME"
+        private const val ACTION_TRUSTED_WIFI_CHANGED = "com.k1at3s.dpimobile.action.TRUSTED_WIFI_CHANGED"
         private const val ACTION_NOTIFICATION_DISMISSED = "com.k1at3s.dpimobile.action.NOTIFICATION_DISMISSED"
 
         private const val CHANNEL_ID = "vdpi_tunnel_active_v2"
@@ -1472,6 +1603,8 @@ class DpiMobileVpnService : VpnService() {
         private const val TELEMETRY_POLL_INTERACTIVE_MS = 1_000L
         private const val TELEMETRY_POLL_IDLE_MS = 15_000L
         private const val NETWORK_CHANGE_DEBOUNCE_MS = 400L
+        private const val SSID_READ_ATTEMPTS = 3
+        private const val SSID_READ_RETRY_MS = 500L
 private const val RECONNECT_WINDOW_MS = 60_000L
 private const val MAX_RECONNECT_ATTEMPTS = 5
 private const val RECONNECT_BASE_BACKOFF_MS = 500L
@@ -1651,6 +1784,16 @@ private const val RECONNECT_MAX_BACKOFF_MS = 8_000L
                 TunnelRuntimeState.setAppliedSettings(null)
                 requestWidgetSync(context)
                 false
+            }
+        }
+
+        /** Applies an edited trusted Wi-Fi list to the running service. Does nothing when it is off. */
+        fun onTrustedWifiChanged(context: Context) {
+            if (!serviceActive.get()) return
+            runCatching {
+                context.startService(
+                    Intent(context, DpiMobileVpnService::class.java).apply { action = ACTION_TRUSTED_WIFI_CHANGED },
+                )
             }
         }
 

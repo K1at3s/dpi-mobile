@@ -1,6 +1,6 @@
 # DPI Mobile
 
-[![Version](https://img.shields.io/badge/version-0.7.8-blue)](https://github.com/K1at3s/dpi-mobile/releases)
+[![Version](https://img.shields.io/badge/version-0.7.9-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Languages](https://img.shields.io/badge/locales-107-orange)](#supported-languages)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
@@ -173,6 +173,10 @@ docs/screenshots/  README screenshots
   against `SHA256SUMS.txt` before the installer is launched
 - Split tunneling uses a launcher-intent `<queries>` block instead of
   `QUERY_ALL_PACKAGES`
+- Camera access is requested only to scan a profile QR code
+- Location access is requested only for the optional trusted Wi-Fi rule, because
+  Android hides the Wi-Fi name without it. The app does not read your location,
+  and the saved Wi-Fi names never leave the device
 
 ## License
 
@@ -187,7 +191,7 @@ library (Apache-2.0, vendored — see `android/app/src/main/java/com/kyant/backd
 
 # DPI Mobile <sub>(Türkçe)</sub>
 
-[![Sürüm](https://img.shields.io/badge/version-0.7.8-blue)](https://github.com/K1at3s/dpi-mobile/releases)
+[![Sürüm](https://img.shields.io/badge/version-0.7.9-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Diller](https://img.shields.io/badge/locales-107-orange)](#desteklenen-diller)
 [![Lisans](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
@@ -356,6 +360,10 @@ docs/screenshots/  README ekran görüntüleri
   kurucu başlatılmadan önce `SHA256SUMS.txt` ile doğrulanır
 - Bölünmüş tünel, `QUERY_ALL_PACKAGES` yerine başlatıcı‑niyetli bir `<queries>`
   bloğu kullanır
+- Kamera izni yalnızca profil QR kodu taranırken istenir
+- Konum izni yalnızca isteğe bağlı güvenilir Wi-Fi kuralı için istenir, çünkü
+  Android bu izin olmadan Wi-Fi adını gizler. Uygulama konumunuzu okumaz ve
+  kaydedilen Wi-Fi adları cihazdan çıkmaz
 
 ## Lisans
 

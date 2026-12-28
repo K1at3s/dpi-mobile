@@ -392,5 +392,13 @@
   "qrInvalid": "This QR code is not a valid profile",
   "qrImported": "Profile imported from QR",
   "cameraPermissionDenied": "Camera permission is needed to scan",
-  "qrHint": "Scan this code on another device to import the profile."
+  "qrHint": "Scan this code on another device to import the profile.",
+  "profileLimitReached": "The profile list is full (12). Delete a profile first.",
+  "sectionTrustedWifi": "Trusted Wi-Fi",
+  "footerTrustedWifi": "While the tunnel is on, it pauses on these networks and starts again when you leave. To use it anyway, tap Connect.",
+  "trustedWifiAddCurrent": "Add current network",
+  "trustedWifiLocationRationale": "Android shares the Wi-Fi name only with apps that have location access. Choose \"Allow all the time\" so this also works in the background. The name stays on this device and your location is not read.",
+  "trustedWifiAccessMissing": "Location access is not set to \"Allow all the time\", so the tunnel will not pause. Tap to open settings.",
+  "trustedWifiReadFailed": "Could not read the Wi-Fi name. Check that Wi-Fi and location are turned on.",
+  "statusTrustedWifiPaused": "Paused on trusted Wi-Fi"
 }

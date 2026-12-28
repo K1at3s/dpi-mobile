@@ -1065,7 +1065,7 @@ private fun TunnelHeroCard(
     val subtitle = when (phase) {
         TunnelPhase.CONNECTED -> "$dnsCompact · ${formatHeroUptime(snap.uptimeSecs)}"
         TunnelPhase.CONNECTING -> strings.heroEstablishingTunnel
-        TunnelPhase.DISCONNECTED -> strings.heroTunnelReady
+        TunnelPhase.DISCONNECTED -> if (runtime.trustedStandby) strings.statusTrustedWifiPaused else strings.heroTunnelReady
         TunnelPhase.ERROR -> strings.friendlyError(runtime.errorMessage)
     }
 

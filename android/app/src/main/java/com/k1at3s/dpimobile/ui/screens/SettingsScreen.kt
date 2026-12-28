@@ -15,6 +15,9 @@ import androidx.compose.foundation.Image
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.k1at3s.dpimobile.util.TrustedWifi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -213,6 +216,9 @@ fun SettingsScreen(
     sessionHistory: List<SessionHistoryEntry> = emptyList(),
     onClearSessionHistory: () -> Unit = {},
     onImportProfileQr: (String) -> Unit = {},
+    trustedWifi: Set<String> = emptySet(),
+    onAddCurrentWifi: () -> Unit = {},
+    onRemoveTrustedWifi: (String) -> Unit = {},
     activeProfileId: String? = null,
     dnsLatencies: List<DnsLatencyResult> = emptyList(),
     isTestingDnsLatency: Boolean = false,
@@ -347,6 +353,13 @@ fun SettingsScreen(
                 onSetWifiProfile = onSetWifiProfile,
                 onSetCellularProfile = onSetCellularProfile,
                 onImportProfileQr = onImportProfileQr,
+            )
+            Spacer(Modifier.height(sectionGap))
+
+            TrustedWifiSection(
+                trustedWifi = trustedWifi,
+                onAddCurrent = onAddCurrentWifi,
+                onRemove = onRemoveTrustedWifi,
             )
             Spacer(Modifier.height(sectionGap))
 
@@ -1211,6 +1224,120 @@ private fun SessionHistorySection(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TrustedWifiSection(
+    trustedWifi: Set<String>,
+    onAddCurrent: () -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    val palette = DpiMobileThemeTokens.palette
+    val strings = LocalDpiMobileStrings.current
+    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    var hasAccess by remember { mutableStateOf(TrustedWifi.hasBackgroundAccess(context)) }
+    var showRationale by remember { mutableStateOf(false) }
+    var accessDenied by remember { mutableStateOf(false) }
+
+    // Access can change in system settings while the app is in the background.
+    LifecycleResumeEffect(Unit) {
+        hasAccess = TrustedWifi.hasBackgroundAccess(context)
+        onPauseOrDispose { }
+    }
+
+    val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        hasAccess = TrustedWifi.hasBackgroundAccess(context)
+        accessDenied = !hasAccess
+    }
+    // Android only offers "Allow all the time" after access while in use was granted.
+    val requestBackground = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !TrustedWifi.hasBackgroundAccess(context)) {
+            backgroundLauncher.launch(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        }
+    }
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        hasAccess = TrustedWifi.hasBackgroundAccess(context)
+        if (TrustedWifi.hasLocationAccess(context)) {
+            onAddCurrent()
+            requestBackground()
+        } else {
+            accessDenied = true
+        }
+    }
+
+    if (showRationale) {
+        AlertDialog(
+            onDismissRequest = { showRationale = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRationale = false
+                        locationLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
+                        )
+                    },
+                ) { Text(strings.actionGotIt) }
+            },
+            dismissButton = { TextButton(onClick = { showRationale = false }) { Text(strings.actionCancel) } },
+            title = { Text(strings.sectionTrustedWifi) },
+            text = { Text(strings.trustedWifiLocationRationale) },
+        )
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionOverline(strings.sectionTrustedWifi)
+        InsetGroupedCard(modifier = Modifier.fillMaxWidth().sculptedDarkCardBorder(16.dp), radius = 16.dp) {
+            InsetGroupedRow(
+                title = strings.trustedWifiAddCurrent,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (hasAccess) onAddCurrent() else showRationale = true
+                },
+                trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
+            )
+            if (!hasAccess && (accessDenied || trustedWifi.isNotEmpty())) {
+                HairlineRule(startIndent = 16.dp)
+                Text(
+                    text = strings.trustedWifiAccessMissing,
+                    style = DpiMobileTextStyles.body,
+                    color = palette.warning,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", context.packageName, null),
+                                    ),
+                                )
+                            }
+                        }
+                        .padding(16.dp),
+                )
+            }
+            trustedWifi.sorted().forEach { ssid ->
+                HairlineRule(startIndent = 16.dp)
+                InsetGroupedRow(
+                    title = ssid,
+                    trailing = {
+                        RemoveDomainButton(
+                            domain = ssid,
+                            onRemove = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onRemove(ssid)
+                            },
+                        )
+                    },
+                )
+            }
+        }
+        SectionFooter(strings.footerTrustedWifi)
     }
 }
 

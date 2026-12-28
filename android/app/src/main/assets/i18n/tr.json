@@ -392,5 +392,13 @@
   "qrInvalid": "Bu QR kod geçerli bir profil değil",
   "qrImported": "Profil QR koddan içe aktarıldı",
   "cameraPermissionDenied": "QR taramak için kamera izni gerekli",
-  "qrHint": "Profili içe aktarmak için bu kodu diğer cihazda tarayın."
+  "qrHint": "Profili içe aktarmak için bu kodu diğer cihazda tarayın.",
+  "profileLimitReached": "Profil listesi dolu (12). Önce bir profil silin.",
+  "sectionTrustedWifi": "Güvenilir Wi-Fi",
+  "footerTrustedWifi": "Tünel açıkken bu ağlarda duraklar, ağdan çıkınca yeniden başlar. Yine de kullanmak için Bağlan'a dokunun.",
+  "trustedWifiAddCurrent": "Bağlı ağı ekle",
+  "trustedWifiLocationRationale": "Android, Wi-Fi adını yalnızca konum izni olan uygulamalarla paylaşır. Arka planda da çalışması için \"Her zaman izin ver\" seçeneğini seçin. Ağ adı bu cihazda kalır, konumunuz okunmaz.",
+  "trustedWifiAccessMissing": "Konum izni \"Her zaman izin ver\" değil, bu yüzden tünel duraklamaz. Ayarları açmak için dokunun.",
+  "trustedWifiReadFailed": "Wi-Fi adı okunamadı. Wi-Fi ve konumun açık olduğunu kontrol edin.",
+  "statusTrustedWifiPaused": "Güvenilir Wi-Fi'da duraklatıldı"
 }

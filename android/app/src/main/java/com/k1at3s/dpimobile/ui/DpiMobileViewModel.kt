@@ -40,6 +40,7 @@ import com.k1at3s.dpimobile.util.formatStageLabel
 import com.k1at3s.dpimobile.util.formatUptime
 import com.k1at3s.dpimobile.util.sanitizeDomainInput
 import com.k1at3s.dpimobile.vpn.TunnelPhase
+import com.k1at3s.dpimobile.util.TrustedWifi
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeSnapshot
 import com.k1at3s.dpimobile.vpn.TunnelRuntimeState
 import com.k1at3s.dpimobile.vpn.DpiMobileVpnService
@@ -400,6 +401,11 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         initialValue = emptyList(),
     )
 
+    val trustedWifi = repo.trustedWifiFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = emptySet(),
+    )
     val sessionHistory = repo.sessionHistoryFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -1189,8 +1195,9 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun saveConnectionProfile(name: String) = viewModelScope.launch {
-        repo.saveConnectionProfile(name)
-        emitStatusFeedback(currentStrings().profileSaved)
+        val saved = repo.saveConnectionProfile(name)
+        val strings = currentStrings()
+        emitStatusFeedback(if (saved) strings.profileSaved else strings.profileLimitReached)
     }
 
     fun deleteConnectionProfile(id: String) = viewModelScope.launch {
@@ -1202,7 +1209,9 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun duplicateConnectionProfile(id: String) = viewModelScope.launch {
-        repo.duplicateConnectionProfile(id)
+        if (!repo.duplicateConnectionProfile(id)) {
+            emitStatusFeedback(currentStrings().profileLimitReached)
+        }
     }
 
     fun updateConnectionProfile(id: String) = viewModelScope.launch {
@@ -1227,8 +1236,24 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
             emitStatusFeedback(currentStrings().qrInvalid)
             return@launch
         }
-        repo.importConnectionProfile(share.name, share.settings)
-        emitStatusFeedback(currentStrings().qrImported)
+        val saved = repo.importConnectionProfile(share.name, share.settings)
+        val strings = currentStrings()
+        emitStatusFeedback(if (saved) strings.qrImported else strings.profileLimitReached)
+    }
+
+    fun addCurrentWifiAsTrusted() = viewModelScope.launch {
+        val ssid = TrustedWifi.currentSsid(getApplication())
+        if (ssid == null) {
+            emitStatusFeedback(currentStrings().trustedWifiReadFailed)
+            return@launch
+        }
+        repo.addTrustedWifi(ssid)
+        DpiMobileVpnService.onTrustedWifiChanged(getApplication())
+    }
+
+    fun removeTrustedWifi(ssid: String) = viewModelScope.launch {
+        repo.removeTrustedWifi(ssid)
+        DpiMobileVpnService.onTrustedWifiChanged(getApplication())
     }
 
     fun setWifiProfileId(id: String?) = viewModelScope.launch {

@@ -1,0 +1,1 @@
+Added a trusted Wi-Fi rule that pauses the tunnel on networks you choose (off by default, needs location access to read the Wi-Fi name). Fixed connection history not being saved and profiles being dropped when the list is full. Improved translations.

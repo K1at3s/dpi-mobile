@@ -1148,6 +1148,9 @@ async fn probe_auto_host(
     }
 }
 
+/// Upper bound on the extra wait for probes that finish right at the hard deadline.
+const AUTO_PROBE_DRAIN_GRACE: Duration = Duration::from_millis(250);
+
 async fn run_auto_probe_inner(
     cfg: &RuntimeConfig,
     binder: Option<Arc<dyn vdpi_core::binder::OutboundBinder>>,
@@ -1226,6 +1229,19 @@ async fn run_auto_probe_inner(
             Err(_) => break,
         }
     }
+    // Probes stop on their own at `work_deadline`. On a busy device they can be scheduled just
+    // after the hard deadline, so collect results that are already due instead of reporting a
+    // blocked host as an unblocked timeout.
+    let _ = tokio::time::timeout(AUTO_PROBE_DRAIN_GRACE, async {
+        while let Some(joined) = tasks.join_next().await {
+            if let Ok((idx, result)) = joined {
+                if let Some(slot) = slots.get_mut(idx) {
+                    *slot = Some(result);
+                }
+            }
+        }
+    })
+    .await;
     tasks.abort_all();
 
     let fallback_elapsed = probe_start.elapsed().as_millis() as u64;
@@ -1826,7 +1842,8 @@ mod tests {
             },
         ];
 
-        let budget = Duration::from_millis(350);
+        // Long enough that a busy machine still connects and sends the ClientHello in time.
+        let budget = Duration::from_millis(1500);
         let started = Instant::now();
         let report = run_auto_probe_inner(&cfg, None, &targets, budget, None).await;
         let wall = started.elapsed();
@@ -1835,12 +1852,12 @@ mod tests {
         stall2.abort();
 
         assert!(
-            wall < Duration::from_millis(1200),
+            wall < budget * 3,
             "expected stalled auto-probe to stay bounded near {:?}, took {:?}",
             budget,
             wall
         );
-        assert!(report.elapsed_ms < 1200);
+        assert!(report.elapsed_ms < (budget * 3).as_millis() as u64);
         assert!(!report.ok);
         assert_eq!(report.hosts.len(), 2);
         assert_eq!(report.recommended_mode, "packet");

@@ -121,7 +121,7 @@ class DpiMobileTileService : TileService() {
             TunnelPhase.DISCONNECTED, TunnelPhase.ERROR -> {
                 tile.state = Tile.STATE_INACTIVE
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    tile.subtitle = strings.tileOff
+                    tile.subtitle = if (runtime.trustedStandby) strings.statusTrustedWifiPaused else strings.tileOff
                 }
             }
         }

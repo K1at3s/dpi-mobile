@@ -52,7 +52,7 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 TunnelPhase.CONNECTED -> "${strings.widgetStatusConnected} · S${snap.telemetry.stageNumber}"
                 TunnelPhase.CONNECTING -> strings.widgetStatusConnecting
                 TunnelPhase.ERROR -> snap.errorMessage?.take(40) ?: strings.widgetStatusError
-                TunnelPhase.DISCONNECTED -> strings.widgetStatusOff
+                TunnelPhase.DISCONNECTED -> if (snap.trustedStandby) strings.statusTrustedWifiPaused else strings.widgetStatusOff
             }
             val detail = if (snap.phase == TunnelPhase.CONNECTED) "↓${formatBytes(snap.telemetry.bytesRx)}  ↑${formatBytes(snap.telemetry.bytesTx)} · ${snap.telemetry.activeConnections} conn" else ""
             val action = if (snap.phase == TunnelPhase.CONNECTED || snap.phase == TunnelPhase.CONNECTING) strings.widgetActionDisconnect else strings.widgetActionConnect
