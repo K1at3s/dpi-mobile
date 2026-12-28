@@ -1,6 +1,5 @@
 # DPI Mobile
 
-[![CI](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml/badge.svg)](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml)
 [![Version](https://img.shields.io/badge/version-0.7.8-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Languages](https://img.shields.io/badge/locales-107-orange)](#supported-languages)
@@ -114,26 +113,12 @@ Get-FileHash .\dpi-mobile-android-universal.apk -Algorithm SHA256
 and compare with the hash in `SHA256SUMS.txt`.
 
 > **Note:** because the app is sideloaded, Google Play Protect may warn about
-> "unverified" builds. The APK is open-source-built by GitHub Actions from this
+> "unverified" builds. The APK is built from the open source in this
 > repository and signed with the release key — if the SHA-256 above matches,
 > the file is genuine. You can also install it via ADB:
 > `adb install dpi-mobile-android-universal.apk`
 
 ## Building from source
-
-### Easiest: GitHub Actions (uses this repo's own infrastructure)
-
-1. Fork this repository to your GitHub account.
-2. Go to the **Actions** tab and run one of the workflows:
-   - **Android CI** — lint + unit tests on every push/PR.
-   - **Android Debug Build** — produces a downloadable debug APK artifact.
-   - **Android Release (Signed)** — produces the signed release APK +
-     `SHA256SUMS.txt`; needs the keystore secrets described below, otherwise
-     enable only the first two. On a `v*` tag push it also publishes the
-     GitHub Release with notes taken from `CHANGELOG.md`.
-3. Download the result from the workflow run's **Artifacts** section.
-
-### Local build
 
 Prerequisites:
 
@@ -168,8 +153,7 @@ export VDPI_KEY_PASSWORD=...
 ```
 
 Without these variables the release build falls back to debug signing.
-CI instead passes `-Pandroid.injected.signing.*` properties from GitHub
-secrets. Outputs land in `android/app/build/outputs/apk/{debug,release}/`.
+Outputs land in `android/app/build/outputs/apk/{debug,release}/`.
 
 ## Project layout
 
@@ -177,7 +161,7 @@ secrets. Outputs land in `android/app/build/outputs/apk/{debug,release}/`.
 android/        Android app (Kotlin / Jetpack Compose) + Gradle project
 android/native  Rust JNI bridge (dpi-mobile-android)
 core/           Rust DPI engine crates (from Vuln-Inc/vdpi)
-.github/        GitHub Actions workflows + composite native-build action
+.github/        Issue templates + composite native-build action
 docs/screenshots/  README screenshots
 ```
 
@@ -203,7 +187,6 @@ library (Apache-2.0, vendored — see `android/app/src/main/java/com/kyant/backd
 
 # DPI Mobile <sub>(Türkçe)</sub>
 
-[![CI](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml/badge.svg)](https://github.com/K1at3s/dpi-mobile/actions/workflows/android-ci.yml)
 [![Sürüm](https://img.shields.io/badge/version-0.7.8-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Diller](https://img.shields.io/badge/locales-107-orange)](#desteklenen-diller)
@@ -313,26 +296,12 @@ Get-FileHash .\dpi-mobile-android-universal.apk -Algorithm SHA256
 Sonucu `SHA256SUMS.txt` içindeki değerle karşılaştırın.
 
 > **Not:** Uygulama cihazınıza yandan yüklendiği için Google Play Protect
-> "doğrulanmamış" uyarısı verebilir. APK, bu depodan GitHub Actions ile açık
-> kaynak olarak derlenir ve sürüm anahtarıyla imzalanır — yukarıdaki SHA‑256
+> "doğrulanmamış" uyarısı verebilir. APK, bu depodaki açık
+> kaynak koddan derlenir ve sürüm anahtarıyla imzalanır — yukarıdaki SHA‑256
 > eşleşiyorsa dosya gerçektir. ADB ile de kurabilirsiniz:
 > `adb install dpi-mobile-android-universal.apk`
 
 ## Kaynaktan derleme
-
-### En kolayı: GitHub Actions (bu deponun kendi altyapısıyla)
-
-1. Bu depoyu GitHub hesabınıza fork'layın.
-2. **Actions** sekmesinden bir iş akışını çalıştırın:
-   - **Android CI** — her push/PR'da lint + birim testleri.
-   - **Android Debug Build** — indirilebilir bir debug APK artefaktı üretir.
-   - **Android Release (Signed)** — imzalı sürüm APK'sı + `SHA256SUMS.txt`
-     üretir; aşağıdaki anahtar sırları gerekir, yoksa ilk ikisini kullanın.
-     `v*` etiketi push'unda GitHub Release'i de yayınlar ve notlarını
-     `CHANGELOG.md`'den alır.
-3. Sonucu iş akışı çalıştırmasının **Artifacts** bölümünden indirin.
-
-### Yerel derleme
 
 Gereksinimler:
 
@@ -366,8 +335,7 @@ export VDPI_KEY_PASSWORD=...
 ./gradlew :app:assembleRelease
 ```
 
-Bu değişkenler yoksa sürüm derlemesi debug imzasına düşer. CI ise GitHub
-sırlarından `-Pandroid.injected.signing.*` özelliklerini geçirir. Çıktılar
+Bu değişkenler yoksa sürüm derlemesi debug imzasına düşer. Çıktılar
 `android/app/build/outputs/apk/{debug,release}/` altına gelir.
 
 ## Proje yapısı
@@ -376,7 +344,7 @@ sırlarından `-Pandroid.injected.signing.*` özelliklerini geçirir. Çıktıla
 android/        Android uygulaması (Kotlin / Jetpack Compose) + Gradle projesi
 android/native  Rust JNI köprüsü (dpi-mobile-android)
 core/           Rust DPI motoru paketleri (Vuln-Inc/vdpi'den)
-.github/        GitHub Actions iş akışları + birleşik native derleme eylemi
+.github/        Issue şablonları + birleşik native derleme eylemi
 docs/screenshots/  README ekran görüntüleri
 ```
 
