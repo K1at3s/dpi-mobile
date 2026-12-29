@@ -180,6 +180,7 @@ class MainActivity : FragmentActivity() {
     private var lastAuthDebug: String = ""
     private var pendingAutoConnect = false
     private var suppressNextLockOnStop = false
+    private var pausedForOwnLaunch = false
 
     private fun applySecureWindowFlag(secure: Boolean) {
         if (secure) {
@@ -211,6 +212,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        suppressNextLockOnStop = false
         val stoppedAt = viewModel.unlockedStopAtMs
         viewModel.unlockedStopAtMs = 0L
         if (stoppedAt > 0L &&
@@ -223,15 +225,23 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        suppressNextLockOnStop = false
+        pausedForOwnLaunch = false
         maybePromptBiometric()
         viewModel.checkForUpdates(manual = false)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Not cleared in onResume: a result delivered just before it may already have launched the
+        // next screen, as the QR scanner is after the camera permission dialog.
+        pausedForOwnLaunch = suppressNextLockOnStop
+        suppressNextLockOnStop = false
     }
 
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations || !SettingsRepository.readBiometricLockSync(this)) return
-        if (suppressNextLockOnStop) {
+        if (pausedForOwnLaunch) {
             viewModel.unlockedStopAtMs = SystemClock.elapsedRealtime()
         } else {
             isUnlocked.value = false
