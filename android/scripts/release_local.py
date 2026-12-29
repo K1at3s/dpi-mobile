@@ -16,6 +16,7 @@ Passwords go to apksigner through its environment only and are never printed.
 """
 import argparse
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -32,6 +33,8 @@ REPO = "K1at3s/dpi-mobile"
 APP_ID = "com.k1at3s.dpimobile"
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
 ASSET = "dpi-mobile-android-universal.apk"
+# "What's new" in the app reads this asset, so its name must not change.
+NOTES_ASSET = "release-notes.json"
 # Public certificate fingerprint. An APK signed with anything else cannot update existing installs.
 CERT_SHA256 = "a92eeeac360548a85b2ea3040aaea2549a414b6c26be31ee5779cad56c99203c"
 LOCAL_CONFIG = ANDROID / "release.local.properties"
@@ -115,6 +118,20 @@ Full changelog: [CHANGELOG.md](https://github.com/{REPO}/blob/main/CHANGELOG.md)
 """
 
 
+def copy_app_notes(version):
+    """Copy release-notes/<version>.json, the "What's new" text of the app, after checking its languages."""
+    source = ROOT / "release-notes" / f"{version}.json"
+    if not source.is_file():
+        fail(f"{source.relative_to(ROOT)} is missing; write its \"en\" and \"tr\" items, then run "
+             f"android/scripts/translate_i18n.py --release-notes {version}")
+    notes = json.loads(source.read_text(encoding="utf-8"))
+    languages = {p.stem for p in (ANDROID / "app/src/main/assets/i18n").glob("*.json")}
+    missing = sorted(code for code in languages if len(notes.get(code, [])) != len(notes["en"]))
+    if missing:
+        fail(f"{source.relative_to(ROOT)} is incomplete for: {', '.join(missing)}")
+    (OUT / NOTES_ASSET).write_bytes(source.read_bytes())
+
+
 def check_publishable(tag):
     if output("git", "status", "--porcelain"):
         fail("the working tree has uncommitted changes")
@@ -126,7 +143,7 @@ def check_publishable(tag):
     if output("git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}") or output("git", "tag", "--list", tag):
         fail(f"tag {tag} already exists")
     if "[skip ci]" not in output("git", "log", "-1", "--format=%B"):
-        fail("the last commit needs [skip ci], or the tag starts the GitHub release workflow and replaces the APK")
+        fail("the last commit needs [skip ci], so a workflow cannot replace the APK")
 
 
 def sign_and_verify(env, version):
@@ -179,8 +196,8 @@ def publish(tag, digest):
     output("git", "push", "origin", "main")
     output("git", "tag", tag)
     output("git", "push", "origin", tag)
-    print(output("gh", "release", "create", tag, OUT / ASSET, OUT / "SHA256SUMS.txt", "--verify-tag",
-                 "--title", tag, "--notes-file", OUT / "release-notes.md", "-R", REPO))
+    print(output("gh", "release", "create", tag, OUT / ASSET, OUT / "SHA256SUMS.txt",
+                 OUT / NOTES_ASSET, "--verify-tag", "--title", tag, "--notes-file", OUT / "release-notes.md", "-R", REPO))
     check = OUT / "download-check"
     output("gh", "release", "download", tag, "-p", ASSET, "-D", check, "--clobber", "-R", REPO)
     if hashlib.sha256((check / ASSET).read_bytes()).hexdigest() != digest:
@@ -202,6 +219,7 @@ def main():
     env = load_config()
     OUT.mkdir(exist_ok=True)
     (OUT / "release-notes.md").write_text(release_notes(version), encoding="utf-8", newline="\n")
+    copy_app_notes(version)
     env["CARGO_BUILD_JOBS"] = str(args.jobs)
     print(f"DPI Mobile {version}, {args.jobs} cores")
 

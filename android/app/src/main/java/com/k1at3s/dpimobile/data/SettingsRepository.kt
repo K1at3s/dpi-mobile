@@ -21,10 +21,12 @@ import com.k1at3s.dpimobile.util.DevicePerformance
 import com.k1at3s.dpimobile.util.isValidBypassDomain
 import com.k1at3s.dpimobile.util.isValidDnsInput
 import com.k1at3s.dpimobile.util.sanitizeDomainInput
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -33,6 +35,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import android.util.Base64
+import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -298,8 +301,6 @@ class SettingsRepository(private val context: Context) {
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
         val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
         val CACHED_UPDATE_JSON = stringPreferencesKey("cached_update_json")
-        val RELEASE_NOTES_VERSION = stringPreferencesKey("release_notes_version")
-        val RELEASE_NOTES_TEXT = stringPreferencesKey("release_notes_text")
         val PROFILES_JSON = stringPreferencesKey("connection_profiles_json")
         val SESSION_HISTORY_JSON = stringPreferencesKey("session_history_json")
         val TRUSTED_WIFI_SSIDS = stringSetPreferencesKey("trusted_wifi_ssids")
@@ -535,21 +536,23 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    /** Release notes saved earlier for [version]; never those of another version. */
-    suspend fun savedReleaseNotes(version: String): String? {
-        val prefs = context.vdpiDataStore.data
-            .catch { err -> if (err is IOException) emit(emptyPreferences()) else throw err }
-            .first()
-        return prefs[Keys.RELEASE_NOTES_TEXT]
-            ?.takeIf { it.isNotBlank() && prefs[Keys.RELEASE_NOTES_VERSION] == version }
+    /** Release notes JSON saved earlier for [version]; never that of another version. */
+    suspend fun savedReleaseNotes(version: String): String? = withContext(Dispatchers.IO) {
+        runCatching { releaseNotesFile(version).takeIf { it.isFile }?.readText() }.getOrNull()
     }
 
-    suspend fun saveReleaseNotes(version: String, notes: String) {
-        context.vdpiDataStore.edit { prefs ->
-            prefs[Keys.RELEASE_NOTES_VERSION] = version
-            prefs[Keys.RELEASE_NOTES_TEXT] = notes
+    suspend fun saveReleaseNotes(version: String, json: String) = withContext(Dispatchers.IO) {
+        val target = releaseNotesFile(version)
+        runCatching {
+            target.parentFile?.deleteRecursively()
+            target.parentFile?.mkdirs()
+            target.writeText(json)
         }
+        Unit
     }
+
+    private fun releaseNotesFile(version: String) =
+        File(File(context.filesDir, "release_notes"), "${UpdateChecker.safeVersionFileComponent(version)}.json")
 
     val profilesFlow: Flow<List<ConnectionProfile>> = context.vdpiDataStore.data
         .catch { err -> if (err is IOException) emit(emptyPreferences()) else throw err }

@@ -4,6 +4,11 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-29
+
+### Changed
+- "What's new" is now shown in the language of the app. Each release carries short notes in all 107 languages; the English text of the release page is used when they cannot be loaded.
+
 ## [0.7.9] - 2026-12-28
 
 ### Added

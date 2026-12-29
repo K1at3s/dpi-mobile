@@ -1962,7 +1962,7 @@ private fun AboutSettingsSection(
                         modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        releaseNotes.lines.forEach { line ->
+                        releaseNotes.notes.forLanguage(strings.languageCode).forEach { line ->
                             Text(
                                 text = line.text,
                                 fontWeight = if (line.isHeading) FontWeight.SemiBold else null,

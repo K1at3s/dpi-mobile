@@ -1,6 +1,6 @@
 # DPI Mobile
 
-[![Version](https://img.shields.io/badge/version-0.7.9-blue)](https://github.com/K1at3s/dpi-mobile/releases)
+[![Version](https://img.shields.io/badge/version-0.7.10-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Languages](https://img.shields.io/badge/locales-107-orange)](#supported-languages)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
@@ -171,7 +171,7 @@ docs/screenshots/  README screenshots
 - `android:allowBackup="false"`, cleartext traffic disabled
 - In-app updates are restricted to an HTTPS host allowlist and verified
   against `SHA256SUMS.txt` before the installer is launched
-- "What's new" loads the installed version's release notes from the GitHub API
+- "What's new" loads the installed version's release notes from GitHub
 - Split tunneling uses a launcher-intent `<queries>` block instead of
   `QUERY_ALL_PACKAGES`
 - Camera access is requested only to scan a profile QR code
@@ -192,7 +192,7 @@ library (Apache-2.0, vendored — see `android/app/src/main/java/com/kyant/backd
 
 # DPI Mobile <sub>(Türkçe)</sub>
 
-[![Sürüm](https://img.shields.io/badge/version-0.7.9-blue)](https://github.com/K1at3s/dpi-mobile/releases)
+[![Sürüm](https://img.shields.io/badge/version-0.7.10-blue)](https://github.com/K1at3s/dpi-mobile/releases)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-green)](https://www.android.com)
 [![Diller](https://img.shields.io/badge/locales-107-orange)](#desteklenen-diller)
 [![Lisans](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
@@ -359,7 +359,7 @@ docs/screenshots/  README ekran görüntüleri
 - `android:allowBackup="false"`, düz metin (cleartext) trafik devre dışı
 - Uygulama içi güncellemeler bir HTTPS ana makine allowlist'iyle sınırlanır ve
   kurucu başlatılmadan önce `SHA256SUMS.txt` ile doğrulanır
-- "Yenilikler", kurulu sürümün notlarını GitHub API'sinden yükler
+- "Yenilikler", kurulu sürümün notlarını GitHub'dan yükler
 - Bölünmüş tünel, `QUERY_ALL_PACKAGES` yerine başlatıcı‑niyetli bir `<queries>`
   bloğu kullanır
 - Kamera izni yalnızca profil QR kodu taranırken istenir

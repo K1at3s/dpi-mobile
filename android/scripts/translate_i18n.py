@@ -1,4 +1,5 @@
 import json, os, re, sys, time
+from multiprocessing import Pool
 import translators as ts
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
@@ -127,7 +128,36 @@ def translate_lang(code):
     print(code, 'ok', flush=True)
     return True
 
+def translate_notes(job):
+    """Translate the items of one release into one language. Returns None for a language that failed."""
+    code, items = job
+    target = TLANG.get(code, code.split('-')[0])
+    parts = t_batch(items, target) or [t_one(t, target) for t in items]
+    parts = [' '.join(p.split()) for p in parts]
+    return code.lower(), None if any(not p or p == t for p, t in zip(parts, items)) else parts
+
+def translate_release_notes(version):
+    """Fill the missing languages of release-notes/<version>.json from its handwritten "en" items."""
+    path = os.path.join(os.path.dirname(ROOT), 'release-notes', f'{version}.json')
+    notes = json.load(open(path, encoding='utf-8'))
+    missing = [c for c in CODES if c.lower() not in notes]
+    with Pool(8) as pool:
+        for code, items in pool.imap_unordered(translate_notes, [(c, notes['en']) for c in missing]):
+            if items:
+                notes[code] = items
+            else:
+                print(code, 'failed', flush=True)
+    first = [c for c in ('en', 'tr') if c in notes]
+    ordered = {c: notes[c] for c in first + sorted(set(notes) - set(first))}
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(ordered, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    print(version, len(ordered), 'languages', flush=True)
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--release-notes']:
+        translate_release_notes(sys.argv[2])
+        sys.exit()
     langs = sys.argv[1:] or CODES
     for c in langs:
         try:

@@ -1,6 +1,8 @@
 package com.k1at3s.dpimobile.data
 
+import com.k1at3s.dpimobile.BuildConfig
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -36,6 +38,37 @@ class ReleaseNotesTest {
             ),
             parseReleaseNotes(markdown),
         )
+    }
+
+    @Test
+    fun picksTheAppLanguageAndFallsBackToEnglish() {
+        val notes = ReleaseNotes.fromJson("""{"en":["One"," Two "],"tr":["Bir","İki"],"de":[]}""")!!
+        assertEquals(listOf("• Bir", "• İki"), notes.forLanguage("tr").map { it.text })
+        assertEquals(listOf("• One", "• Two"), notes.forLanguage("de").map { it.text })
+        assertEquals(listOf("• One", "• Two"), notes.forLanguage("fr").map { it.text })
+    }
+
+    @Test
+    fun rejectsBrokenOrIncompleteNotes() {
+        assertNull(ReleaseNotes.fromJson(""))
+        assertNull(ReleaseNotes.fromJson("<html>404</html>"))
+        assertNull(ReleaseNotes.fromJson("""{"en":"text"}"""))
+        assertNull(ReleaseNotes.fromJson("""{"tr":["Bir"]}"""))
+        assertNull(ReleaseNotes.fromMarkdown("## DPI Mobile v1.0.0"))
+    }
+
+    /** Fails the build when a release forgets its notes or a language. */
+    @Test
+    fun thisVersionHasNotesInEveryAppLanguage() {
+        val version = UpdateChecker.releaseVersion(BuildConfig.VERSION_NAME)
+        val notes = ReleaseNotes.fromJson(File("../../release-notes/$version.json").readText())!!
+        val languages = File("src/main/assets/i18n").listFiles().orEmpty().map { it.nameWithoutExtension }
+        assertTrue(languages.size > 100)
+        val english = notes.forLanguage("en")
+        val untranslated = languages.filter { it != "en" }.filter { code ->
+            notes.forLanguage(code).let { it.size != english.size || it == english }
+        }
+        assertEquals(emptyList<String>(), untranslated)
     }
 
     @Test

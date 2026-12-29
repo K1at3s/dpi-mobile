@@ -1,0 +1,1 @@
+"What's new" is now shown in the language of the app.

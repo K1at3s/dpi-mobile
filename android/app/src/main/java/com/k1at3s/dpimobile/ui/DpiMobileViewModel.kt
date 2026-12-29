@@ -25,9 +25,8 @@ import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
-import com.k1at3s.dpimobile.data.ReleaseNoteLine
+import com.k1at3s.dpimobile.data.ReleaseNotes
 import com.k1at3s.dpimobile.data.UpdateChecker
-import com.k1at3s.dpimobile.data.parseReleaseNotes
 import com.k1at3s.dpimobile.data.UpdateDownloadException
 import com.k1at3s.dpimobile.data.UpdateDownloadFailureReason
 import com.k1at3s.dpimobile.data.DpiMobileSettings
@@ -80,7 +79,7 @@ import kotlin.math.roundToInt
 
 sealed interface ReleaseNotesState {
     data object Loading : ReleaseNotesState
-    data class Ready(val lines: List<ReleaseNoteLine>) : ReleaseNotesState
+    data class Ready(val notes: ReleaseNotes) : ReleaseNotesState
     data object Unavailable : ReleaseNotesState
 }
 
@@ -829,23 +828,27 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /**
-     * Loads the "What's new" text of the installed version: the saved copy, then the notes that came
-     * with the update offer, then GitHub. A failed download is tried again on the next call.
+     * Loads the "What's new" text of the installed version in all languages: the saved copy, then
+     * GitHub. Falls back to the English text of the release page. A failed download is tried again
+     * on the next call.
      */
     fun loadReleaseNotes() {
         if (_releaseNotes.value is ReleaseNotesState.Ready || releaseNotesJob?.isActive == true) return
         releaseNotesJob = viewModelScope.launch {
             _releaseNotes.value = ReleaseNotesState.Loading
             val version = UpdateChecker.releaseVersion(appVersion)
-            val saved = repo.savedReleaseNotes(version)
-            val notes = saved
-                ?: repo.decodeCachedUpdate(repo.currentUpdateCache().cachedUpdateJson)
-                    ?.takeIf { isSameVersion(it.latestVersion, version) }
-                    ?.releaseNotes?.takeIf { it.isNotBlank() }
-                ?: UpdateChecker.fetchReleaseNotes(version).getOrNull()
-            val lines = parseReleaseNotes(notes.orEmpty())
-            _releaseNotes.value = if (lines.isEmpty()) ReleaseNotesState.Unavailable else ReleaseNotesState.Ready(lines)
-            if (saved == null && notes != null && lines.isNotEmpty()) repo.saveReleaseNotes(version, notes)
+            val cachedOffer = repo.decodeCachedUpdate(repo.currentUpdateCache().cachedUpdateJson)
+                ?.takeIf { isSameVersion(it.latestVersion, version) }
+                ?.releaseNotes?.takeIf { it.isNotBlank() }
+            val saved = repo.savedReleaseNotes(version)?.let(ReleaseNotes::fromJson)
+            val localized = saved ?: UpdateChecker.fetchLocalizedReleaseNotes(version).getOrNull()?.let { json ->
+                ReleaseNotes.fromJson(json)?.also { repo.saveReleaseNotes(version, json) }
+            }
+            // English only and not saved, so the next start looks for the translations again.
+            val notes = localized ?: ReleaseNotes.fromMarkdown(
+                cachedOffer ?: UpdateChecker.fetchReleaseNotes(version).getOrNull().orEmpty(),
+            )
+            _releaseNotes.value = notes?.let(ReleaseNotesState::Ready) ?: ReleaseNotesState.Unavailable
         }
     }
 

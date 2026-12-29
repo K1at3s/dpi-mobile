@@ -83,6 +83,7 @@ object UpdateChecker {
     private const val GITHUB_RELEASE_DOWNLOAD_PATH_PREFIX = "/K1at3s/dpi-mobile/releases/download/"
     private const val PREFERRED_APK_ASSET_NAME = "dpi-mobile-android-universal.apk"
     private const val SHA256SUMS_ASSET_NAME = "SHA256SUMS.txt"
+    private const val RELEASE_NOTES_ASSET_NAME = "release-notes.json"
     private const val UPDATES_CACHE_SUBDIR = "updates"
 
     private const val CONNECT_TIMEOUT_MS = 8_000
@@ -469,7 +470,34 @@ object UpdateChecker {
 
     fun releasePageUrl(appVersion: String): String = RELEASE_PAGE_URL + releaseVersion(appVersion)
 
-    /** Downloads the release notes of [appVersion] itself, not of the latest release. */
+    /** Downloads the notes of [appVersion] in all app languages, as raw JSON for [ReleaseNotes.fromJson]. */
+    internal suspend fun fetchLocalizedReleaseNotes(appVersion: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                val version = releaseVersion(appVersion)
+                val text = withValidatedConnection(
+                    initialUrl = "https://github.com${GITHUB_RELEASE_DOWNLOAD_PATH_PREFIX}v$version/$RELEASE_NOTES_ASSET_NAME",
+                    policy = RedirectTargetPolicy.GITHUB_DOWNLOAD,
+                    userAgent = "dpi-mobile-android/$version",
+                    connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                    readTimeoutMs = READ_TIMEOUT_MS,
+                ) { connection ->
+                    val statusCode = connection.responseCode
+                    if (statusCode !in 200..299) {
+                        runCatching { connection.errorStream?.close() }
+                        error("$RELEASE_NOTES_ASSET_NAME download returned HTTP $statusCode")
+                    }
+                    readBoundedUtf8Text(connection, MAX_RESPONSE_BYTES, "Release notes exceeded size limit")
+                }
+                Result.success(text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Result.failure(e)
+            }
+        }
+
+    /** Downloads the English release page text of [appVersion] itself, not of the latest release. */
     internal suspend fun fetchReleaseNotes(appVersion: String): Result<String> = withContext(Dispatchers.IO) {
         try {
             val version = releaseVersion(appVersion)
