@@ -1,25 +1,21 @@
 name: Bug report
-description: Report a bug or connectivity issue in vdpi
+description: Report a bug or connectivity issue in DPI Mobile
 labels: ["bug"]
 body:
-  - type: dropdown
-    id: platform
+  - type: input
+    id: version
     attributes:
-      label: Platform
-      options:
-        - Windows
-        - macOS
-        - Linux
-        - Android
-        - iOS
+      label: DPI Mobile version
+      description: Shown at the bottom of the Settings tab.
+      placeholder: "e.g. v0.7.10"
     validations:
       required: true
 
   - type: input
-    id: version
+    id: device
     attributes:
-      label: vdpi version
-      placeholder: "e.g. v0.4.0"
+      label: Device and Android version
+      placeholder: "e.g. Pixel 8, Android 16"
     validations:
       required: true
 
@@ -45,7 +41,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Start vdpi with ...
+        1. Connect with ...
         2. Open ...
         3. Observe ...
     validations:
@@ -54,8 +50,8 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Diagnostics Report / Engine Logs
-      description: Paste output from `vdpi doctor` / console logs (desktop) or the 1-tap Diagnostics report (Android/iOS). Remove any private domains or IPs before submitting.
+      label: Diagnostics report / engine logs
+      description: Paste the report from the Diagnostics sheet or the engine console. Remove any private domains or IP addresses before submitting.
       render: text
     validations:
       required: false

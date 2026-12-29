@@ -141,7 +141,7 @@ val verifyNativeLibs = tasks.register("verifyNativeLibs") {
         if (missing.isNotEmpty()) {
             throw GradleException(
                 "Missing native JNI libraries for ABIs: ${missing.joinToString(", ")}. " +
-                    "Run android/scripts/build-native.sh first (the GitHub workflows do it automatically)."
+                    "Run android/scripts/build-native.sh first."
             )
         }
     }

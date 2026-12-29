@@ -76,7 +76,7 @@ no accounts — the tunnel runs entirely on your device.
 
 ## Supported languages
 
-The UI is **fully translated into 107 locales** (378 strings each, including
+The UI is **fully translated into 107 locales** (401 strings each, including
 in-app update and auto-probe flows). The app follows your system language by
 default, and any language can also be picked manually in Settings
 (flag icon, searchable bottom sheet).
@@ -123,7 +123,7 @@ and compare with the hash in `SHA256SUMS.txt`.
 Prerequisites:
 
 - **JDK 17** (Temurin recommended)
-- **Android SDK** platform 36 + build-tools 36, and **NDK 27.2.12479018**
+- **Android SDK** platform 36 + build-tools 36, and **NDK r27**
 - **Rust** stable with targets `aarch64-linux-android`,
   `armv7-linux-androideabi`, `x86_64-linux-android`
 - **cargo-ndk**: `cargo install cargo-ndk --locked`
@@ -137,9 +137,9 @@ Prerequisites:
 
 # 2) Build the app
 cd android
-./gradlew :app:assembleDebug                    # debug APK (applicationIdSuffix .debug)
-./gradlew :app:lintDebug :app:testDebugUnitTest # lint + unit tests
-./gradlew :app:assembleRelease                  # release build
+./gradlew :app:assembleGithubDebug                          # debug APK (applicationIdSuffix .debug)
+./gradlew :app:lintGithubDebug :app:testGithubDebugUnitTest # lint + unit tests
+./gradlew :app:assembleGithubRelease                        # release build
 ```
 
 Release signing (optional, for your own key):
@@ -149,11 +149,12 @@ export VDPI_KEYSTORE_PATH=/path/to/your-release.jks
 export VDPI_KEYSTORE_PASSWORD=...
 export VDPI_KEY_ALIAS=...
 export VDPI_KEY_PASSWORD=...
-./gradlew :app:assembleRelease
+./gradlew :app:assembleGithubRelease
 ```
 
 Without these variables the release build falls back to debug signing.
-Outputs land in `android/app/build/outputs/apk/{debug,release}/`.
+Outputs land in `android/app/build/outputs/apk/github/{debug,release}/`. The
+`fdroid` flavor (`assembleFdroidRelease`) is the same app without the in-app updater.
 
 ## Project layout
 
@@ -161,7 +162,7 @@ Outputs land in `android/app/build/outputs/apk/{debug,release}/`.
 android/        Android app (Kotlin / Jetpack Compose) + Gradle project
 android/native  Rust JNI bridge (dpi-mobile-android)
 core/           Rust DPI engine crates (from Vuln-Inc/vdpi)
-.github/        Issue templates + composite native-build action
+.github/        Issue templates
 docs/screenshots/  README screenshots
 ```
 
@@ -265,7 +266,7 @@ yok — tünel tamamen cihazınızda çalışır.
 
 ## Desteklenen diller
 
-Arayüz **107 dile tam olarak çevrilidir** (her dilde 378 metin; uygulama içi
+Arayüz **107 dile tam olarak çevrilidir** (her dilde 401 metin; uygulama içi
 güncelleme ve otomatik prob akışları dahil). Uygulama varsayılan olarak
 sistem dilinizi izler; herhangi bir dil Ayarlar'dan elle de seçilebilir
 (bayrak simgesi, aranabilir alt sayfa).
@@ -311,7 +312,7 @@ Sonucu `SHA256SUMS.txt` içindeki değerle karşılaştırın.
 Gereksinimler:
 
 - **JDK 17** (Temurin önerilir)
-- **Android SDK** platform 36 + build-tools 36 ve **NDK 27.2.12479018**
+- **Android SDK** platform 36 + build-tools 36 ve **NDK r27**
 - `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`
   hedefleriyle **Rust** stable
 - **cargo‑ndk**: `cargo install cargo-ndk --locked`
@@ -325,9 +326,9 @@ Gereksinimler:
 
 # 2) Uygulamayı derleyin
 cd android
-./gradlew :app:assembleDebug                    # debug APK (.debug ekiyle)
-./gradlew :app:lintDebug :app:testDebugUnitTest # lint + birim testleri
-./gradlew :app:assembleRelease                  # sürüm derlemesi
+./gradlew :app:assembleGithubDebug                          # debug APK (.debug ekiyle)
+./gradlew :app:lintGithubDebug :app:testGithubDebugUnitTest # lint + birim testleri
+./gradlew :app:assembleGithubRelease                        # sürüm derlemesi
 ```
 
 Sürüm imzalama (isteğe bağlı, kendi anahtarınızla):
@@ -337,11 +338,12 @@ export VDPI_KEYSTORE_PATH=/path/to/your-release.jks
 export VDPI_KEYSTORE_PASSWORD=...
 export VDPI_KEY_ALIAS=...
 export VDPI_KEY_PASSWORD=...
-./gradlew :app:assembleRelease
+./gradlew :app:assembleGithubRelease
 ```
 
 Bu değişkenler yoksa sürüm derlemesi debug imzasına düşer. Çıktılar
-`android/app/build/outputs/apk/{debug,release}/` altına gelir.
+`android/app/build/outputs/apk/github/{debug,release}/` altına gelir. `fdroid`
+türü (`assembleFdroidRelease`) aynı uygulamanın uygulama içi güncelleyicisiz halidir.
 
 ## Proje yapısı
 
@@ -349,7 +351,7 @@ Bu değişkenler yoksa sürüm derlemesi debug imzasına düşer. Çıktılar
 android/        Android uygulaması (Kotlin / Jetpack Compose) + Gradle projesi
 android/native  Rust JNI köprüsü (dpi-mobile-android)
 core/           Rust DPI motoru paketleri (Vuln-Inc/vdpi'den)
-.github/        Issue şablonları + birleşik native derleme eylemi
+.github/        Issue şablonları
 docs/screenshots/  README ekran görüntüleri
 ```
 

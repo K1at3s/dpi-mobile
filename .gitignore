@@ -17,30 +17,13 @@ android/release.local.properties
 android/app/src/main/jniLibs/
 *.apk
 *.aab
+
+# Keys, certificates and secrets
 *.jks
 *.keystore
-
-# iOS build outputs
-ios/Vdpi.xcodeproj/
-ios/Frameworks/
-*.ipa
-*.xcarchive
 *.p12
-*.mobileprovision
+*.pem
 *.cer
-*.xcuserstate
-*.dSYM
-DerivedData/
-
-# Desktop GUI build outputs
-desktop/src-tauri/target/
-desktop/src-tauri/gen/
-desktop/src-tauri/binaries/
-desktop/src-tauri/resources/
-desktop/ui/node_modules/
-desktop/ui/dist/
-desktop/flatpak/stage/
-desktop/flatpak/build-dir/
-desktop/flatpak/repo/
-desktop/flatpak/.flatpak-builder/
-*.flatpak
+*.mobileprovision
+.env
+.env.*
