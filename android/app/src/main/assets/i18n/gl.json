@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Modo",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Modos de vidro, perfís, importación/exportación de copias de seguridade cifradas \n• Conexión automática de arranque, ligazón profunda QS, mellor mapeo de erros \n• Busca/exportación de rexistros, proba de conectividade, i18n 106 locais \n• Widget/widget de detalles, pausa de notificación/reconectar",
   "crashLogCleared": "Borrouse o rexistro de fallos",
   "customDohLabel": "DoH personalizado",
   "desyncComboLabel": "Combo",

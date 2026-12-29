@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Moda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glass načini, profili, uvoz/izvoz šifrirane varnostne kopije \n• Samodejna povezava pri zagonu, globoka povezava QS, boljše preslikavo napak \n• Iskanje/izvoz dnevnika, preizkus povezljivosti, jeziki i18n 106 \n• Pripomoček/podroben pripomoček, premor obvestila/ponovna povezava",
   "crashLogCleared": "Dnevnik zrušitev je počiščen",
   "customDohLabel": "po meri DoH",
   "desyncComboLabel": "Kombinacija",

@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Móda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Režimy skla, profily, import/export šifrovaných záloh \n• Automatické pripojenie zavádzania, priame prepojenie QS, lepšie mapovanie chýb \n• Vyhľadávanie/export denníka, test pripojenia, miestne nastavenia i18n 106 \n• Miniaplikácia miniaplikácií/podrobností, pozastavenie upozornení/opätovné pripojenie",
   "crashLogCleared": "Denník zlyhaní bol vymazaný",
   "customDohLabel": "vlastné DoH",
   "desyncComboLabel": "Kombinácia",

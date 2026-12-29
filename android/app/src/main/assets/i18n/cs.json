@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPvch",
   "changeKeyMode": "Móda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Režimy skla, profily, import/export šifrovaných záloh \n• Automatické připojení spouštění, přímé spojení QS, lepší mapování chyb \n• Vyhledávání/export protokolu, test připojení, národní prostředí i18n 106 \n• Widget/detail widget, pozastavení/znovu připojení upozornění",
   "crashLogCleared": "Protokol o selhání byl vymazán",
   "customDohLabel": "vlastní DoH",
   "desyncComboLabel": "Kombinace",

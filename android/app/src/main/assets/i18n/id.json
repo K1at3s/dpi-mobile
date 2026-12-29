@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPvch",
   "changeKeyMode": "Modus",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Mode kaca, profil, impor/ekspor cadangan terenkripsi \n• Koneksi otomatis boot, tautan dalam QS, pemetaan kesalahan yang lebih baik \n• Log pencarian/ekspor, tes konektivitas, i18n 106 lokal \n• Widget/widget detail, jeda/sambungan notifikasi",
   "crashLogCleared": "Log kerusakan dihapus",
   "customDohLabel": "DoH kustom",
   "desyncComboLabel": "Kombo",

@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Tila",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Lasitilat, profiilit, salatun varmuuskopion tuonti/vienti \n• Automaattinen käynnistysyhteys, QS-syvälinkki, parempi virhekartoitus \n• Lokin haku/vienti, yhteystesti, i18n 106 -paikat \n• Widget/tietowidget, ilmoitustauko/yhteys uudelleen",
   "crashLogCleared": "Kaatumisloki tyhjennetty",
   "customDohLabel": "mukautettu DoH",
   "desyncComboLabel": "Yhdistelmä",

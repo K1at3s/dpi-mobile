@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mòd",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Mòd vè, pwofil, enpòte/ekspòtasyon backup chiffres \n• Bòt oto-konekte, QS gwo lyen, pi bon kat erè \n• Log rechèch/ekspòtasyon, tès koneksyon, i18n 106 lokal yo \n• Widget/detay widget, notifikasyon pran poz/rekonekte",
   "crashLogCleared": "Jounal aksidan efase",
   "customDohLabel": "DoH koutim",
   "desyncComboLabel": "Konbo",

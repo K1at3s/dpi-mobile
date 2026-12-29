@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mood",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Klaasirežiimid, profiilid, krüptitud varukoopiate import/eksport \n• Alglaadimise automaatne ühendamine, QS-i süvalink, parem veakaardistus \n• Logi otsing/eksport, ühenduvuse test, i18n 106 lokaadid \n• Vidin/üksikasjade vidin, teavituspaus/taasühendamine",
   "crashLogCleared": "Krahhilogi kustutati",
   "customDohLabel": "kohandatud DoH",
   "desyncComboLabel": "Kombo",

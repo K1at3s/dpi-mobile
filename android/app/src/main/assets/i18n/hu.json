@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Divat",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Üveg módok, profilok, titkosított biztonsági másolatok importálása/exportálása \n• Boot automatikus csatlakozás, QS mélyhivatkozás, jobb hibaleképezés \n• Naplókeresés/exportálás, kapcsolódási teszt, i18n 106 locales \n• Widget/részlet widget, értesítési szünet/újracsatlakozás",
   "crashLogCleared": "Összeomlási napló törölve",
   "customDohLabel": "egyedi DoH",
   "desyncComboLabel": "Kombó",

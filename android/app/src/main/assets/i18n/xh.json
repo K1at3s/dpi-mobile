@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Imo",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Iimowudi zeglasi, iinkangeleko, ikopi efihliweyo yokungenisa/ukuthumela ngaphandle \n• Uqhagamshelo ngokuzenzekelayo, ikhonkco elinzulu le-QS, imephu yempazamo engcono \n• Ukukhangela kwelogi / ukuthumela ngaphandle, uvavanyo loqhagamshelwano, i-i18n 106 iindawo \n• Iwijethi/iwijethi yeenkcukacha, unqumamo lwesaziso/uqhagamshele kwakhona",
   "crashLogCleared": "Ilog yokungqubana isusiwe",
   "customDohLabel": "i-DoH eyenziwe ngokwezifiso",
   "desyncComboLabel": "Ikombo",

@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "モード",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glass モード、プロファイル、暗号化されたバックアップのインポート/エクスポート\n • ブート自動接続、QS ディープリンク、より優れたエラー マッピング\n • ログの検索/エクスポート、接続テスト、i18n 106 ロケール\n • ウィジェット/詳細ウィジェット、通知の一時停止/再接続",
   "crashLogCleared": "クラッシュログがクリアされました",
   "customDohLabel": "カスタムDoH",
   "desyncComboLabel": "コンボ",

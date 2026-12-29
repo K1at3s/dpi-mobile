@@ -25,7 +25,9 @@ import com.k1at3s.dpimobile.data.SettingsRepository
 import com.k1at3s.dpimobile.data.SplitTunnelMode
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
+import com.k1at3s.dpimobile.data.ReleaseNoteLine
 import com.k1at3s.dpimobile.data.UpdateChecker
+import com.k1at3s.dpimobile.data.parseReleaseNotes
 import com.k1at3s.dpimobile.data.UpdateDownloadException
 import com.k1at3s.dpimobile.data.UpdateDownloadFailureReason
 import com.k1at3s.dpimobile.data.DpiMobileSettings
@@ -75,6 +77,12 @@ import java.net.Socket
 import java.net.URI
 import java.util.Locale
 import kotlin.math.roundToInt
+
+sealed interface ReleaseNotesState {
+    data object Loading : ReleaseNotesState
+    data class Ready(val lines: List<ReleaseNoteLine>) : ReleaseNotesState
+    data object Unavailable : ReleaseNotesState
+}
 
 data class InstalledAppItem(
     val packageName: String,
@@ -591,6 +599,10 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     val engineVersion: String = BuildConfig.VERSION_NAME
     val appVersion: String = BuildConfig.VERSION_NAME
 
+    private val _releaseNotes = MutableStateFlow<ReleaseNotesState>(ReleaseNotesState.Loading)
+    val releaseNotes: StateFlow<ReleaseNotesState> = _releaseNotes.asStateFlow()
+    private var releaseNotesJob: Job? = null
+
     private val _uiState = MutableStateFlow(DpiMobileUiState(appVersion = BuildConfig.VERSION_NAME))
     val uiState: StateFlow<DpiMobileUiState> = _uiState.asStateFlow()
 
@@ -655,6 +667,8 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         loadInstalledApps()
         observeThroughput()
     observeStageTimeline()
+        // Runs before the update check, which replaces the cached release the notes may come from.
+        if (BuildConfig.ENABLE_SELF_UPDATE) loadReleaseNotes()
         checkForUpdates(manual = false)
         viewModelScope.launch {
             var prevPhase: TunnelPhase? = null
@@ -668,6 +682,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                                 // Retry silent update check once the tunnel comes up in case
                                 // the cold-start check failed while offline or before VPN start.
                                 checkForUpdates(manual = false)
+                                if (BuildConfig.ENABLE_SELF_UPDATE) loadReleaseNotes()
                             }
                             val current = repo.current()
                             if (tunnelPhase.value == TunnelPhase.CONNECTED) {
@@ -811,6 +826,27 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         val normA = UpdateChecker.normalizeVersionTag(a)
         val normB = UpdateChecker.normalizeVersionTag(b)
         return normA.isNotEmpty() && normA.equals(normB, ignoreCase = true)
+    }
+
+    /**
+     * Loads the "What's new" text of the installed version: the saved copy, then the notes that came
+     * with the update offer, then GitHub. A failed download is tried again on the next call.
+     */
+    fun loadReleaseNotes() {
+        if (_releaseNotes.value is ReleaseNotesState.Ready || releaseNotesJob?.isActive == true) return
+        releaseNotesJob = viewModelScope.launch {
+            _releaseNotes.value = ReleaseNotesState.Loading
+            val version = UpdateChecker.releaseVersion(appVersion)
+            val saved = repo.savedReleaseNotes(version)
+            val notes = saved
+                ?: repo.decodeCachedUpdate(repo.currentUpdateCache().cachedUpdateJson)
+                    ?.takeIf { isSameVersion(it.latestVersion, version) }
+                    ?.releaseNotes?.takeIf { it.isNotBlank() }
+                ?: UpdateChecker.fetchReleaseNotes(version).getOrNull()
+            val lines = parseReleaseNotes(notes.orEmpty())
+            _releaseNotes.value = if (lines.isEmpty()) ReleaseNotesState.Unavailable else ReleaseNotesState.Ready(lines)
+            if (saved == null && notes != null && lines.isNotEmpty()) repo.saveReleaseNotes(version, notes)
+        }
     }
 
     fun checkForUpdates(manual: Boolean = false) {

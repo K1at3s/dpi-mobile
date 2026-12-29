@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPvch",
   "changeKeyMode": "Moda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Modalità Glass, profili, importazione/esportazione di backup crittografati \n• Connessione automatica all'avvio, collegamento diretto QS, migliore mappatura degli errori \n• Ricerca/esportazione di registri, test di connettività, versioni locali i18n 106 \n• Widget/widget dettagli, pausa/riconnessione notifiche",
   "crashLogCleared": "Registro degli arresti anomali cancellato",
   "customDohLabel": "DoH personalizzato",
   "desyncComboLabel": "Combinato",

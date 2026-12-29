@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPv4",
   "changeKeyMode": "Mod",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Cam modları, profiller, şifreli yedek içe/dışa aktarma\n• Açılışta otomatik bağlanma, hızlı ayar kısayolu, daha iyi hata eşleme\n• Günlük arama/dışa aktarma, bağlantı testi, 106 dil\n• Widget/detay widget'ı, bildirim duraklatma/yeniden bağlanma",
   "crashLogCleared": "Çökme günlüğü temizlendi",
   "customDohLabel": "özel DoH",
   "desyncComboLabel": "Kombo",

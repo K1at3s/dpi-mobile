@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Qaabka",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "Qaababka dhalooyinka, profiles, soo dejinta/dhoofinta xogta sir ah \n• Isku xidhka tooska ah, QS- qoto dheer, khariidaynta khaladka ka fiican \n• Log search/Dhoofinta, Tijaabada isku xidhka, i18n 106 maxaliga ah \n• Widget/faahfaahin widget, ogeysiis hakad/dib u xirid",
   "crashLogCleared": "Diiwaanka shilalka waa la nadiifiyay",
   "customDohLabel": "DoH caado",
   "desyncComboLabel": "Isku-dar",

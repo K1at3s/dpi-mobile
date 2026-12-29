@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mode",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Modes de vidre, perfils, importació/exportació de còpies de seguretat xifrades \n• Connexió automàtica d'arrencada, enllaç profund QS, millor mapeig d'errors \n• Cerca/exportació de registres, prova de connectivitat, i18n 106 locals \n• Giny de widget/detall, pausa/reconnexió de notificacions",
   "crashLogCleared": "S'ha esborrat el registre d'errors",
   "customDohLabel": "DoH personalitzat",
   "desyncComboLabel": "Combinat",

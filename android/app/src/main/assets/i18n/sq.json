@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvç",
   "changeKeyMode": "Modalitet",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Mënyrat e xhamit, profilet, import/eksporti i rezervave të koduara \n• Lidhja automatike e nisjes, lidhje e thellë QS, harta më e mirë e gabimeve \n• Kërkimi/eksportimi i regjistrave, testi i lidhjes, lokalitetet i18n 106 \n• Miniaplikacioni/miniaplikacioni i detajeve, pauza/rilidhja e njoftimit",
   "crashLogCleared": "Regjistri i aksidenteve u pastrua",
   "customDohLabel": "DoH i personalizuar",
   "desyncComboLabel": "Kombinim",

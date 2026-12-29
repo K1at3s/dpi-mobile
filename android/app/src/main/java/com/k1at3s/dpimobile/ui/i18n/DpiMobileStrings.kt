@@ -344,7 +344,6 @@ class DpiMobileStrings internal constructor(
     val labelGitHubRepo: String = values["labelGitHubRepo"] ?: ""
     val labelChangelog: String = values["labelChangelog"] ?: "What's new"
     val subtitleChangelog: String = values["subtitleChangelog"] ?: "Recent changes in this build"
-    val changelogBody: String = values["changelogBody"] ?: "• Glass modes, profiles, encrypted backup import/export\n• Boot auto-connect, QS deep-link, better error mapping\n• Log search/export, connectivity test, i18n 106 locales\n• Widget/detail widget, notification pause/reconnect"
     val feedbackVpnPermissionDenied: String = values["feedbackVpnPermissionDenied"] ?: ""
     val feedbackVpnPermissionRequired: String = values["feedbackVpnPermissionRequired"] ?: ""
     val feedbackExportSerializeFailed: String = values["feedbackExportSerializeFailed"] ?: ""
@@ -1214,7 +1213,6 @@ val EnglishStrings = DpiMobileStrings(
         "tplUpdateVerifiedSubtitle" to "Verified · {version}",
         "labelChangelog" to "What's new",
         "subtitleChangelog" to "Recent changes in this build",
-        "changelogBody" to "• Glass modes, profiles, encrypted backup import/export\n• Boot auto-connect, QS deep-link, better error mapping\n• Log search/export, connectivity test, i18n 106 locales\n• Widget/detail widget, notification pause/reconnect",
         "importEncryptedBackup" to "Encrypted backup: enter password in encrypted import",
         "tplFastestDns" to "Fastest: {name} ({ms} ms)",
         "tplSpeedHistory" to "1m {one}  •  5m {five}  •  15m {fifteen}",
@@ -1615,7 +1613,6 @@ val TurkishStrings = DpiMobileStrings(
         "tplUpdateVerifiedSubtitle" to "Doğrulandı · {version}",
         "labelChangelog" to "Yenilikler",
         "subtitleChangelog" to "Bu sürümdeki son değişiklikler",
-        "changelogBody" to "• Cam modları, profiller, şifreli yedek içe/dışa aktarma\n• Açılışta otomatik bağlanma, hızlı ayar kısayolu, daha iyi hata eşleme\n• Günlük arama/dışa aktarma, bağlantı testi, 106 dil\n• Widget/detay widget'ı, bildirim duraklatma/yeniden bağlanma",
         "importEncryptedBackup" to "Şifreli yedek: şifreli içe aktarmada parolayı gir",
         "actionExport" to "Dışa Aktar",
         "logsFilterHint" to "Günlükleri filtrele",

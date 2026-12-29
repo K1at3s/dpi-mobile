@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mada",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Stiklo režimai, profiliai, šifruotų atsarginių kopijų importas/eksportas \n• Įkrovos automatinis prisijungimas, QS gilioji nuoroda, geresnis klaidų atvaizdavimas \n• Žurnalų paieška/eksportavimas, ryšio testas, i18n 106 lokalės \n• Valdiklis / išsamios informacijos valdiklis, pranešimo pristabdymas / pakartotinis prisijungimas",
   "crashLogCleared": "Trikčių žurnalas išvalytas",
   "customDohLabel": "naudotojo DoH",
   "desyncComboLabel": "Kombinuotas",

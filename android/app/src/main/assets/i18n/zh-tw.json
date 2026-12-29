@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPv4",
   "changeKeyMode": "模式",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• 玻璃模式、配置文件、加密備份導入/導出\n• 開機自動連接、QS 深度連結、更佳錯誤映射\n• 日誌搜尋/導出、連接測試、國際化 106 個語系\n• 小工具/詳細小工具、通知暫停/重新連接",
   "crashLogCleared": "崩潰日誌已清除",
   "customDohLabel": "自訂 DoH",
   "desyncComboLabel": "組合",

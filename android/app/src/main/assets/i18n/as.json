@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "মোড",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "গ্লাছ ধৰণ, আলেখ্যন, ইনক্ৰিপ্ট কৰা বেকআপ আমদানি/ৰপ্তানি \nবুট স্বয়ং-সংযোগ, QS ডিপ-লিংক, উন্নত ভুল মেপিং \n• লগ সন্ধান/ৰপ্তানি, সংযোগ পৰীক্ষা, i18n 106 লোকেল \n• ৱিজেট/বিৱৰণ ৱিজেট, অধিসূচনা বিৰতি/পুনৰ সংযোগ",
   "crashLogCleared": "ক্ৰেচ লগ ক্লিয়াৰ কৰা হৈছে",
   "customDohLabel": "কাষ্টম DoH",
   "desyncComboLabel": "কম্বো",

@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPvch",
   "changeKeyMode": "tilstand",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glastilstande, profiler, krypteret backup import/eksport \n• Boot auto-connect, QS deep-link, bedre fejlkortlægning \n• Logsøgning/eksport, tilslutningstest, i18n 106-lokaliteter \n• Widget/detaljewidget, meddelelsespause/genopret forbindelse",
   "crashLogCleared": "Crash-log blev ryddet",
   "customDohLabel": "tilpasset DoH",
   "desyncComboLabel": "Kombi",

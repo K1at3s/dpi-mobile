@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Modă",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Moduri de sticlă, profiluri, import/export de rezervă criptate \n• Conectare automată de pornire, link profund QS, mapare mai bună a erorilor \n• Căutare/export în jurnal, test de conectivitate, i18n 106 locale \n• Widget/widget de detaliu, pauza de notificare/reconectare",
   "crashLogCleared": "Jurnalul de blocare a fost șters",
   "customDohLabel": "DoH personalizat",
   "desyncComboLabel": "Combinație",

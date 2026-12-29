@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Modus",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glass-modi, profielen, gecodeerde back-upimport/export \n• Auto-connect bij opstarten, QS deep-link, betere fouttoewijzing \n• Log zoeken/exporteren, connectiviteitstest, i18n 106 landinstellingen \n• Widget/detailwidget, melding pauzeren/opnieuw verbinden",
   "crashLogCleared": "Crashlog gewist",
   "customDohLabel": "aangepaste DoH",
   "desyncComboLabel": "Combinatie",

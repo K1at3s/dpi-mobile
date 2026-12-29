@@ -171,6 +171,7 @@ docs/screenshots/  README screenshots
 - `android:allowBackup="false"`, cleartext traffic disabled
 - In-app updates are restricted to an HTTPS host allowlist and verified
   against `SHA256SUMS.txt` before the installer is launched
+- "What's new" loads the installed version's release notes from the GitHub API
 - Split tunneling uses a launcher-intent `<queries>` block instead of
   `QUERY_ALL_PACKAGES`
 - Camera access is requested only to scan a profile QR code
@@ -358,6 +359,7 @@ docs/screenshots/  README ekran görüntüleri
 - `android:allowBackup="false"`, düz metin (cleartext) trafik devre dışı
 - Uygulama içi güncellemeler bir HTTPS ana makine allowlist'iyle sınırlanır ve
   kurucu başlatılmadan önce `SHA256SUMS.txt` ile doğrulanır
+- "Yenilikler", kurulu sürümün notlarını GitHub API'sinden yükler
 - Bölünmüş tünel, `QUERY_ALL_PACKAGES` yerine başlatıcı‑niyetli bir `<queries>`
   bloğu kullanır
 - Kamera izni yalnızca profil QR kodu taranırken istenir

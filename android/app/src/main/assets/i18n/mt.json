@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mod",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Modi tal-ħġieġ, profili, importazzjoni/esportazzjoni ta 'backup encrypted \n• Boot auto-connect, QS deep-link, immappjar aħjar tal-iżbalji \n• Tfittxija/esportazzjoni log, test tal-konnettività, i18n 106 locales \n• Widget/dettall widget, notifika nieqaf/reconnect",
   "crashLogCleared": "Ir-reġistru tal-ħabta mneħħa",
   "customDohLabel": "DoH personalizzat",
   "desyncComboLabel": "Kombinazzjoni",

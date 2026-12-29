@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Wize",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glêsmodi, profilen, kriptografearre backup ymport/eksport • Boot auto-ferbining, QS djippe-link, bettere flatermap • Log sykjen/eksport, ferbine test, i18n 106 lokaasjes • Widget/detail widget, notifikaasje pause/werferbining",
   "crashLogCleared": "Crash log wiske",
   "customDohLabel": "oanpaste DoH",
   "desyncComboLabel": "Kombinatie",

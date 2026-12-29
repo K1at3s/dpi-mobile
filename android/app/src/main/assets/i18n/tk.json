@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Moda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Aýna reesimleri, profiller, şifrlenen ätiýaçlyk import / eksport \n• Awto-birikdirmäni başlaň, QS çuňňur baglanyşyk, has gowy ýalňyşlyk kartasy \n• Gözleg / eksport, birikme synagy, i18n 106 ýerli \n• Widget / jikme-jik widjet, habarnamanyň pauza / täzeden birikdirilmegi",
   "crashLogCleared": "Awariýa gündeligi arassalandy",
   "customDohLabel": "ýörite DoH",
   "desyncComboLabel": "Kombinasiýa",

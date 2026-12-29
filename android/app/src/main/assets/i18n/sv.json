@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Läge",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glaslägen, profiler, krypterad backup-import/export \n• Boot auto-connect, QS djuplänk, bättre felmappning \n• Loggsökning/export, anslutningstest, i18n 106-lokaler \n• Widget/detaljwidget, aviseringspaus/återanslut",
   "crashLogCleared": "Kraschloggen rensad",
   "customDohLabel": "anpassad DoH",
   "desyncComboLabel": "Kombi",

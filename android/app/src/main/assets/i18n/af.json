@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPvch",
   "changeKeyMode": "Modus",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glasmodusse, profiele, geïnkripteer rugsteun invoer/uitvoer \n• Selflaai outomatiese verbinding, QS diepskakel, beter foutkartering \n• Logsoektog/uitvoer, verbindingstoets, i18n 106-lokale \n• Widget/detail widget, kennisgewing pouse/herkoppel",
   "crashLogCleared": "Omvallogboek is skoongemaak",
   "customDohLabel": "pasgemaakte DoH",
   "desyncComboLabel": "Kombinasie",

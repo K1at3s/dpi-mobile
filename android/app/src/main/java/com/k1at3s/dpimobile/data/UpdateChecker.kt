@@ -73,6 +73,10 @@ private data class GitHubLatestRelease(
 object UpdateChecker {
     private const val LATEST_RELEASE_API_URL =
         "https://api.github.com/repos/K1at3s/dpi-mobile/releases/latest"
+    private const val RELEASE_BY_TAG_API_URL =
+        "https://api.github.com/repos/K1at3s/dpi-mobile/releases/tags/v"
+    private const val RELEASE_PAGE_URL =
+        "https://github.com/K1at3s/dpi-mobile/releases/tag/v"
     private const val FALLBACK_RELEASE_PAGE_URL =
         "https://github.com/K1at3s/dpi-mobile/releases/latest"
     private const val GITHUB_API_HOST = "api.github.com"
@@ -437,6 +441,47 @@ object UpdateChecker {
         }
     }
 
+    private suspend fun fetchRelease(apiUrl: String, userAgent: String): GitHubLatestRelease {
+        val bodyText = withValidatedConnection(
+            initialUrl = apiUrl,
+            policy = RedirectTargetPolicy.GITHUB_API,
+            userAgent = userAgent,
+            connectTimeoutMs = CONNECT_TIMEOUT_MS,
+            readTimeoutMs = READ_TIMEOUT_MS,
+            extraHeaders = mapOf(
+                "Accept" to "application/vnd.github+json",
+                "X-GitHub-Api-Version" to "2022-11-28",
+            ),
+        ) { connection ->
+            val statusCode = connection.responseCode
+            if (statusCode !in 200..299) {
+                runCatching { connection.errorStream?.close() }
+                error("GitHub API returned HTTP $statusCode")
+            }
+            readBoundedUtf8Text(connection, MAX_RESPONSE_BYTES, "Release payload exceeded size limit")
+        }
+        return json.decodeFromString(GitHubLatestRelease.serializer(), bodyText)
+    }
+
+    /** "0.7.9" for "v0.7.9" and "0.7.9-debug". */
+    internal fun releaseVersion(appVersion: String): String =
+        normalizeVersionTag(appVersion).substringBefore('-')
+
+    fun releasePageUrl(appVersion: String): String = RELEASE_PAGE_URL + releaseVersion(appVersion)
+
+    /** Downloads the release notes of [appVersion] itself, not of the latest release. */
+    internal suspend fun fetchReleaseNotes(appVersion: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val version = releaseVersion(appVersion)
+            val release = fetchRelease(RELEASE_BY_TAG_API_URL + version, "dpi-mobile-android/$version")
+            Result.success(release.body.orEmpty())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun checkLatestRelease(currentVersion: String): ReleaseUpdateInfo? =
         fetchLatestReleaseResult(currentVersion).getOrNull()
 
@@ -445,27 +490,7 @@ object UpdateChecker {
     ): Result<ReleaseUpdateInfo?> = withContext(Dispatchers.IO) {
         val userAgent = "dpi-mobile-android/${normalizeVersionTag(currentVersion).ifEmpty { "0.0.0" }}"
         try {
-            val extraHeaders = mapOf(
-                "Accept" to "application/vnd.github+json",
-                "X-GitHub-Api-Version" to "2022-11-28",
-            )
-            val bodyText = withValidatedConnection(
-                initialUrl = LATEST_RELEASE_API_URL,
-                policy = RedirectTargetPolicy.GITHUB_API,
-                userAgent = userAgent,
-                connectTimeoutMs = CONNECT_TIMEOUT_MS,
-                readTimeoutMs = READ_TIMEOUT_MS,
-                extraHeaders = extraHeaders,
-            ) { connection ->
-                val statusCode = connection.responseCode
-                if (statusCode !in 200..299) {
-                    runCatching { connection.errorStream?.close() }
-                    error("GitHub API returned HTTP $statusCode")
-                }
-                readBoundedUtf8Text(connection, MAX_RESPONSE_BYTES, "Release payload exceeded size limit")
-            }
-
-            val release = json.decodeFromString(GitHubLatestRelease.serializer(), bodyText)
+            val release = fetchRelease(LATEST_RELEASE_API_URL, userAgent)
             if (release.draft || release.prerelease) {
                 return@withContext Result.success(null)
             }

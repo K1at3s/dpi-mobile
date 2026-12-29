@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Modh",
   "changeKeyQuic": "WHO",
-  "changelogBody": "• Modhan glainne, pròifilean, in-mhalairt/às-mhalairt cùl-taic crioptaichte \n• Boot fèin-cheangal, QS domhainn-cheangal, mapadh mearachd nas fheàrr \n• Lorg logaichean/às-mhalairt, deuchainn ceangail, i18n 106 locales \n• Widget / mion-fhiosrachadh widget, stad fios / ath-cheangal",
   "crashLogCleared": "Log tubaist air a ghlanadh",
   "customDohLabel": "àbhaisteach DoH",
   "desyncComboLabel": "Combo",

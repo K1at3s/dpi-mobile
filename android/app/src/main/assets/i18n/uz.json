@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Moda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Shisha rejimlari, profillar, shifrlangan zaxira import/eksport \n• Avtomatik yuklash, QS chuqur ulanishi, xatolarni yaxshiroq xaritalash \n• Jurnalni qidirish/eksport qilish, ulanish testi, i18n 106 tillari \n• Vidjet/tafsilot vidjeti, bildirishnomalarni pauza qilish/qayta ulash",
   "crashLogCleared": "Nosozliklar jurnali tozalandi",
   "customDohLabel": "maxsus DoH",
   "desyncComboLabel": "Kombinatsiya",

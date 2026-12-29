@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mode",
   "changeKeyQuic": "WHO",
-  "changelogBody": "• Mga glass mode, profile, naka-encrypt na backup na import/export \n• I-boot ang auto-connect, QS deep-link, mas mahusay na pagmamapa ng error \n• Log search/export, connectivity test, i18n 106 locales \n• Widget/detalye widget, notification pause/muling kumonekta",
   "crashLogCleared": "Na-clear ang crash log",
   "customDohLabel": "pasadyang DoH",
   "desyncComboLabel": "Combo",

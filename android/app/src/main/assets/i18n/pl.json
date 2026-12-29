@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Moda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Tryby szkła, profile, import/eksport szyfrowanych kopii zapasowych \n• Automatyczne łączenie rozruchu, głębokie łącze QS, lepsze mapowanie błędów \n• Wyszukiwanie/eksport logów, test łączności, ustawienia regionalne i18n 106 \n• Widget/widżet szczegółowy, wstrzymanie/ponowne połączenie powiadomień",
   "crashLogCleared": "Dziennik awarii został wyczyszczony",
   "customDohLabel": "niestandardowy DoH",
   "desyncComboLabel": "Kombinacja",

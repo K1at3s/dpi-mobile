@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Imodi",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Amamodi engilazi, amaphrofayili, ukungenisa/ukuthekelisa kwekhophi yasenqolobaneni ebethelwe \n• Vula i-auto-connect, i-QS deep-link, imephu yephutha engcono \n• Ukusesha kwelogi/ukuthekelisa, ukuhlolwa kokuxhumana, i-i18n 106 izifunda \n• Iwijethi/iwijethi yemininingwane, ukumisa isikhashana kwesaziso/xhuma kabusha",
   "crashLogCleared": "Ilogi yokusaphazeka isuliwe",
   "customDohLabel": "DoH ngokwezifiso",
   "desyncComboLabel": "Ihlanganiso",

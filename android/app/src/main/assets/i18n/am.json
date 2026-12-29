@@ -71,7 +71,6 @@
   "changeKeyIpv4": "አይፒ ቪ 4",
   "changeKeyMode": "ፋሽን",
   "changeKeyQuic": "ኩዊክ",
-  "changelogBody": "• የመስታወት ሁነታዎች፣ መገለጫዎች፣ የተመሰጠረ መጠባበቂያ ማስመጣት/መላክ \n• ቡት በራስ-ግንኙነት፣ QS ጥልቅ-አገናኝ፣ የተሻለ የስህተት ካርታ \n• የሎግ ፍለጋ/መላክ፣የግንኙነት ሙከራ፣i18n 106 አከባቢዎች \n• መግብር/ዝርዝር መግብር፣ የማሳወቂያ ባለበት አቁም/እንደገና መገናኘት",
   "crashLogCleared": "የብልሽት ምዝግብ ማስታወሻ ጸድቷል።",
   "customDohLabel": "ብጁ DoH",
   "desyncComboLabel": "ጥምር",

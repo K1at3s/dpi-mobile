@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "ແຟຊັ່ນ",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• ໂໝດແກ້ວ, ໂປຣໄຟລ໌, ການນຳເຂົ້າ/ສົ່ງອອກສຳຮອງເຂົ້າລະຫັດໄວ້ \n• Boot auto-connect, QS deep-link, ແຜນທີ່ຄວາມຜິດພາດທີ່ດີກວ່າ \n• ບັນທຶກການຄົ້ນຫາ/ສົ່ງອອກ, ການທົດສອບການເຊື່ອມຕໍ່, i18n 106 locales \n• widget / widget ລາຍ​ລະ​ອຽດ​, ການ​ແຈ້ງ​ການ​ຢຸດ​ຊົ່ວ​ຄາວ / reconnect​",
   "crashLogCleared": "ບັນທຶກການຂັດຂ້ອງຖືກລຶບລ້າງແລ້ວ",
   "customDohLabel": "DoH ແບບສັ່ງທໍາພິເສດ",
   "desyncComboLabel": "ຄອມໂບ",

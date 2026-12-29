@@ -71,7 +71,6 @@
   "changeKeyIpv4": "ipvch",
   "changeKeyMode": "Chế độ",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Chế độ kính, cấu hình, nhập/xuất bản sao lưu được mã hóa \n• Tự động kết nối khởi động, liên kết sâu QS, ánh xạ lỗi tốt hơn \n• Tìm kiếm/xuất nhật ký, kiểm tra kết nối, i18n 106 ngôn ngữ \n• Tiện ích/tiện ích chi tiết, tạm dừng/kết nối lại thông báo",
   "crashLogCleared": "Đã xóa nhật ký sự cố",
   "customDohLabel": "DoH tùy chỉnh",
   "desyncComboLabel": "Gói",

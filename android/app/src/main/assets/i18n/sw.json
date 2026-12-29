@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mfumo",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Modi za kioo, wasifu, uingizaji/uhamishaji wa chelezo uliosimbwa kwa njia fiche \n• Anzisha-unganisha kiotomatiki, kiungo cha kina cha QS, upangaji bora wa hitilafu \n• Utafutaji wa kumbukumbu/hamisha nje, jaribio la muunganisho, lugha za i18n 106 \n• Wijeti/maelezo, kusitisha/unganisha tena arifa",
   "crashLogCleared": "Kumbukumbu ya kuacha kufanya kazi imefutwa",
   "customDohLabel": "DoH maalum",
   "desyncComboLabel": "Mchanganyiko",

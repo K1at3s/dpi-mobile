@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "모드",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glass 모드, 프로필, 암호화된 백업 가져오기/내보내기 \n• 부팅 자동 연결, QS 딥 링크, 향상된 오류 매핑 \n• 로그 검색/내보내기, 연결 테스트, i18n 106 로케일 \n• 위젯/상세 위젯, 알림 일시중지/재연결",
   "crashLogCleared": "충돌 로그가 삭제되었습니다.",
   "customDohLabel": "맞춤형 DoH",
   "desyncComboLabel": "콤보",

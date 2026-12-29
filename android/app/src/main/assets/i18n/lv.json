@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Režīms",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Stikla režīmi, profili, šifrētu dublējumkopiju importēšana/eksportēšana \n• Sāknēšanas automātiskā savienošana, QS dziļā saite, labāka kļūdu kartēšana \n• Žurnālu meklēšana/eksportēšana, savienojamības pārbaude, i18n 106 lokalizācijas \n• Logrīks/detaļu logrīks, paziņojumu pauze/atkārtota savienošana",
   "crashLogCleared": "Avāriju žurnāls ir notīrīts",
   "customDohLabel": "pielāgota DoH",
   "desyncComboLabel": "Komplekts",

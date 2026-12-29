@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvĉ",
   "changeKeyMode": "Reĝimo",
   "changeKeyQuic": "Monda Organizaĵo pri Sano",
-  "changelogBody": "• Vitraj modoj, profiloj, ĉifrita rezerva importo/eksporto \n• Lanĉu aŭtomatan konekton, QS-profundan ligon, pli bonan erarmapadon \n• Ensalutu serĉon/eksporton, konekteblecteston, i18n 106-lokojn \n• Fenestraĵo/detala fenestraĵo, sciigo paŭzo/rekonekti",
   "crashLogCleared": "Kraŝprotokolo forigita",
   "customDohLabel": "kutimo DoH",
   "desyncComboLabel": "Kombo",

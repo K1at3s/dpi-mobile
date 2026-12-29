@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPvch",
   "changeKeyMode": "Modus",
   "changeKeyQuic": "WHO",
-  "changelogBody": "• Glassmoduser, profiler, kryptert backup import/eksport \n• Boot auto-connect, QS deep-link, bedre feilkartlegging \n• Loggsøk/eksport, tilkoblingstest, i18n 106-lokaliteter \n• Widget/detalj-widget, varslingspause/koble til på nytt",
   "crashLogCleared": "Krasjloggen er tømt",
   "customDohLabel": "tilpasset DoH",
   "desyncComboLabel": "Combo",

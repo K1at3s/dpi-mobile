@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Moda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Şüşə rejimləri, profillər, şifrəli ehtiyat nüsxə idxal/ixrac\n• İşə düşmə avtomatik qoşulma, QS dərindən keçid, daha yaxşı xəta xəritəsi\n• Qeyd axtarışı/ixracı, əlaqə testi, i18n 106 dil variantı\n• Vidjet/ətraflı vidjet, bildiriş dayandırma/yenidən qoşulma",
   "crashLogCleared": "Çöküş jurnalı təmizləndi",
   "customDohLabel": "xüsusi DoH",
   "desyncComboLabel": "Kombinə",

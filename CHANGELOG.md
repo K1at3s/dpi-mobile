@@ -13,6 +13,7 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ### Fixed
 - Fixed connection history: ended sessions were not saved.
+- "What's new" in Settings showed the notes of a much older version. It now loads the release notes of the installed version from GitHub after each update and keeps them for offline use.
 - Saving, copying or importing a profile when 12 are already stored no longer deletes the last one. The app now says that the list is full.
 - Auto-Probe no longer reports a blocked host as a plain timeout when a busy device finishes the probe just after the deadline.
 

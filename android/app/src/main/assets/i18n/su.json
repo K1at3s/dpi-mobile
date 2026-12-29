@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Modus",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Mode kaca, profil, impor/ékspor cadangan énkripsi • Boot sambung otomatis, tautan jero QS, pametaan kasalahan langkung saé • Panalungtikan/ékspor log, tés konéktivitas, i18n 106 lokal • Widget/detail widget, jeda/notifikasi sambung deui",
   "crashLogCleared": "Log kacilakaan diberesihan",
   "customDohLabel": "DoH khusus",
   "desyncComboLabel": "Gabungan",

@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mokhoa",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Mefuta ea khalase, liprofaele, ho kenya/romelloa ka mokhoa o patiloeng \n• Boot auto-connect, QS deep-link, molemo oa ho etsa limmapa tsa liphoso \n• Log search/export, teko ea khokahanyo, libaka tsa i18n 106 \n• Widget/dintlha tsa widget, kgefutso ya tsebiso/hokela hape",
   "crashLogCleared": "Lenane la ho soahlamana le hlakotsoe",
   "customDohLabel": "DoH e ikhethileng",
   "desyncComboLabel": "Kopano",

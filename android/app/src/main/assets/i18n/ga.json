@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mód",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Modhanna gloine, próifílí, allmhairiú/easpórtáil cúltaca criptithe \n• Tosaithe uathoibríoch-nasc, QS domhain-nasc, mapáil earráid níos fearr \n• Cuardach logála/easpórtála, tástáil nascachta, i18n 106 locales \n• Giuirléid ghiuirléid / sonraí, sos fógra / athcheangail",
   "crashLogCleared": "Loga tuairteála glanta",
   "customDohLabel": "DoH saincheaptha",
   "desyncComboLabel": "Cóimhiotal",

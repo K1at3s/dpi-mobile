@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Modu",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Beira moduak, profilak, enkriptatutako babeskopien inportazioa/esportazioa \n• Abiarazi konektatu automatikoa, QS esteka sakona, erroreen mapa hobea \n• Erregistratu bilaketa/esportazioa, konektibitate-proba, i18n 106 lokalizazio \n• Widget/xehetasun widget, jakinarazpen eten/berriro konektatu",
   "crashLogCleared": "Garbitu da hutsegiteen erregistroa",
   "customDohLabel": "DoH pertsonalizatua",
   "desyncComboLabel": "Konbo",

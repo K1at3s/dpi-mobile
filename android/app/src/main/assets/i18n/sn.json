@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Fashoni",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Girazi modes, profiles, encrypted backup pinza/export \n• Boot auto-connect, QS deep-link, nani kukanganisa kukanganisa \n• Log yekutsvaga / kutumira kunze, test yekubatanidza, i18n 106 nzvimbo \n• Widget/detail widget, ziviso kumbomira/batanidzazve",
   "crashLogCleared": "Logi yakaparara yadzimwa",
   "customDohLabel": "DoH tsika",
   "desyncComboLabel": "Musanganiswa",

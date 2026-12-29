@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mode",
   "changeKeyQuic": "WHO",
-  "changelogBody": "• Mode kaca, profil, impor/ekspor serep sing dienkripsi \n• Sambungake otomatis boot, link jero QS, pemetaan kesalahan sing luwih apik \n• Log search / ekspor, test konektivitas, i18n 106 lokal \n• Widget / rinci widget, kabar ngaso / nyambung maneh",
   "crashLogCleared": "Log kacilakan dibusak",
   "customDohLabel": "adat DoH",
   "desyncComboLabel": "Kombo",

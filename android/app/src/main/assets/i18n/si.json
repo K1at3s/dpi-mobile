@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "මිත්‍රත්වය",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• වීදුරු මාදිලි, පැතිකඩ, සංකේතාත්මක උපස්ථ ආයාත/අපනයනය \n• Boot auto-connect, QS deep-link, වඩා හොඳ Error Mapping \n• ලොග් සෙවීම/අපනයනය, සම්බන්ධතා පරීක්ෂණය, i18n 106 ස්ථාන \n• විජට්/විස්තර විජට්, දැනුම්දීම් විරාමය/නැවත සම්බන්ධ කිරීම",
   "crashLogCleared": "බිඳ වැටීම් ලොගය හිස් කරන ලදී",
   "customDohLabel": "අභිරුචි DoH",
   "desyncComboLabel": "කොම්බෝ",

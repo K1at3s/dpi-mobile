@@ -128,8 +128,10 @@ import com.k1at3s.dpimobile.data.AppLanguage
 import com.k1at3s.dpimobile.data.ConnectionProfile
 import com.k1at3s.dpimobile.data.GlassMode
 import com.k1at3s.dpimobile.data.ThemePreference
+import com.k1at3s.dpimobile.data.UpdateChecker
 import com.k1at3s.dpimobile.data.DpiMobileSettings
 import com.k1at3s.dpimobile.ui.DoctorUiState
+import com.k1at3s.dpimobile.ui.ReleaseNotesState
 import com.k1at3s.dpimobile.ui.UpdateDownloadState
 import com.k1at3s.dpimobile.ui.DnsLatencyResult
 import com.k1at3s.dpimobile.engine.DesyncMode
@@ -213,6 +215,8 @@ fun SettingsScreen(
     onUpdateProfile: (String) -> Unit = {},
     onSetWifiProfile: (String?) -> Unit = {},
     onSetCellularProfile: (String?) -> Unit = {},
+    releaseNotes: ReleaseNotesState = ReleaseNotesState.Loading,
+    onLoadReleaseNotes: () -> Unit = {},
     sessionHistory: List<SessionHistoryEntry> = emptyList(),
     onClearSessionHistory: () -> Unit = {},
     onImportProfileQr: (String) -> Unit = {},
@@ -382,7 +386,13 @@ fun SettingsScreen(
             DoctorSettingsSection(doctorState = doctorState, onRunDoctor = onRunDoctor)
             Spacer(Modifier.height(sectionGap))
 
-            AboutSettingsSection(onOpenGitHub = ::openGitHubRepository)
+            AboutSettingsSection(
+                appVersion = engineVersion,
+                releaseNotes = releaseNotes,
+                onLoadReleaseNotes = onLoadReleaseNotes,
+                onOpenRelease = { openExternalUrl(UpdateChecker.releasePageUrl(engineVersion)) },
+                onOpenGitHub = ::openGitHubRepository,
+            )
             Spacer(Modifier.height(if (isLandscape) 10.dp else 12.dp))
 
             VersionAttributionFooter(
@@ -1921,6 +1931,10 @@ private fun DoctorSettingsSection(
 
 @Composable
 private fun AboutSettingsSection(
+    appVersion: String,
+    releaseNotes: ReleaseNotesState,
+    onLoadReleaseNotes: () -> Unit,
+    onOpenRelease: () -> Unit,
     onOpenGitHub: () -> Unit,
 ) {
     val palette = DpiMobileThemeTokens.palette
@@ -1930,8 +1944,33 @@ private fun AboutSettingsSection(
         AlertDialog(
             onDismissRequest = { showChangelog = false },
             confirmButton = { TextButton(onClick = { showChangelog = false }) { Text(strings.actionDone) } },
-            title = { Text(strings.labelChangelog) },
-            text = { Text(strings.changelogBody) }
+            dismissButton = if (releaseNotes is ReleaseNotesState.Unavailable) {
+                { TextButton(onClick = onLoadReleaseNotes) { Text(strings.updateActionRetry) } }
+            } else {
+                null
+            },
+            title = { Text("${strings.labelChangelog} · ${formatVersionTag(appVersion)}") },
+            text = {
+                when (releaseNotes) {
+                    ReleaseNotesState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = palette.accent, modifier = Modifier.size(28.dp))
+                    }
+                    ReleaseNotesState.Unavailable -> TextButton(onClick = onOpenRelease) {
+                        Text(strings.subtitleOpenRelease)
+                    }
+                    is ReleaseNotesState.Ready -> Column(
+                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        releaseNotes.lines.forEach { line ->
+                            Text(
+                                text = line.text,
+                                fontWeight = if (line.isHeading) FontWeight.SemiBold else null,
+                            )
+                        }
+                    }
+                }
+            },
         )
     }
 
@@ -1960,7 +1999,10 @@ private fun AboutSettingsSection(
             InsetGroupedRow(
                 title = strings.labelChangelog,
                 subtitle = strings.subtitleChangelog,
-                onClick = { showChangelog = true },
+                onClick = {
+                    onLoadReleaseNotes()
+                    showChangelog = true
+                },
                 trailing = { ChevronRightGlyph(tint = palette.inkMuted) },
             )
         }

@@ -23,6 +23,7 @@
 - [x] Repo Android-only: desktop/iOS silindi, README/CHANGELOG/SECURITY/fastlane metadata
 
 ## Yapılacaklar
+- [x] “Yenilikler”: kurulu sürümün release notları GitHub'dan otomatik çekilir ve çevrimdışı için saklanır; çekilemezse GitHub release linki gösterilir
 - [x] i18n: 106/107 locale tamamlandı (en kaynak); `assets/i18n/*.json` güncel
 - [x] Şifreli backup import UI: dosya seç → şifre prompt → `parseEncryptedSettingsJson`
 - [x] Profiller: yeniden adlandır/kopyala, aktif profil göstergesi, reconnect-aware uygula

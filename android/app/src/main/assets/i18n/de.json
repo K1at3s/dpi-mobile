@@ -71,7 +71,6 @@
   "changeKeyIpv4": "IPvch",
   "changeKeyMode": "Modus",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glass-Modi, Profile, verschlüsselter Backup-Import/Export \n• Automatische Boot-Verbindung, QS-Deep-Link, bessere Fehlerzuordnung \n• Protokollsuche/-export, Konnektivitätstest, i18n 106-Gebietsschemata \n• Widget/Detail-Widget, Benachrichtigung pausieren/erneut verbinden",
   "crashLogCleared": "Absturzprotokoll gelöscht",
   "customDohLabel": "benutzerdefiniertes DoH",
   "desyncComboLabel": "Kombination",

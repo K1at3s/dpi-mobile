@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mode",
   "changeKeyQuic": "WHO",
-  "changelogBody": "• Mitundu yamagalasi, mbiri, zosunga zobwezeretsera zosungidwa / kutumiza kunja \n• Boot auto-connect, QS deep-link, kupanga zolakwika bwino \n• Kusaka / kutumiza kunja, kuyesa kulumikizana, i18n 106 malo \n• Widget/zatsatanetsatane, kuyimitsa kwa zidziwitso/kulumikizanso",
   "crashLogCleared": "Lolemba yowonongeka yachotsedwa",
   "customDohLabel": "mwambo wa DoH",
   "desyncComboLabel": "Kombo",

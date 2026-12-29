@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Stilling",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glerstillingar, snið, dulkóðuð varainnflutningur/útflutningur \n• Sjálfvirk tenging við ræsingu, QS deep-link, betri villukortlagning \n• Skráleit/útflutningur, tengingarpróf, i18n 106 staðsetningar \n• Græja / smáatriði, hlé á tilkynningu/tengja aftur",
   "crashLogCleared": "Hrundagbók hreinsuð",
   "customDohLabel": "sérsniðinn DoH",
   "desyncComboLabel": "Samsetning",

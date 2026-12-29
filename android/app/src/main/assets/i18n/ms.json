@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Mod",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Mod kaca, profil, import/eksport sandaran disulitkan \n• But sambung automatik, pautan dalam QS, pemetaan ralat yang lebih baik \n• Carian/eksport log, ujian ketersambungan, tempat i18n 106 \n• Widget/widget terperinci, jeda pemberitahuan/sambung semula",
   "crashLogCleared": "Log ranap sistem dikosongkan",
   "customDohLabel": "DoH tersuai",
   "desyncComboLabel": "Pakej",

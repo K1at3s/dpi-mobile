@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Moda",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Glass modovi, profili, šifrovani backup uvoz/izvoz \n• Automatsko povezivanje pokretanja, QS duboka veza, bolje mapiranje grešaka \n• Pretraga/izvoz dnevnika, test povezivanja, i18n 106 lokalizacija \n• Vidžet/vidžet detalja, pauziranje/ponovno povezivanje obaveštenja",
   "crashLogCleared": "Dnevnik pada je obrisan",
   "customDohLabel": "prilagođeni DoH",
   "desyncComboLabel": "Kombo",

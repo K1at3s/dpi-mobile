@@ -781,6 +781,7 @@ private fun DpiMobileAppRoot(
     val tunnelPhase by viewModel.tunnelPhase.collectAsStateWithLifecycle()
     val connectionProfiles by viewModel.connectionProfiles.collectAsStateWithLifecycle()
     val sessionHistory by viewModel.sessionHistory.collectAsStateWithLifecycle()
+    val releaseNotes by viewModel.releaseNotes.collectAsStateWithLifecycle()
     val trustedWifi by viewModel.trustedWifi.collectAsStateWithLifecycle()
     val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
     val dnsLatencies by viewModel.dnsLatencies.collectAsStateWithLifecycle()
@@ -1171,6 +1172,8 @@ private fun DpiMobileAppRoot(
                                             onClearCrashLog = viewModel::clearCrashLog,
                                             onExportEncrypted = onExportEncrypted,
                                             connectionProfiles = connectionProfiles,
+                                            releaseNotes = releaseNotes,
+                                            onLoadReleaseNotes = viewModel::loadReleaseNotes,
                                             sessionHistory = sessionHistory,
                                             onClearSessionHistory = viewModel::clearSessionHistory,
                                             trustedWifi = trustedWifi,

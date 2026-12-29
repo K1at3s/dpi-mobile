@@ -71,7 +71,6 @@
   "changeKeyIpv4": "Ipvch",
   "changeKeyMode": "Modd",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• Dulliau gwydr, proffiliau, mewnforio / allforio wrth gefn wedi'i amgryptio \n• Boot awto-gysylltu, QS dwfn-ddolen, mapio gwall gwell \n• Chwilio log/allforio, prawf cysylltedd, i18n 106 locales \n• Teclyn teclyn / manylion, oedi hysbysu / ailgysylltu",
   "crashLogCleared": "Log damwain wedi'i glirio",
   "customDohLabel": "DoH wedi'i arfer",
   "desyncComboLabel": "Cymysgedd",

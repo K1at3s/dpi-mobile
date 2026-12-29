@@ -71,7 +71,6 @@
   "changeKeyIpv4": "ipvch",
   "changeKeyMode": "模式",
   "changeKeyQuic": "QUIC",
-  "changelogBody": "• 玻璃模式、配置文件、加密备份导入/导出\n • 启动自动连接、QS 深度链接、更好的错误映射\n • 日志搜索/导出、连接测试、i18n 106 语言环境\n • 小部件/详细信息小部件、通知暂停/重新连接",
   "crashLogCleared": "清除崩溃日志",
   "customDohLabel": "自定义 DoH",
   "desyncComboLabel": "组合",
