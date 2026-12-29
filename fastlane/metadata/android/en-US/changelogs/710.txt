@@ -1,1 +1,1 @@
-"What's new" is now shown in the language of the app.
+What's new is shown in the language of the app. The tunnel comes back if Android closes the app in the background. App lock: rotation no longer locks again, QR scanning works, and the notification and widgets need the app to be unlocked. Other apps can no longer start the tunnel, and profile QR codes share only connection settings.

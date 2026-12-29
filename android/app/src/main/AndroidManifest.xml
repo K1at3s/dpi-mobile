@@ -52,6 +52,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Connects the tunnel on launch. Not exported, so other apps cannot start the VPN. -->
+        <activity-alias
+            android:name=".ConnectActivity"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
         <service
             android:name=".vpn.DpiMobileVpnService"
             android:exported="false"

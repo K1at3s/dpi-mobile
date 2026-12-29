@@ -394,11 +394,18 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     private var updateDownloadJob: Job? = null
     @Volatile private var activeManualUpdateCheck: Boolean = false
 
+    /** False while the app lock hides the UI. Lives here so that rotation does not lock the app again. */
+    val appUnlocked = MutableStateFlow(!SettingsRepository.readBiometricLockSync(application))
+
+    /** When the app went to the background without locking, or 0. */
+    var unlockedStopAtMs = 0L
+
     val settings: StateFlow<DpiMobileSettings> = repo.settingsFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = DpiMobileSettings(
             language = SettingsRepository.readLanguageSync(application),
+            biometricLock = SettingsRepository.readBiometricLockSync(application),
         ),
     )
 
@@ -665,7 +672,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         }
         loadInstalledApps()
         observeThroughput()
-    observeStageTimeline()
+        observeStageTimeline()
         // Runs before the update check, which replaces the cached release the notes may come from.
         if (BuildConfig.ENABLE_SELF_UPDATE) loadReleaseNotes()
         checkForUpdates(manual = false)
@@ -1174,10 +1181,11 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                 appendLine("events:")
                 events.forEach { e -> appendLine("${e.tsMs} ${e.level}/${e.tag}: ${redactUrlsForReport(e.message)}") }
             }
+            appendLine("app_lock=${SettingsRepository.readBiometricDebug(ctx)}")
             val crash = File(ctx.cacheDir, "last_crash.txt")
             if (crash.exists()) {
                 appendLine("last_crash:")
-                appendLine(crash.readText().take(4000))
+                appendLine(redactUrlsForReport(crash.readText().take(4000)))
             }
         }
     }
@@ -1198,16 +1206,19 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
 
     private suspend fun applyImportedSettings(imported: DpiMobileSettings) {
         var needsReconnect = false
+        var surfacesChanged = false
         var languageChanged = false
         mutationMutex.withLock {
             val previous = repo.current()
-            // Never let a backup import silently turn off an already-enabled biometric lock.
-            val effectiveImported = if (previous.biometricLock && !imported.biometricLock) {
-                imported.copy(biometricLock = true)
-            } else {
-                imported
-            }
+            val effectiveImported = imported.copy(
+                // Never let a backup import silently turn off an already-enabled biometric lock.
+                biometricLock = previous.biometricLock || imported.biometricLock,
+                // Backups leave out the per-network profiles because the profiles stay on the device.
+                wifiProfileId = imported.wifiProfileId ?: previous.wifiProfileId,
+                cellularProfileId = imported.cellularProfileId ?: previous.cellularProfileId,
+            )
             languageChanged = previous.language != effectiveImported.language
+            surfacesChanged = languageChanged || previous.biometricLock != effectiveImported.biometricLock
             repo.applySettings(effectiveImported)
             val updated = repo.current()
             val phase = tunnelPhase.value
@@ -1225,10 +1236,8 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
                 clearPendingReconnect()
             }
         }
-        if (languageChanged) {
-            syncApplicationLocales(imported.language)
-            DpiMobileVpnService.refreshLocalizedSurfaces(getApplication())
-        }
+        if (languageChanged) syncApplicationLocales(imported.language)
+        if (surfacesChanged) DpiMobileVpnService.refreshLocalizedSurfaces(getApplication())
         val strings = currentStrings()
         emitStatusFeedback(if (needsReconnect) strings.importSuccessReconnect else strings.importSuccess)
     }
@@ -1311,7 +1320,7 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
         doctorReport = doctorState.value.report,
         strings = currentStrings(),
         autoProbeReport = doctorState.value.autoProbeReport,
-    ) + "\nbiometricDebug: " + SettingsRepository.readBiometricDebug(getApplication())
+    )
 
     private suspend fun emitStatusFeedback(message: String) {
         val hasCollector = _userMessages.subscriptionCount.value > 0
@@ -1501,6 +1510,8 @@ class DpiMobileViewModel(application: Application) : AndroidViewModel(applicatio
     fun setBiometricLock(enabled: Boolean) = viewModelScope.launch {
         if (repo.current().biometricLock == enabled) return@launch
         repo.setBiometricLock(enabled)
+        // The notification and widget buttons depend on the lock.
+        DpiMobileVpnService.refreshLocalizedSurfaces(getApplication())
     }
 
     fun addBypassDomain(raw: String) {

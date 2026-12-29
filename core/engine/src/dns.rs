@@ -4,6 +4,7 @@ use reqwest::Client;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, ServerName};
 use std::collections::HashMap;
+use std::hash::{BuildHasher, Hasher, RandomState};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -42,6 +43,8 @@ const FIREFOX_CANARY_DOMAIN: &str = "use-application-dns.net";
 static PROCESS_EPOCH: OnceLock<Instant> = OnceLock::new();
 static BOUND_DOH_ROOTS: OnceLock<Arc<rustls::RootCertStore>> = OnceLock::new();
 static UDP_TX_COUNTER: AtomicU64 = AtomicU64::new(0x9e37_79b9_7f4a_7c15);
+/// Per-process random seed, so transaction ids cannot be guessed from the counter and uptime.
+static UDP_TX_SEED: OnceLock<u64> = OnceLock::new();
 
 fn monotonic_ms() -> u64 {
     let epoch = PROCESS_EPOCH.get_or_init(Instant::now);
@@ -54,7 +57,8 @@ fn next_udp_tx_id() -> u16 {
     let epoch = PROCESS_EPOCH.get_or_init(Instant::now);
     let nanos = Instant::now().saturating_duration_since(*epoch).as_nanos() as u64;
     let seq = UDP_TX_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let mut x = seq.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ nanos.rotate_left(17);
+    let seed = *UDP_TX_SEED.get_or_init(|| RandomState::new().build_hasher().finish());
+    let mut x = seq.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ nanos.rotate_left(17) ^ seed;
     x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     x ^= x >> 31;

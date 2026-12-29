@@ -8,6 +8,25 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ### Changed
 - "What's new" is now shown in the language of the app. Each release carries short notes in all 107 languages; the English text of the release page is used when they cannot be loaded.
+- The tunnel now comes back by itself when Android closes the app in the background, instead of staying off without a notice.
+- Long-pressing the Quick Settings tile opens Settings also when the app is already running.
+- The share dialog of the engine log is now translated.
+
+### Fixed
+- App lock: rotating the screen no longer locks the app again, and the result of a profile QR scan is no longer lost.
+- Reopening the app from Recents after a "Connect" shortcut, widget or tile launch no longer reconnects the tunnel.
+- An outdated "Pause 5 min" button no longer starts a stopped tunnel five minutes later.
+- Importing a backup no longer clears the profiles chosen for Wi-Fi and mobile data.
+- Tunnel state updates from different threads can no longer overwrite each other.
+
+### Security
+- Other apps could make DPI Mobile start the tunnel by launching it with a special intent. Only the app itself, its shortcut, widgets and tiles can do that now.
+- With the app lock on, the notification and the widgets no longer control the tunnel; they open the app. The app also locks after two minutes when it is left through a file picker, share sheet or permission screen.
+- Profile QR codes carry only connection settings. Preferences such as the language, the app lock and the per-network profiles are left out, and scanned codes are cleaned before import.
+- URLs are now removed from the crash log that is added to a diagnostics export.
+- DNS transaction ids of plain UDP queries use a random seed.
+- Updated `etherparse` and `serde_json` to versions without known advisories. The reported problems did not affect the app.
+- The Gradle download is now verified by checksum when building from source.
 
 ## [0.7.9] - 2026-12-28
 

@@ -233,6 +233,9 @@ const val MAX_CONNECTION_PROFILES = 12
 private const val PROFILE_QR_PREFIX = "dpim-profile:1:"
 private const val MAX_PROFILE_QR_CHARS = 2400
 
+/** Characters that reorder text on screen and could disguise a scanned profile name. */
+private val BIDI_CONTROLS = ('\u202A'..'\u202E') + ('\u2066'..'\u2069') + '\u200E' + '\u200F'
+
 private const val BACKUP_SCHEMA_VERSION = 1
 private const val MAX_BACKUP_JSON_CHARS = 512 * 1024
 private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+$")
@@ -873,7 +876,7 @@ class SettingsRepository(private val context: Context) {
         fun encodeProfileForQr(profile: ConnectionProfile): String? {
             val text = PROFILE_QR_PREFIX + compactJson.encodeToString(
                 ProfileShare.serializer(),
-                ProfileShare(name = profile.name, settings = profile.settings),
+                ProfileShare(name = profile.name, settings = tunnelFieldsOnly(profile.settings)),
             )
             return text.takeIf { it.length <= MAX_PROFILE_QR_CHARS }
         }
@@ -883,9 +886,27 @@ class SettingsRepository(private val context: Context) {
             require(raw.length <= MAX_PROFILE_QR_CHARS) { "Profile QR too large" }
             require(raw.startsWith(PROFILE_QR_PREFIX)) { "Not a DPI Mobile profile" }
             val share = compactJson.decodeFromString(ProfileShare.serializer(), raw.removePrefix(PROFILE_QR_PREFIX))
-            requireNotNull(payloadToSettings(share.settings)) { "Invalid profile settings" }
-            share
+            // The code comes from outside the app: keep only cleaned tunnel settings and a plain one-line name.
+            val settings = requireNotNull(payloadToSettings(share.settings)) { "Invalid profile settings" }
+            ProfileShare(
+                name = share.name.filterNot { it.isISOControl() || it in BIDI_CONTROLS }.trim(),
+                settings = tunnelFieldsOnly(settingsToPayload(settings)),
+            )
         }
+
+        /** Drops device preferences such as the app lock, language and per-network profiles. */
+        private fun tunnelFieldsOnly(payload: SettingsBackupPayload) = SettingsBackupPayload(
+            version = payload.version,
+            desyncMode = payload.desyncMode,
+            chunkSize = payload.chunkSize,
+            dnsAddr = payload.dnsAddr,
+            enableDoh = payload.enableDoh,
+            ipv4Only = payload.ipv4Only,
+            blockQuic = payload.blockQuic,
+            bypassDomains = payload.bypassDomains,
+            splitTunnelMode = payload.splitTunnelMode,
+            splitPackages = payload.splitPackages,
+        )
 
         /** Puts [added] first, or returns null when the list is full, so no saved profile is dropped silently. */
         internal fun prependProfile(

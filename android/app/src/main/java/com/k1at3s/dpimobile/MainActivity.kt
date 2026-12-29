@@ -2,6 +2,7 @@ package com.k1at3s.dpimobile
 
 import android.Manifest
 import android.app.Activity
+import android.content.ComponentName
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -24,6 +25,7 @@ import androidx.core.graphics.drawable.IconCompat
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
@@ -170,7 +172,9 @@ class MainActivity : FragmentActivity() {
     private val uiFeedback = Channel<UiFeedbackEvent>(Channel.BUFFERED)
     private val uiFeedbackEvents: Flow<UiFeedbackEvent> = uiFeedback.receiveAsFlow()
     private var notificationPermissionRequestedThisSession = false
-    private val isUnlocked = kotlinx.coroutines.flow.MutableStateFlow(true)
+    private val isUnlocked get() = viewModel.appUnlocked
+    private val tabRequests = Channel<MainTab>(Channel.CONFLATED)
+    private val tabRequestEvents: Flow<MainTab> = tabRequests.receiveAsFlow()
     private var biometricPromptJob: Job? = null
     private var biometricPromptShowing = false
     private var lastAuthDebug: String = ""
@@ -194,13 +198,26 @@ class MainActivity : FragmentActivity() {
         if (!isUnlocked.value) return
         if (pendingAutoConnect) {
             pendingAutoConnect = false
-            requestConnect()
+            // Starting again would only restart a tunnel that is already up.
+            if (!isConnectedOrConnecting()) requestConnect()
         }
         val pendingApk = viewModel.consumePendingInstallIfPermitted(
             canInstall = ApkInstaller.canRequestPackageInstalls(this),
         )
         if (pendingApk != null) {
             launchApkInstall(pendingApk)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val stoppedAt = viewModel.unlockedStopAtMs
+        viewModel.unlockedStopAtMs = 0L
+        if (stoppedAt > 0L &&
+            SystemClock.elapsedRealtime() - stoppedAt > UNLOCKED_STOP_GRACE_MS &&
+            SettingsRepository.readBiometricLockSync(this)
+        ) {
+            isUnlocked.value = false
         }
     }
 
@@ -213,9 +230,20 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations && !suppressNextLockOnStop && SettingsRepository.readBiometricLockSync(this)) {
+        if (isChangingConfigurations || !SettingsRepository.readBiometricLockSync(this)) return
+        if (suppressNextLockOnStop) {
+            viewModel.unlockedStopAtMs = SystemClock.elapsedRealtime()
+        } else {
             isUnlocked.value = false
         }
+    }
+
+    /** Screens of this app, such as the QR scanner, must not lock the app or their result is lost. */
+    @Suppress("DEPRECATION")
+    @Deprecated("Overridden only to observe launches")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (intent.component?.packageName == packageName) suppressNextLockOnStop = true
+        super.startActivityForResult(intent, requestCode, options)
     }
 
     private fun maybePromptBiometric() {
@@ -464,29 +492,16 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         installCrashLogger(applicationContext)
         enableEdgeToEdge()
-        // Start locked when the synchronous mirror says the lock is on, so
-        // there is no unlocked window before the async DataStore read lands.
-        // (DataStore remains authoritative: maybePromptBiometric() re-unlocks
-        // if the persisted setting is actually off.)
-        if (SettingsRepository.readBiometricLockSync(this)) {
-            isUnlocked.value = false
-            applySecureWindowFlag(true)
-        }
+        // The view model starts locked when the synchronous mirror says the lock is on, so there is
+        // no unlocked window before the async DataStore read lands, and it keeps the state across
+        // rotation. DataStore remains authoritative: maybePromptBiometric() unlocks if the setting is off.
+        if (SettingsRepository.readBiometricLockSync(this)) applySecureWindowFlag(true)
         notificationPermissionRequestedThisSession =
             savedInstanceState?.getBoolean(KEY_NOTIF_PERMISSION_REQUESTED, false) ?: false
 
-        if (savedInstanceState == null && (intent?.getBooleanExtra(EXTRA_AUTO_CONNECT, false) == true ||
-                intent?.action == ACTION_CONNECT)
-        ) {
-            intent?.removeExtra(EXTRA_AUTO_CONNECT)
-            intent?.action = null
-            // Defer auto-connect until biometric authentication completes.
-            pendingAutoConnect = true
-        }
+        // Defer auto-connect until biometric authentication completes.
+        if (savedInstanceState == null && isConnectRequest(intent)) pendingAutoConnect = true
         publishConnectShortcut()
-
-        val openSettings = intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES ||
-            intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -512,7 +527,8 @@ class MainActivity : FragmentActivity() {
                 uiFeedback = uiFeedbackEvents,
                 unlocked = isUnlocked,
                 onRetryBiometric = ::maybePromptBiometric,
-                initialTab = if (openSettings) MainTab.SETTINGS else MainTab.TUNNEL,
+                initialTab = if (isSettingsRequest(intent)) MainTab.SETTINGS else MainTab.TUNNEL,
+                tabRequests = tabRequestEvents,
                 onSystemBarStyleChange = ::applySystemBarStyle,
                 onToggleTunnel = ::toggleTunnel,
                 onDisconnectTunnel = ::disconnectTunnel,
@@ -557,15 +573,26 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_AUTO_CONNECT, false) || intent.action == ACTION_CONNECT) {
-            intent.removeExtra(EXTRA_AUTO_CONNECT)
-            intent.action = null
+        if (isSettingsRequest(intent)) tabRequests.trySend(MainTab.SETTINGS)
+        if (isConnectRequest(intent)) {
             pendingAutoConnect = true
             if (isUnlocked.value) {
                 flushUnlockedActions()
             }
         }
     }
+
+    /**
+     * MainActivity is exported, so only launches through the private alias may connect. Reopening the
+     * app from Recents repeats the original intent and must not connect again.
+     */
+    private fun isConnectRequest(intent: Intent?): Boolean =
+        intent?.component?.className == CONNECT_ACTIVITY &&
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+
+    private fun isSettingsRequest(intent: Intent?): Boolean =
+        intent?.action == android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES ||
+            intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
 
     private fun applySystemBarStyle(isDark: Boolean) {
         val barStyle = if (isDark) {
@@ -627,7 +654,7 @@ class MainActivity : FragmentActivity() {
                 .setShortLabel(getString(R.string.shortcut_connect_short))
                 .setLongLabel(getString(R.string.shortcut_connect_long))
                 .setIcon(IconCompat.createWithResource(this, R.drawable.ic_dpi_mobile_status))
-                .setIntent(Intent(this, MainActivity::class.java).setAction(ACTION_CONNECT))
+                .setIntent(connectIntent(this))
                 .build()
             ShortcutManagerCompat.setDynamicShortcuts(this, listOf(info))
         }
@@ -718,12 +745,22 @@ class MainActivity : FragmentActivity() {
     }
 
     companion object {
-        const val EXTRA_AUTO_CONNECT = "com.k1at3s.dpimobile.extra.AUTO_CONNECT"
-        const val ACTION_CONNECT = "com.k1at3s.dpimobile.action.CONNECT"
+        private const val ACTION_CONNECT = "com.k1at3s.dpimobile.action.CONNECT"
+
+        /** Manifest alias of this activity that only this app can launch. */
+        private const val CONNECT_ACTIVITY = "com.k1at3s.dpimobile.ConnectActivity"
         const val EXTRA_OPEN_SETTINGS = "com.k1at3s.dpimobile.extra.OPEN_SETTINGS"
         private const val KEY_NOTIF_PERMISSION_REQUESTED = "notif_permission_requested_session"
         private const val SETTINGS_EXPORT_FILENAME = "dpi-mobile-settings.json"
         private const val MAX_IMPORT_BYTES = 256 * 1024
+
+        /** Time a file picker, share sheet or permission screen may stay open before the app locks. */
+        private const val UNLOCKED_STOP_GRACE_MS = 2 * 60 * 1000L
+
+        /** Opens the app and connects the tunnel once it is unlocked. */
+        fun connectIntent(context: Context): Intent =
+            Intent(ACTION_CONNECT).setComponent(ComponentName(context.packageName, CONNECT_ACTIVITY))
+
         @Volatile private var crashLoggerInstalled = false
 
         private fun installCrashLogger(appContext: Context) {
@@ -757,6 +794,7 @@ private fun DpiMobileAppRoot(
     unlocked: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     onRetryBiometric: () -> Unit = {},
     initialTab: MainTab = MainTab.TUNNEL,
+    tabRequests: Flow<MainTab>,
     onSystemBarStyleChange: (isDark: Boolean) -> Unit,
     onToggleTunnel: () -> Unit,
     onDisconnectTunnel: () -> Unit,
@@ -911,6 +949,7 @@ private fun DpiMobileAppRoot(
         }
 
         var activeTab by rememberSaveable { mutableStateOf(initialTab) }
+        LaunchedEffect(tabRequests) { tabRequests.collect { activeTab = it } }
         val saveableStateHolder = rememberSaveableStateHolder()
 
         val showReconnectPopup = reconnectPopupVisible &&

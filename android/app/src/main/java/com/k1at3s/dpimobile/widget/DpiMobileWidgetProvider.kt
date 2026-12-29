@@ -123,18 +123,21 @@ class DpiMobileWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
+            // With the app lock on, the buttons only open the app: Android may block a start from a receiver.
+            val appLocked = SettingsRepository.readBiometricLockSync(context)
             val launchActivityToConnect =
                 (phase == TunnelPhase.DISCONNECTED || phase == TunnelPhase.ERROR) &&
                     (phase == TunnelPhase.ERROR || runCatching { VpnService.prepare(context) != null }.getOrDefault(true))
 
-            val togglePendingIntent = if (launchActivityToConnect) {
-                val connectIntent = Intent(context, MainActivity::class.java).apply {
+            val togglePendingIntent = if (appLocked) {
+                openAppPendingIntent
+            } else if (launchActivityToConnect) {
+                val connectIntent = MainActivity.connectIntent(context).apply {
                     addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
                             Intent.FLAG_ACTIVITY_CLEAR_TOP or
                             Intent.FLAG_ACTIVITY_SINGLE_TOP,
                     )
-                    putExtra(MainActivity.EXTRA_AUTO_CONNECT, true)
                 }
                 PendingIntent.getActivity(
                     context,

@@ -1,6 +1,7 @@
 package com.k1at3s.dpimobile.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,6 +25,36 @@ class ProfileQrTest {
         val parsed = SettingsRepository.parseProfileQr(text!!).getOrThrow()
         assertEquals("Home", parsed.name)
         assertEquals(profile.settings, parsed.settings)
+    }
+
+    @Test
+    fun devicePreferencesAreNotShared() {
+        val personal = profile.copy(
+            settings = profile.settings.copy(
+                autoConnectOnBoot = true,
+                biometricLock = true,
+                language = "tr",
+                wifiProfileId = "secret-id",
+            ),
+        )
+        val text = SettingsRepository.encodeProfileForQr(personal)!!
+        assertFalse(text.contains("secret-id"))
+        assertEquals(profile.settings, SettingsRepository.parseProfileQr(text).getOrThrow().settings)
+    }
+
+    @Test
+    fun scannedProfileIsCleaned() {
+        val raw = "dpim-profile:1:" + buildString {
+            append("{\"name\":\"Ho\\u202Eme\\n\",\"settings\":{\"chunk_size\":9999,\"biometric_lock\":true,")
+            append("\"bypass_domains\":[\"HTTPS://Example.com/x\",\"not a domain\"],")
+            append("\"split_packages\":[\"com.example.app\",\"../evil\"]}}")
+        }
+        val parsed = SettingsRepository.parseProfileQr(raw).getOrThrow()
+        assertEquals("Home", parsed.name)
+        assertEquals(64, parsed.settings.chunkSize)
+        assertFalse(parsed.settings.biometricLock)
+        assertEquals(listOf("example.com"), parsed.settings.bypassDomains)
+        assertEquals(listOf("com.example.app"), parsed.settings.splitPackages)
     }
 
     @Test

@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -85,9 +86,12 @@ object TunnelRuntimeState {
     private val _appliedSettings = MutableStateFlow<DpiMobileSettings?>(null)
     val appliedSettings: StateFlow<DpiMobileSettings?> = _appliedSettings.asStateFlow()
 
+    /** Called from several threads, so [transform] may run more than once and must have no side effects. */
     internal fun update(transform: (TunnelRuntimeSnapshot) -> TunnelRuntimeSnapshot) {
-        val next = transform(_state.value)
-        _state.value = if (next.phase == TunnelPhase.DISCONNECTED) next else next.copy(trustedStandby = false)
+        _state.update { current ->
+            val next = transform(current)
+            if (next.phase == TunnelPhase.DISCONNECTED) next else next.copy(trustedStandby = false)
+        }
     }
 
     internal fun setAppliedSettings(settings: DpiMobileSettings?) {
@@ -235,6 +239,10 @@ class DpiMobileVpnService : VpnService() {
         )
     }
 
+    /**
+     * Returns START_STICKY while a tunnel should be up, so it comes back (with a null intent) when
+     * the system kills the process instead of silently leaving traffic unprotected.
+     */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
         when (intent?.action) {
@@ -256,7 +264,7 @@ class DpiMobileVpnService : VpnService() {
                 if (attempts > MAX_RECONNECT_ATTEMPTS) {
                     // Satisfy startForegroundService() contract if we are not already foreground.
                     ensureForegroundForPendingIntent()
-                    return START_NOT_STICKY
+                    return START_STICKY
                 }
                 val backoffMs = if (attempts <= 0) 0L else
                     (RECONNECT_BASE_BACKOFF_MS shl (attempts - 1).coerceAtMost(4)).coerceAtMost(RECONNECT_MAX_BACKOFF_MS)
@@ -274,7 +282,7 @@ class DpiMobileVpnService : VpnService() {
                 } else {
                     scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
                 }
-                return START_NOT_STICKY
+                return START_STICKY
             }
             ACTION_TRUSTED_WIFI_CHANGED -> {
                 trustOverrideHandle = null
@@ -282,11 +290,19 @@ class DpiMobileVpnService : VpnService() {
                 if (isInStandby() || phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING) {
                     val preferred = synchronized(networkStateLock) { lastObservedPhysicalNetwork }
                     scheduleStart(startId = startId, preferredPhysicalNetwork = preferred)
+                    return START_STICKY
                 }
                 return START_NOT_STICKY
             }
             ACTION_PAUSE_5M -> {
-                schedulePause(startId)
+                if (isInStandby()) return START_STICKY
+                val phase = TunnelRuntimeState.state.value.phase
+                if (phase == TunnelPhase.CONNECTED || phase == TunnelPhase.CONNECTING) {
+                    schedulePause(startId)
+                } else {
+                    // A stale button: pausing now would start the tunnel five minutes later.
+                    stopSelf(startId)
+                }
                 return START_NOT_STICKY
             }
             ACTION_RESUME -> {
@@ -310,7 +326,7 @@ class DpiMobileVpnService : VpnService() {
                     return START_NOT_STICKY
                 }
                 scheduleStart(startId = startId)
-                return START_NOT_STICKY
+                return START_STICKY
             }
             ACTION_START, SERVICE_INTERFACE, null -> {
                 val consentNeeded = runCatching { prepare(this) != null }.getOrDefault(true)
@@ -343,7 +359,7 @@ class DpiMobileVpnService : VpnService() {
                 // Connecting by hand while paused on trusted Wi-Fi overrides the rule for this network.
                 if (isInStandby()) trustOverrideHandle = standbyNetworkHandle
                 scheduleStart(startId = startId)
-                return START_NOT_STICKY
+                return START_STICKY
             }
             else -> return START_NOT_STICKY
         }
@@ -1555,10 +1571,13 @@ class DpiMobileVpnService : VpnService() {
 
         if (ongoing) {
             builder.setDeleteIntent(dismissPendingIntent)
-            builder.addAction(0, strings.notificationActionDisconnect, stopPendingIntent)
-            if (showReconnect) {
-                builder.addAction(0, strings.notificationActionReconnect, reconnectPendingIntent)
-                builder.addAction(0, strings.notificationActionPause5m, pausePendingIntent)
+            // With the app lock on, the tunnel is controlled only after unlocking the app.
+            if (!SettingsRepository.readBiometricLockSync(this)) {
+                builder.addAction(0, strings.notificationActionDisconnect, stopPendingIntent)
+                if (showReconnect) {
+                    builder.addAction(0, strings.notificationActionReconnect, reconnectPendingIntent)
+                    builder.addAction(0, strings.notificationActionPause5m, pausePendingIntent)
+                }
             }
         }
 
@@ -1605,10 +1624,10 @@ class DpiMobileVpnService : VpnService() {
         private const val NETWORK_CHANGE_DEBOUNCE_MS = 400L
         private const val SSID_READ_ATTEMPTS = 3
         private const val SSID_READ_RETRY_MS = 500L
-private const val RECONNECT_WINDOW_MS = 60_000L
-private const val MAX_RECONNECT_ATTEMPTS = 5
-private const val RECONNECT_BASE_BACKOFF_MS = 500L
-private const val RECONNECT_MAX_BACKOFF_MS = 8_000L
+        private const val RECONNECT_WINDOW_MS = 60_000L
+        private const val MAX_RECONNECT_ATTEMPTS = 5
+        private const val RECONNECT_BASE_BACKOFF_MS = 500L
+        private const val RECONNECT_MAX_BACKOFF_MS = 8_000L
 
         // LAN, link-local, CGNAT, DS-Lite/464XLAT, multicast, and reserved IPv4 ranges excluded on API 33+.
         // Loopback (127.0.0.0/8) is intentionally omitted: VpnService.Builder.excludeRoute() throws

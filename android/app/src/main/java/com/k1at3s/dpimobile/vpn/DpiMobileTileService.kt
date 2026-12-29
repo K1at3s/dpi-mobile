@@ -84,10 +84,7 @@ class DpiMobileTileService : TileService() {
 
         val prepareIntent = VpnService.prepare(applicationContext)
         if (prepareIntent != null) {
-            val launch = Intent(applicationContext, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra(MainActivity.EXTRA_AUTO_CONNECT, true)
-            }
+            val launch = MainActivity.connectIntent(applicationContext).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val wrapper = PendingIntentActivityWrapper(
                 applicationContext,
                 10,

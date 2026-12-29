@@ -1407,7 +1407,7 @@ private fun ProfilesSection(
         val qrBitmap = remember(qrText) { qrText?.let { renderQrBitmap(it, 720).asImageBitmap() } }
         AlertDialog(
             onDismissRequest = { qrProfile = null },
-            confirmButton = { TextButton(onClick = { qrProfile = null }) { Text(strings.actionCancel) } },
+            confirmButton = { TextButton(onClick = { qrProfile = null }) { Text(strings.actionDone) } },
             title = { Text(profile.name) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {

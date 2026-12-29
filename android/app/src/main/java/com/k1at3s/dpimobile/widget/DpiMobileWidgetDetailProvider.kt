@@ -64,10 +64,12 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
 
             val needsConsent = (snap.phase == TunnelPhase.DISCONNECTED || snap.phase == TunnelPhase.ERROR) &&
                 (snap.phase == TunnelPhase.ERROR || runCatching { VpnService.prepare(context) != null }.getOrDefault(true))
-            val togglePi = if (needsConsent) {
-                PendingIntent.getActivity(context, REQ_CONNECT_ACTIVITY, Intent(context, MainActivity::class.java).apply {
+            val appLocked = SettingsRepository.readBiometricLockSync(context)
+            val togglePi = if (appLocked) {
+                openApp
+            } else if (needsConsent) {
+                PendingIntent.getActivity(context, REQ_CONNECT_ACTIVITY, MainActivity.connectIntent(context).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    putExtra(MainActivity.EXTRA_AUTO_CONNECT, true)
                 }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             } else {
                 PendingIntent.getBroadcast(context, REQ_TOGGLE_WIDGET, Intent(context, DpiMobileWidgetActionReceiver::class.java).apply {
@@ -75,7 +77,7 @@ class DpiMobileWidgetDetailProvider : AppWidgetProvider() {
                 }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             }
 
-            val pausePi = PendingIntent.getBroadcast(context, REQ_PAUSE_WIDGET, Intent(context, DpiMobileWidgetActionReceiver::class.java).apply {
+            val pausePi = if (appLocked) openApp else PendingIntent.getBroadcast(context, REQ_PAUSE_WIDGET, Intent(context, DpiMobileWidgetActionReceiver::class.java).apply {
                 setAction(DpiMobileWidgetProvider.ACTION_PAUSE_WIDGET)
             }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 

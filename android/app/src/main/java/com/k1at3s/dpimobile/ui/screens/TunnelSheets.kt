@@ -1108,7 +1108,7 @@ internal fun EngineLogSheetContent(
                     SheetTextButton(
                         label = strings.actionExport,
                         enabled = filteredEvents.isNotEmpty(),
-                        onClick = { shareEngineLogs(context, filteredEvents) },
+                        onClick = { shareEngineLogs(context, filteredEvents, strings.logsTitle) },
                     )
                 },
             )
@@ -1271,11 +1271,11 @@ private fun copyEngineLogsToClipboard(context: Context, text: String, label: Str
     return true
 }
 
-private fun shareEngineLogs(context: Context, events: List<EngineEvent>) {
+private fun shareEngineLogs(context: Context, events: List<EngineEvent>, title: String) {
     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(android.content.Intent.EXTRA_SUBJECT, "DPI Mobile Logs")
+        putExtra(android.content.Intent.EXTRA_SUBJECT, "DPI Mobile · $title")
         putExtra(android.content.Intent.EXTRA_TEXT, formatEngineLogDump(events))
     }
-    runCatching { context.startActivity(android.content.Intent.createChooser(intent, "Logs")) }
+    runCatching { context.startActivity(android.content.Intent.createChooser(intent, title)) }
 }
