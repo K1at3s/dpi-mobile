@@ -253,6 +253,8 @@ class DpiMobileStrings internal constructor(
     val labelSplitDomains: String = values["labelSplitDomains"] ?: if (languageCode == "tr") "Split domains" else "Split domains"
     val labelAutoConnectBoot: String = values["labelAutoConnectBoot"] ?: "Auto-connect on boot"
     val subtitleAutoConnectBoot: String = values["subtitleAutoConnectBoot"] ?: "Reconnect after device restart if VPN permission is granted"
+    val labelAutostart: String = values["labelAutostart"] ?: "Autostart"
+    val subtitleAutostart: String = values["subtitleAutostart"] ?: "If this is off, the tunnel stays off after the system closes the app"
     val labelExportDiagnostics: String = values["labelExportDiagnostics"] ?: "Export Diagnostics"
     val subtitleExportDiagnostics: String = values["subtitleExportDiagnostics"] ?: "Share logs, config, and device info"
     val sectionBackupRestore: String = values["sectionBackupRestore"] ?: ""
@@ -1170,6 +1172,8 @@ val EnglishStrings = DpiMobileStrings(
         "labelSplitDomains" to "Split domains",
         "labelAutoConnectBoot" to "Auto-connect on boot",
         "subtitleAutoConnectBoot" to "Reconnect after device restart if VPN permission is granted",
+        "labelAutostart" to "Autostart",
+        "subtitleAutostart" to "If this is off, the tunnel stays off after the system closes the app",
         "labelExportEncrypted" to "Export encrypted backup",
         "subtitleExportEncrypted" to "Password-protected JSON backup",
         "labelBackupPassword" to "Backup password",
@@ -1570,6 +1574,8 @@ val TurkishStrings = DpiMobileStrings(
         "labelSplitDomains" to "Bölünmüş alan adları",
         "labelAutoConnectBoot" to "Açılışta otomatik bağlan",
         "subtitleAutoConnectBoot" to "VPN izni verildiyse cihaz yeniden başlatıldığında bağlan",
+        "labelAutostart" to "Otomatik başlatma",
+        "subtitleAutostart" to "Bu kapalıysa, sistem uygulamayı kapattığında tünel geri gelmez",
         "labelExportEncrypted" to "Şifreli yedek dışa aktar",
         "subtitleExportEncrypted" to "Parola korumalı JSON yedeği",
         "labelBackupPassword" to "Yedek parolası",

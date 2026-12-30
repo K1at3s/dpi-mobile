@@ -4,11 +4,11 @@ All notable changes to **DPI Mobile** (Android) are documented here.
 
 ## [Unreleased]
 
-## [0.7.10] - 2026-12-29
+## [0.7.10] - 2026-12-30
 
 ### Changed
 - "What's new" is now shown in the language of the app. Each release carries short notes in all 107 languages; the English text of the release page is used when they cannot be loaded.
-- The tunnel now comes back by itself when Android closes the app in the background, instead of staying off without a notice. Phones with their own autostart control, such as Xiaomi with HyperOS, block this until autostart is allowed for DPI Mobile in the system settings.
+- The tunnel now comes back by itself when Android closes the app in the background, instead of staying off without a notice. Phones with their own autostart control, such as Xiaomi with HyperOS, block this until autostart is allowed for DPI Mobile. On Xiaomi phones, Settings now has a row that opens the autostart permission.
 - Long-pressing the Quick Settings tile opens Settings also when the app is already running.
 - The share dialog of the engine log is now translated.
 

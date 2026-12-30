@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.k1at3s.dpimobile.util.TrustedWifi
+import com.k1at3s.dpimobile.util.XiaomiAutostart
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -1035,6 +1036,8 @@ private fun SystemSettingsSection(
     val palette = DpiMobileThemeTokens.palette
     val strings = LocalDpiMobileStrings.current
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val showAutostart = remember { XiaomiAutostart.isManaged(context) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionOverline(strings.sectionSystem)
@@ -1060,6 +1063,22 @@ private fun SystemSettingsSection(
                     )
                 },
             )
+
+            if (showAutostart) {
+                HairlineRule(startIndent = 16.dp)
+
+                InsetGroupedRow(
+                    title = strings.labelAutostart,
+                    subtitle = strings.subtitleAutostart,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        XiaomiAutostart.openSettings(context)
+                    },
+                    trailing = {
+                        ChevronRightGlyph(tint = palette.inkMuted)
+                    },
+                )
+            }
 
             HairlineRule(startIndent = 16.dp)
 

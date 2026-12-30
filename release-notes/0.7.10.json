@@ -2,6 +2,7 @@
   "en": [
     "\"What's new\" now appears in the language of the app",
     "The tunnel comes back by itself if Android closes the app in the background",
+    "Xiaomi phones: the tunnel can come back by itself only if autostart is allowed. There is now a shortcut for this in Settings.",
     "App lock: rotating the screen no longer asks you to unlock again, and scanning a profile QR code works",
     "With the app lock on, the notification and widgets cannot stop the tunnel without unlocking the app",
     "Other apps can no longer start the tunnel, and profile QR codes share only connection settings",
@@ -10,6 +11,7 @@
   "tr": [
     "\"Yenilikler\" artık uygulamanın dilinde görünüyor",
     "Android uygulamayı arka planda kapatırsa tünel kendiliğinden geri geliyor",
+    "Xiaomi telefonlar: tünel yalnızca otomatik başlatmaya izin verilirse kendiliğinden geri gelebilir. Ayarlar'a bunun için bir kısayol eklendi.",
     "Uygulama kilidi: ekran döndürülünce kilit tekrar sorulmuyor ve profil QR kodu taranabiliyor",
     "Uygulama kilidi açıkken bildirim ve widget'lar, uygulamanın kilidi açılmadan tüneli durduramıyor",
     "Diğer uygulamalar artık tüneli başlatamıyor ve profil QR kodları yalnızca bağlantı ayarlarını paylaşıyor",
@@ -18,6 +20,7 @@
   "af": [
     "\"Wat is nuut\" verskyn nou in die taal van die toepassing",
     "Die tonnel kom vanself terug as Android die toepassing op die agtergrond toemaak",
+    "Xiaomi-fone: die tonnel kan slegs vanself terugkom as outostart toegelaat word. Daar is nou 'n kortpad hiervoor in Instellings.",
     "Toepassingslot: om die skerm te draai, vra jou nie meer om weer te ontsluit nie, en die skandering van 'n profiel QR-kode werk",
     "Met die toepassingslot aan, kan die kennisgewing en legstukke nie die tonnel stop sonder om die toepassing te ontsluit nie",
     "Ander toepassings kan nie meer die tonnel begin nie, en profiel-QR-kodes deel slegs verbindinginstellings",
@@ -26,6 +29,7 @@
   "am": [
     "\"ምን አዲስ ነገር አለ\" አሁን በመተግበሪያው ቋንቋ ይታያል",
     "አንድሮይድ መተግበሪያውን ከበስተጀርባ ከዘጋው ዋሻው በራሱ ይመለሳል",
+    "Xiaomi ስልኮች፡ ዋሻው በራሱ ተመልሶ ሊመጣ የሚችለው አውቶማቲክ ከተፈቀደ ብቻ ነው። አሁን በቅንብሮች ውስጥ ለዚህ አቋራጭ አለ።",
     "የመተግበሪያ መቆለፊያ፡ ስክሪኑን ማሽከርከር ከአሁን በኋላ እንዲከፍቱ አይጠይቅዎትም፣ እና የመገለጫ QR ኮድን መቃኘት ይሰራል",
     "የመተግበሪያው መቆለፊያ በርቶ፣ ማሳወቂያው እና መግብሮቹ መተግበሪያውን ሳይከፍቱ ዋሻውን ማቆም አይችሉም",
     "ሌሎች መተግበሪያዎች ከአሁን በኋላ ዋሻው መጀመር አይችሉም፣ እና የመገለጫ QR ኮዶች የግንኙነት ቅንብሮችን ብቻ ነው የሚጋሩት።",
@@ -34,6 +38,7 @@
   "ar": [
     "يظهر الآن \"الجديد\" بلغة التطبيق",
     "يعود النفق من تلقاء نفسه إذا أغلق Android التطبيق في الخلفية",
+    "هواتف Xiaomi: لا يمكن أن يعود النفق من تلقاء نفسه إلا إذا تم السماح ببدء التشغيل التلقائي. يوجد الآن اختصار لذلك في الإعدادات.",
     "قفل التطبيق: تدوير الشاشة لم يعد يطلب منك فتح القفل مرة أخرى، ويعمل مسح رمز الاستجابة السريعة لملف التعريف",
     "مع تشغيل قفل التطبيق، لا يمكن للإشعارات والأدوات إيقاف النفق دون إلغاء قفل التطبيق",
     "لم يعد بإمكان التطبيقات الأخرى بدء النفق، ولا تشارك رموز QR الخاصة بالملف الشخصي سوى إعدادات الاتصال",
@@ -42,6 +47,7 @@
   "as": [
     "\"What's new\" এতিয়া এপৰ ভাষাত প্ৰদৰ্শিত হয়",
     "যদি Android পিছেৰে এপটো বন্ধ কৰে, টানেল নিজৰেই পুনৰ আহি যায়",
+    "জিয়াওমি ফোনসমূহ: টানেলটো নিজে নিজেই উভতি আহিব পাৰে কেৱল যদি অট'ষ্টাৰ্ট অনুমোদিত থাকে। এতিয়া ছেটিংছত ইয়াৰ বাবে এখন ছৰ্টকাট আছে।",
     "এপ লক: স্ক্ৰীণ ঘূৰালে আকৌ আনলক কৰিবলৈ নোপোৱা হয়, আৰু প্ৰফাইল QR ক'ড স্কেন কৰাও কাম কৰে",
     "এপ লক চলি থাকোতে, নোটিফিকেশ্বন আৰু উইজেটে এপ খোলা নোহোৱাকৈ টানেল বন্ধ কৰিব নোৱাৰে",
     "অন্য এপে এতিয়াৰ পৰা টানেল আৰম্ভ কৰিব নোৱাৰে, আৰু প্ৰফাইল QR ক'ডে মাত্ৰ সংযোগৰ ছেটিংহে ভাগ কৰে",
@@ -50,6 +56,7 @@
   "az": [
     "\"Yeniliklər\" indi tətbiqin dilində görünür",
     "Android proqramı fonda bağlayarsa, tunel öz-özünə qayıdır",
+    "Xiaomi telefonları: tunel yalnız avtomatik işə salmağa icazə verildiyi təqdirdə öz-özünə qayıda bilər. İndi Parametrlərdə bunun üçün qısa yol var.",
     "Tətbiq kilidi: ekranın fırlanması artıq sizdən kilidi yenidən açmağı tələb etmir və profilin QR kodunun skan edilməsi işləyir",
     "Tətbiq kilidi aktiv olduqda bildiriş və vidcetlər proqramın kilidini açmadan tuneli dayandıra bilməz",
     "Digər tətbiqlər artıq tunelə başlaya bilməz və profil QR kodları yalnız əlaqə parametrlərini paylaşır",
@@ -58,6 +65,7 @@
   "be": [
     "«Што новага» цяпер з'яўляецца на мове праграмы",
     "Тунэль вяртаецца сам, калі Android закрывае праграму ў фонавым рэжыме",
+    "Тэлефоны Xiaomi: тунэль можа вярнуцца сам, толькі калі аўтазапуск дазволены. Цяпер для гэтага ёсць цэтлік у наладах.",
     "Блакаванне праграмы: пры павароце экрана больш не патрабуецца паўторная разблакіроўка, а сканаванне QR-кода профілю працуе",
     "Пры ўключанай блакіроўцы праграмы апавяшчэнне і віджэты не могуць спыніць тунэль без разблакіроўкі праграмы",
     "Іншыя прыкладанні больш не могуць запускаць тунэль, а QR-коды профіляў абагульваюць толькі налады злучэння",
@@ -66,6 +74,7 @@
   "bg": [
     "„Какво ново“ вече се появява на езика на приложението",
     "Тунелът се връща сам, ако Android затвори приложението във фонов режим",
+    "Телефони Xiaomi: тунелът може да се върне сам, само ако е разрешено автоматично стартиране. Вече има пряк път за това в Настройки.",
     "Заключване на приложението: завъртането на екрана вече не иска да отключите отново, а сканирането на QR код на профил работи",
     "При включено заключване на приложението известието и уиджетите не могат да спрат тунела, без да отключат приложението",
     "Други приложения вече не могат да стартират тунела, а QR кодовете на профилите споделят само настройки за връзка",
@@ -74,6 +83,7 @@
   "bn": [
     "\"নতুন কী\" এখন অ্যাপের ভাষায় প্রদর্শিত হবে",
     "অ্যান্ড্রয়েড ব্যাকগ্রাউন্ডে অ্যাপটি বন্ধ করে দিলে টানেল নিজেই ফিরে আসে",
+    "Xiaomi ফোন: স্বয়ংক্রিয়ভাবে চালু করার অনুমতি দিলেই টানেলটি নিজেই ফিরে আসতে পারে। সেটিংসে এর জন্য এখন একটি শর্টকাট রয়েছে৷",
     "অ্যাপ লক: স্ক্রিন ঘোরানো আপনাকে আর আনলক করতে বলবে না এবং একটি প্রোফাইল QR কোড স্ক্যান করা কাজ করে",
     "অ্যাপ লক চালু থাকলে, বিজ্ঞপ্তি এবং উইজেটগুলি অ্যাপটিকে আনলক না করে টানেলটিকে থামাতে পারবে না",
     "অন্যান্য অ্যাপ্লিকেশানগুলি আর টানেল শুরু করতে পারে না এবং প্রোফাইল QR কোড শুধুমাত্র সংযোগ সেটিংস ভাগ করে",
@@ -82,6 +92,7 @@
   "bs": [
     "\"Šta je novo\" sada se pojavljuje na jeziku aplikacije",
     "Tunel se vraća sam od sebe ako Android zatvori aplikaciju u pozadini",
+    "Xiaomi telefoni: tunel se može vratiti sam samo ako je dozvoljeno automatsko pokretanje. Sada postoji prečica za ovo u Postavkama.",
     "Zaključavanje aplikacije: rotiranje ekrana više ne traži od vas da ponovo otključate, a skeniranje QR koda profila radi",
     "Sa uključenim zaključavanjem aplikacije, obavještenje i widgeti ne mogu zaustaviti tunel bez otključavanja aplikacije",
     "Druge aplikacije više ne mogu pokrenuti tunel, a QR kodovi profila dijele samo postavke veze",
@@ -90,6 +101,7 @@
   "ca": [
     "\"Què hi ha de nou\" ara apareix a l'idioma de l'aplicació",
     "El túnel torna per si mateix si Android tanca l'aplicació en segon pla",
+    "Telèfons Xiaomi: el túnel pot tornar per si mateix només si es permet l'inici automàtic. Ara hi ha una drecera per a això a Configuració.",
     "Bloqueig d'aplicacions: girar la pantalla ja no et demanarà que tornis a desbloquejar-te i escanejar un codi QR de perfil funciona",
     "Amb el bloqueig de l'aplicació activat, la notificació i els ginys no poden aturar el túnel sense desbloquejar l'aplicació",
     "Altres aplicacions ja no poden iniciar el túnel i els codis QR del perfil només comparteixen la configuració de connexió",
@@ -98,6 +110,7 @@
   "cs": [
     "„Co je nového“ se nyní zobrazuje v jazyce aplikace",
     "Tunel se sám vrátí, pokud Android zavře aplikaci na pozadí",
+    "Telefony Xiaomi: tunel se může vrátit sám, pouze pokud je povolen automatický start. Nyní je k tomu v Nastavení zástupce.",
     "Zámek aplikace: otáčení obrazovky již nevyžaduje opětovné odemknutí a funguje skenování QR kódu profilu",
     "Při zapnutém zámku aplikace nemohou oznámení a widgety zastavit tunel bez odemknutí aplikace",
     "Jiné aplikace již nemohou spustit tunel a profilové QR kódy sdílejí pouze nastavení připojení",
@@ -106,6 +119,7 @@
   "cy": [
     "Mae \"Beth sy'n newydd\" bellach yn ymddangos yn iaith yr ap",
     "Daw'r twnnel yn ôl ar ei ben ei hun os bydd Android yn cau'r app yn y cefndir",
+    "Ffonau Xiaomi: dim ond os caniateir autostart y gall y twnnel ddod yn ôl ar ei ben ei hun. Bellach mae llwybr byr ar gyfer hyn yn y Gosodiadau.",
     "Clo ap: nid yw cylchdroi'r sgrin bellach yn gofyn ichi ddatgloi eto, ac mae sganio cod QR proffil yn gweithio",
     "Gyda chlo'r app ymlaen, ni all yr hysbysiad a'r teclynnau atal y twnnel heb ddatgloi'r app",
     "Ni all apiau eraill gychwyn y twnnel mwyach, ac mae codau QR proffil yn rhannu gosodiadau cysylltiad yn unig",
@@ -114,6 +128,7 @@
   "da": [
     "\"Hvad er nyt\" vises nu på appens sprog",
     "Tunnelen kommer tilbage af sig selv, hvis Android lukker appen i baggrunden",
+    "Xiaomi-telefoner: Tunnelen kan kun komme tilbage af sig selv, hvis autostart er tilladt. Der er nu en genvej til dette i Indstillinger.",
     "Applås: Rotation af skærmen beder dig ikke længere om at låse op igen, og scanning af en profil-QR-kode fungerer",
     "Med applåsen slået til kan notifikationen og widgets ikke stoppe tunnelen uden at låse appen op",
     "Andre apps kan ikke længere starte tunnelen, og profil-QR-koder deler kun forbindelsesindstillinger",
@@ -122,6 +137,7 @@
   "de": [
     "„Was ist neu?“ erscheint nun in der Sprache der App",
     "Der Tunnel kommt von selbst wieder zurück, wenn Android die App im Hintergrund schließt",
+    "Xiaomi-Telefone: Der Tunnel kann nur dann von selbst zurückkehren, wenn der Autostart erlaubt ist. In den Einstellungen gibt es dafür jetzt eine Verknüpfung.",
     "App-Sperre: Durch Drehen des Bildschirms werden Sie nicht mehr zum erneuten Entsperren aufgefordert, und das Scannen eines Profil-QR-Codes funktioniert",
     "Wenn die App-Sperre aktiviert ist, können die Benachrichtigungen und Widgets den Tunnel nicht stoppen, ohne die App zu entsperren",
     "Andere Apps können den Tunnel nicht mehr starten und Profil-QR-Codes teilen nur Verbindungseinstellungen",
@@ -130,6 +146,7 @@
   "el": [
     "Το \"What's new\" εμφανίζεται τώρα στη γλώσσα της εφαρμογής",
     "Το τούνελ επανέρχεται από μόνο του εάν το Android κλείσει την εφαρμογή στο παρασκήνιο",
+    "Τηλέφωνα Xiaomi: το τούνελ μπορεί να επανέλθει από μόνο του μόνο εάν επιτρέπεται η αυτόματη εκκίνηση. Υπάρχει τώρα μια συντόμευση για αυτό στις Ρυθμίσεις.",
     "Κλείδωμα εφαρμογής: η περιστροφή της οθόνης δεν σας ζητά πλέον να ξεκλειδώσετε ξανά και η σάρωση ενός κωδικού QR προφίλ λειτουργεί",
     "Με το κλείδωμα της εφαρμογής ενεργοποιημένο, η ειδοποίηση και τα γραφικά στοιχεία δεν μπορούν να σταματήσουν τη σήραγγα χωρίς να ξεκλειδώσουν την εφαρμογή",
     "Άλλες εφαρμογές δεν μπορούν πλέον να ξεκινήσουν το τούνελ και οι κωδικοί QR προφίλ μοιράζονται μόνο τις ρυθμίσεις σύνδεσης",
@@ -138,6 +155,7 @@
   "eo": [
     "\"Kio nova\" nun aperas en la lingvo de la apo",
     "La tunelo revenas per si mem se Android fermas la apon en la fono",
+    "Xiaomi-telefonoj: la tunelo povas reveni per si mem nur se aŭtomata starto estas permesita. Nun estas ŝparvojo por ĉi tio en Agordoj.",
     "Aplika ŝlosilo: turni la ekranon ne plu petas vin malŝlosi denove, kaj skanado de profila QR-kodo funkcias",
     "Kun la aplika seruro ŝaltita, la sciigo kaj fenestraĵoj ne povas haltigi la tunelon sen malŝlosi la apon",
     "Aliaj programoj ne plu povas komenci la tunelon, kaj profilaj QR-kodoj dividas nur konektajn agordojn",
@@ -146,6 +164,7 @@
   "es": [
     "\"Novedades\" ahora aparece en el idioma de la aplicación",
     "El túnel vuelve solo si Android cierra la aplicación en segundo plano",
+    "Teléfonos Xiaomi: el túnel solo puede regresar por sí mismo si se permite el inicio automático. Ahora hay un acceso directo para esto en Configuración.",
     "Bloqueo de aplicaciones: girar la pantalla ya no te pide que la desbloquees nuevamente y funciona escanear un código QR de perfil",
     "Con el bloqueo de la aplicación activado, la notificación y los widgets no pueden detener el túnel sin desbloquear la aplicación.",
     "Otras aplicaciones ya no pueden iniciar el túnel y los códigos QR de perfil solo comparten la configuración de conexión",
@@ -154,6 +173,7 @@
   "et": [
     "\"Mis on uut\" kuvatakse nüüd rakenduse keeles",
     "Tunnel tuleb iseenesest tagasi, kui Android rakenduse taustal sulgeb",
+    "Xiaomi telefonid: tunnel saab iseenesest tagasi tulla ainult siis, kui automaatkäivitus on lubatud. Nüüd on seadetes selle jaoks otsetee.",
     "Rakenduse lukk: ekraani pööramine ei nõua enam lukust uuesti avamist ja profiili QR-koodi skannimine toimib",
     "Kui rakenduse lukustus on sisse lülitatud, ei saa teatis ja vidinad tunnelit peatada ilma rakendust avamata",
     "Teised rakendused ei saa enam tunnelit käivitada ja profiili QR-koodid jagavad ainult ühenduse seadeid",
@@ -162,6 +182,7 @@
   "eu": [
     "\"Zer berria\" agertzen da orain aplikazioaren hizkuntzan",
     "Tunela berez itzultzen da Android-ek aplikazioa atzeko planoan ixten badu",
+    "Xiaomi telefonoak: tunela berez itzul daiteke abiarazte automatikoa onartzen bada soilik. Orain lasterbide bat dago Ezarpenak atalean.",
     "Aplikazioen blokeoa: pantaila biratzeak ez dizu berriro desblokeatzeko eskatuko eta profileko QR kodea eskaneatzea funtzionatzen du.",
     "Aplikazioaren blokeoa aktibatuta dagoela, jakinarazpenak eta widget-ek ezin dute tunela gelditu aplikazioa desblokeatu gabe",
     "Beste aplikazio batzuek ezin dute tunela hasi eta profileko QR kodeek konexio-ezarpenak soilik partekatzen dituzte",
@@ -170,6 +191,7 @@
   "fa": [
     "\"What's new\" اکنون در زبان برنامه ظاهر می شود",
     "اگر اندروید برنامه را در پس‌زمینه ببندد، تونل خود به خود باز می‌گردد",
+    "گوشی های شیائومی: تونل تنها در صورتی می تواند به خودی خود بازگردد که راه اندازی خودکار مجاز باشد. اکنون یک میانبر برای این در تنظیمات وجود دارد.",
     "قفل برنامه: چرخاندن صفحه دیگر از شما نمی خواهد دوباره قفل را باز کنید و اسکن یک کد QR نمایه کار می کند",
     "با روشن بودن قفل برنامه، اعلان‌ها و ابزارک‌ها نمی‌توانند بدون باز کردن قفل برنامه، تونل را متوقف کنند",
     "سایر برنامه‌ها دیگر نمی‌توانند تونل را راه‌اندازی کنند و کدهای QR نمایه فقط تنظیمات اتصال را به اشتراک می‌گذارند",
@@ -178,6 +200,7 @@
   "fi": [
     "\"Mitä uutta\" näkyy nyt sovelluksen kielellä",
     "Tunneli palaa itsestään, jos Android sulkee sovelluksen taustalla",
+    "Xiaomi-puhelimet: tunneli voi palata itsestään vain, jos automaattinen käynnistys on sallittu. Asetuksissa on nyt pikakuvake tähän.",
     "Sovelluksen lukitus: näytön kääntäminen ei enää pyydä sinua avaamaan lukitusta uudelleen, ja profiilin QR-koodin skannaus toimii",
     "Kun sovelluksen lukitus on päällä, ilmoitus ja widgetit eivät voi pysäyttää tunnelia avaamatta sovellusta",
     "Muut sovellukset eivät voi enää käynnistää tunnelia, ja profiilin QR-koodit jakavat vain yhteysasetukset",
@@ -186,6 +209,7 @@
   "fil": [
     "Lumalabas na ngayon ang \"Ano'ng bago\" sa wika ng app",
     "Ang tunnel ay babalik nang mag-isa kung isasara ng Android ang app sa background",
+    "Mga teleponong Xiaomi: makakabalik lang ang tunnel nang mag-isa kung pinapayagan ang autostart. Mayroon na ngayong shortcut para dito sa Mga Setting.",
     "App lock: hindi na hinihiling sa iyo ng pag-rotate sa screen na mag-unlock muli, at gumagana ang pag-scan ng isang profile QR code",
     "Kapag naka-on ang app lock, hindi mapipigilan ng notification at mga widget ang tunnel nang hindi ina-unlock ang app",
     "Hindi na masisimulan ng ibang app ang tunnel, at ang mga QR code ng profile ay nagbabahagi lamang ng mga setting ng koneksyon",
@@ -194,6 +218,7 @@
   "fr": [
     "\"Quoi de neuf\" apparaît désormais dans la langue de l'application",
     "Le tunnel revient tout seul si Android ferme l'application en arrière-plan",
+    "Téléphones Xiaomi : le tunnel ne peut revenir tout seul que si le démarrage automatique est autorisé. Il existe désormais un raccourci pour cela dans les paramètres.",
     "Verrouillage d'application : la rotation de l'écran ne demande plus de déverrouiller à nouveau, et scanner un code QR de profil fonctionne",
     "Avec le verrouillage de l'application activé, la notification et les widgets ne peuvent pas arrêter le tunnel sans déverrouiller l'application",
     "Les autres applications ne peuvent plus démarrer le tunnel et les codes QR de profil partagent uniquement les paramètres de connexion",
@@ -202,6 +227,7 @@
   "fy": [
     "\"Wat is nij\" ferskynt no yn 'e taal fan' e app",
     "De tunnel komt fan himsels werom as Android de app op 'e eftergrûn slút",
+    "Xiaomi-tillefoans: de tunnel kin allinich weromkomme as autostart tastien is. D'r is no in fluchtoets foar dit yn Ynstellings.",
     "App-beskoatteljen: it draaien fan it skerm freget jo net mear om wer te ûntsluten, en it scannen fan in profyl QR-koade wurket",
     "Mei de app-skoattel oan kinne de notifikaasje en widgets de tunnel net stopje sûnder de app te ûntsluten",
     "Oare apps kinne de tunnel net mear starte, en profyl QR-koades diele allinich ferbiningynstellingen",
@@ -210,6 +236,7 @@
   "ga": [
     "Tá “Cad atá nua” le feiceáil anois i dteanga na haipe",
     "Tagann an tollán ar ais leis féin má dhúnann Android an app sa chúlra",
+    "Fóin Xiaomi: ní féidir leis an tollán teacht ar ais leis féin ach amháin má cheadaítear autostart. Tá aicearra chuige seo anois sna Socruithe.",
     "Glasáil aip: ní iarrann rothlú an scáileáin ort díghlasáil arís a thuilleadh, agus oibríonn scanadh cód QR próifíle",
     "Agus glas na haipe ar siúl, ní féidir leis an bhfógra agus na giuirléidí an tollán a stopadh gan an aip a dhíghlasáil",
     "Ní féidir le haipeanna eile an tollán a thosú a thuilleadh, agus ní roinneann cóid QR próifíle ach socruithe ceangail",
@@ -218,6 +245,7 @@
   "gd": [
     "Tha “Dè tha ùr” a-nis a’ nochdadh ann an cànan na h-aplacaid",
     "Thig an tunail air ais leis fhèin ma dhùineas Android an aplacaid air a’ chùl",
+    "Fònaichean Xiaomi: chan urrainn don tunail tilleadh leis fhèin ach ma tha autostart ceadaichte. Tha ath-ghoirid ann a-nis airson seo ann an Settings.",
     "Glasadh app: le bhith a’ tionndadh an sgrion chan iarr sin ort fhuasgladh a-rithist, agus bidh sganadh còd QR pròifil ag obair",
     "Le glasadh na h-aplacaid air, chan urrainn don bhrath agus na widgets stad a chuir air an tunail gun an aplacaid fhuasgladh",
     "Chan urrainn dha aplacaidean eile an tunail a thòiseachadh tuilleadh, agus chan eil còdan QR pròifil a’ roinn ach roghainnean ceangail",
@@ -226,6 +254,7 @@
   "gl": [
     "Agora aparece \"Novidades\" no idioma da aplicación",
     "O túnel volve por si só se Android pecha a aplicación en segundo plano",
+    "Teléfonos Xiaomi: o túnel só pode volver por si mesmo se se permite o inicio automático. Agora hai un atallo para isto en Configuración.",
     "Bloqueo de aplicacións: ao xirar a pantalla xa non che pedirá que o desbloquees de novo e a dixitalización dun código QR de perfil funciona",
     "Co bloqueo da aplicación activado, a notificación e os widgets non poden deter o túnel sen desbloquear a aplicación",
     "Outras aplicacións xa non poden iniciar o túnel e os códigos QR do perfil só comparten a configuración de conexión",
@@ -234,6 +263,7 @@
   "gu": [
     "હવે એપની ભાષામાં \"નવું શું છે\" દેખાય છે",
     "જો એન્ડ્રોઇડ પૃષ્ઠભૂમિમાં એપ્લિકેશનને બંધ કરે તો ટનલ પોતે જ પાછી આવે છે",
+    "Xiaomi ફોન્સ: જો ઑટોસ્ટાર્ટની મંજૂરી હોય તો જ ટનલ જાતે જ પાછી આવી શકે છે. હવે સેટિંગ્સમાં આ માટે એક શોર્ટકટ છે.",
     "એપ્લિકેશન લૉક: સ્ક્રીનને ફેરવવાથી તમને ફરીથી અનલૉક કરવાનું કહેવામાં આવશે નહીં, અને પ્રોફાઇલ QR કોડ સ્કેન કરવાનું કામ કરે છે",
     "એપ લૉક ચાલુ હોવાથી, નોટિફિકેશન અને વિજેટ્સ એપને અનલોક કર્યા વિના ટનલને રોકી શકતા નથી",
     "અન્ય એપ્લિકેશનો હવે ટનલ શરૂ કરી શકશે નહીં, અને પ્રોફાઇલ QR કોડ ફક્ત કનેક્શન સેટિંગ્સ શેર કરે છે",
@@ -242,6 +272,7 @@
   "ha": [
     "\"Mene ne sabo\" yanzu yana bayyana a cikin yaren app",
     "Ramin yana dawowa da kansa idan Android ta rufe app a bango",
+    "Wayoyin Xiaomi: rami na iya dawowa da kanta kawai idan an yarda da autostart. Yanzu akwai gajeriyar hanya don wannan a cikin Saituna.",
     "Kulle aikace-aikace: juyawa allon baya buƙatar sake buɗewa, kuma bincika lambar QR na bayanin martaba yana aiki",
     "Tare da kulle app ɗin, sanarwar da widget din ba za su iya dakatar da rami ba tare da buɗe app ɗin ba",
     "Sauran aikace-aikacen ba za su iya fara rami ba, kuma lambobin QR na bayanin martaba suna raba saitunan haɗin kai kawai",
@@ -250,6 +281,7 @@
   "he": [
     "\"מה חדש\" מופיע עכשיו בשפת האפליקציה",
     "המנהרה חוזרת מעצמה אם אנדרואיד סוגר את האפליקציה ברקע",
+    "טלפוני שיאומי: המנהרה יכולה לחזור מעצמה רק אם הפעלה אוטומטית מותרת. עכשיו יש קיצור דרך לכך בהגדרות.",
     "נעילת האפליקציה: סיבוב המסך כבר לא מבקש ממך לפתוח שוב, וסריקת קוד QR של פרופיל עובדת",
     "עם נעילת האפליקציה פעילה, ההתראות והווידג'טים אינם יכולים לעצור את המנהרה ללא פתיחת האפליקציה",
     "אפליקציות אחרות כבר לא יכולות להפעיל את המנהרה, וקודי QR של פרופילים משתפים רק את הגדרות החיבור",
@@ -258,6 +290,7 @@
   "hi": [
     "\"नया क्या है\" अब ऐप की भाषा में दिखाई देता है",
     "यदि एंड्रॉइड बैकग्राउंड में ऐप बंद कर देता है तो टनल अपने आप वापस आ जाती है",
+    "Xiaomi फ़ोन: ऑटोस्टार्ट की अनुमति होने पर ही टनल अपने आप वापस आ सकती है। अब सेटिंग्स में इसके लिए एक शॉर्टकट है।",
     "ऐप लॉक: स्क्रीन को घुमाने से अब आपको दोबारा अनलॉक करने के लिए नहीं कहा जाएगा, और प्रोफ़ाइल क्यूआर कोड को स्कैन करना काम करता है",
     "ऐप लॉक चालू होने पर, अधिसूचना और विजेट ऐप को अनलॉक किए बिना सुरंग को नहीं रोक सकते",
     "अन्य ऐप्स अब टनल शुरू नहीं कर सकते हैं, और प्रोफ़ाइल क्यूआर कोड केवल कनेक्शन सेटिंग्स साझा करते हैं",
@@ -266,6 +299,7 @@
   "hr": [
     "\"Što je novo\" sada se pojavljuje na jeziku aplikacije",
     "Tunel se sam vraća ako Android zatvori aplikaciju u pozadini",
+    "Xiaomi telefoni: tunel se može sam vratiti samo ako je dopušteno automatsko pokretanje. Sada postoji prečac za to u Postavkama.",
     "Zaključavanje aplikacije: rotiranje zaslona više ne traži ponovno otključavanje, a skeniranje QR koda profila radi",
     "Uz uključeno zaključavanje aplikacije, obavijesti i widgeti ne mogu zaustaviti tunel bez otključavanja aplikacije",
     "Ostale aplikacije više ne mogu pokrenuti tunel, a QR kodovi profila dijele samo postavke veze",
@@ -274,6 +308,7 @@
   "ht": [
     "\"Ki sa ki nouvo\" kounye a parèt nan lang aplikasyon an",
     "Tinèl la tounen pou kont li si Android fèmen app a nan background nan",
+    "Telefòn Xiaomi: tinèl la ka tounen pou kont li sèlman si oto-start pèmèt. Gen kounye a yon chemen kout pou sa a nan Anviwònman.",
     "Bloke aplikasyon an: wotasyon ekran an pa mande w debloke ankò, epi tcheke yon kòd QR pwofil ap travay.",
     "Avèk fèmen aplikasyon an sou, notifikasyon an ak widgets pa ka sispann tinèl la san yo pa debloke aplikasyon an",
     "Lòt aplikasyon pa ka kòmanse tinèl la ankò, epi kòd QR pwofil pataje sèlman anviwònman koneksyon",
@@ -282,6 +317,7 @@
   "hu": [
     "Az „Újdonságok” felirat mostantól az alkalmazás nyelvén jelenik meg",
     "Az alagút magától visszatér, ha az Android bezárja az alkalmazást a háttérben",
+    "Xiaomi telefonok: az alagút csak akkor térhet vissza magától, ha engedélyezve van az automatikus indítás. Ehhez most már van egy parancsikon a Beállításokban.",
     "Alkalmazászár: a képernyő elforgatásakor többé nem kell újra feloldani, és működik a profil QR-kódjának beolvasása",
     "Ha az alkalmazás zárolása be van kapcsolva, az értesítések és a widgetek nem tudják megállítani az alagutat az alkalmazás feloldása nélkül",
     "Más alkalmazások már nem tudják elindítani az alagutat, és a profil QR-kódjai csak a kapcsolati beállításokat osztják meg",
@@ -290,6 +326,7 @@
   "hy": [
     "Հավելվածի լեզվով այժմ հայտնվում է «Ի՞նչ նորություն կա»:",
     "Թունելը վերադառնում է ինքնուրույն, եթե Android-ը փակում է հավելվածը հետին պլանում",
+    "Xiaomi հեռախոսներ. թունելը կարող է ինքնուրույն վերադառնալ միայն այն դեպքում, եթե թույլատրվի ավտոմատ մեկնարկը: Այժմ Կարգավորումներում կա դրա համար դյուրանցում:",
     "Հավելվածի կողպում․ էկրանը պտտելը այլևս չի պահանջում նորից ապակողպել, և պրոֆիլի QR կոդի սկանավորումն աշխատում է։",
     "Երբ հավելվածի կողպումը միացված է, ծանուցումն ու վիջեթները չեն կարող կանգնեցնել թունելը՝ առանց հավելվածն ապակողպելու",
     "Այլ հավելվածներն այլևս չեն կարող սկսել թունելը, և պրոֆիլի QR կոդերը կիսում են միայն կապի կարգավորումները",
@@ -298,6 +335,7 @@
   "id": [
     "\"Yang baru\" kini muncul dalam bahasa aplikasi",
     "Terowongan akan muncul kembali dengan sendirinya jika Android menutup aplikasi di latar belakang",
+    "Ponsel Xiaomi: terowongan dapat kembali dengan sendirinya hanya jika autostart diizinkan. Sekarang ada jalan pintas untuk ini di Pengaturan.",
     "Kunci aplikasi: memutar layar tidak lagi meminta Anda membuka kunci lagi, dan memindai kode QR profil berfungsi",
     "Dengan kunci aplikasi aktif, notifikasi dan widget tidak dapat menghentikan terowongan tanpa membuka kunci aplikasi",
     "Aplikasi lain tidak dapat lagi memulai terowongan, dan kode QR profil hanya membagikan pengaturan koneksi",
@@ -306,6 +344,7 @@
   "ig": [
     "\"Gịnị dị ọhụrụ\" pụtara ugbu a n'asụsụ nke ngwa",
     "Ọwara ahụ na-alọghachi n'onwe ya ma ọ bụrụ na gam akporo mechie ngwa n'azụ",
+    "Ekwentị Xiaomi: ọwara nwere ike ịlọghachi n'onwe ya ma ọ bụrụ na ahapụ autostart. Enwere ụzọ mkpirisi maka nke a na Ntọala.",
     "Mkpọchi ngwa: ịtụgharị ihuenyo anaghịzi arịọ gị ka ịmeghee ọzọ, yana nyocha koodu QR profaịlụ na-arụ ọrụ",
     "Na mkpọchi ngwa, ngosi na wijetị enweghị ike ịkwụsị ọwara na-emegheghị ngwa ahụ",
     "Ngwa ndị ọzọ enweghị ike ịmalite ọwara ahụ, koodu QR profaịlụ na-ekekọrịta naanị ntọala njikọ",
@@ -314,6 +353,7 @@
   "is": [
     "„Hvað er nýtt“ birtist nú á tungumáli appsins",
     "Göngin koma aftur af sjálfu sér ef Android lokar appinu í bakgrunni",
+    "Xiaomi símar: göngin geta aðeins komið aftur af sjálfu sér ef sjálfvirk ræsing er leyfð. Það er nú flýtileið fyrir þetta í stillingum.",
     "Forritalás: að snúa skjánum biður þig ekki lengur um að opna aftur og það virkar að skanna QR-kóða prófílsins",
     "Þegar forritalásinn er á getur tilkynningin og búnaðurinn ekki stöðvað göngin án þess að opna forritið",
     "Önnur forrit geta ekki lengur ræst göngin og QR kóðar prófílsins deila aðeins tengistillingum",
@@ -322,6 +362,7 @@
   "it": [
     "\"Novità\" ora appare nella lingua dell'app",
     "Il tunnel si ripristina da solo se Android chiude l'app in background",
+    "Telefoni Xiaomi: il tunnel può ripristinarsi da solo soltanto se è consentito l'avvio automatico. Ora c'è una scorciatoia per questo in Impostazioni.",
     "Blocco app: la rotazione dello schermo non chiede più di sbloccarlo nuovamente e funziona la scansione del codice QR del profilo",
     "Con il blocco dell'app attivo, la notifica e i widget non possono fermare il tunnel senza sbloccare l'app",
     "Altre app non possono più avviare il tunnel e i codici QR del profilo condividono solo le impostazioni di connessione",
@@ -330,6 +371,7 @@
   "ja": [
     "「新着情報」がアプリの言語で表示されるようになりました",
     "Android がバックグラウンドでアプリを閉じると、トンネルは自動的に戻ります",
+    "Xiaomi 携帯電話: 自動起動が許可されている場合にのみ、トンネルは自動的に復帰できます。 [設定] にこのためのショートカットが追加されました。",
     "アプリのロック: 画面を回転しても再度ロックを解除するように要求されなくなり、プロフィールの QR コードのスキャンが機能します",
     "アプリのロックがオンになっていると、アプリのロックを解除しない限り、通知とウィジェットはトンネルを停止できません",
     "他のアプリはトンネルを開始できなくなり、プロファイル QR コードは接続設定のみを共有します",
@@ -338,6 +380,7 @@
   "jw": [
     "\"Apa sing anyar\" saiki katon ing basa app <",
     "Trowongan bali dhewe yen Android nutup app ing latar mburi <",
+    "Telpon Xiaomi: trowongan bisa bali dhewe mung yen autostart diidini. Saiki ana trabasan kanggo iki ing Setelan.",
     "Kunci aplikasi: muter layar ora njaluk sampeyan mbukak kunci maneh, lan mindhai profil kode QR bisa digunakake <",
     "Kanthi kunci app aktif, kabar lan widget ora bisa mungkasi trowongan tanpa mbukak kunci app <",
     "Aplikasi liyane ora bisa miwiti trowongan maneh, lan kode QR profil mung nuduhake setelan sambungan <",
@@ -346,6 +389,7 @@
   "ka": [
     "\"რა არის ახალი\" ახლა გამოჩნდება აპის ენაზე",
     "გვირაბი თავისთავად ბრუნდება, თუ Android დახურავს აპლიკაციას ფონზე",
+    "Xiaomi ტელეფონები: გვირაბი თავისთავად დაბრუნდება მხოლოდ იმ შემთხვევაში, თუ ნებადართულია ავტომატური გაშვება. ახლა არის ამის მალსახმობი პარამეტრებში.",
     "აპის დაბლოკვა: ეკრანის როტაცია აღარ მოგთხოვთ განბლოკვას და პროფილის QR კოდის სკანირება მუშაობს",
     "აპლიკაციის ჩაკეტვით, შეტყობინება და ვიჯეტები ვერ შეაჩერებენ გვირაბის აპის განბლოკვის გარეშე",
     "სხვა აპებს აღარ შეუძლიათ გვირაბის გაშვება და პროფილის QR კოდები იზიარებენ მხოლოდ კავშირის პარამეტრებს",
@@ -354,6 +398,7 @@
   "kk": [
     "\"Не жаңалық\" енді қолданба тілінде пайда болады",
     "Android фондық режимде қолданбаны жауып тастаса, туннель өздігінен оралады",
+    "Xiaomi телефондары: автоқосуға рұқсат етілгенде ғана туннель өздігінен оралуы мүмкін. Енді Параметрлерде бұл үшін төте жол бар.",
     "Қолданбаны құлыптау: экранды айналдыру енді құлыпты қайта ашуды сұрамайды және профиль QR кодын сканерлеу жұмыс істейді",
     "Қолданба құлпы қосулы болса, хабарландыру мен виджеттер қолданба құлпын ашпай туннельді тоқтата алмайды",
     "Басқа қолданбалар енді туннельді іске қоса алмайды және профиль QR кодтары тек қосылым параметрлерін бөліседі",
@@ -362,6 +407,7 @@
   "km": [
     "ឥឡូវនេះ \"មានអ្វីថ្មី\" បង្ហាញជាភាសារបស់កម្មវិធី",
     "ផ្លូវរូងក្រោមដីត្រលប់មកវិញដោយខ្លួនឯងប្រសិនបើ Android បិទកម្មវិធីនៅផ្ទៃខាងក្រោយ",
+    "ទូរសព្ទ Xiaomi៖ ផ្លូវរូងក្រោមដីអាចត្រលប់មកវិញដោយខ្លួនឯងបានលុះត្រាតែការចាប់ផ្ដើមស្វ័យប្រវត្តិត្រូវបានអនុញ្ញាត។ ឥឡូវនេះមានផ្លូវកាត់សម្រាប់វានៅក្នុងការកំណត់។",
     "ការចាក់សោកម្មវិធី៖ ការបង្វិលអេក្រង់លែងស្នើឱ្យអ្នកដោះសោម្តងទៀត ហើយការស្កែនកូដ QR កម្រងព័ត៌មានដំណើរការ",
     "ជាមួយនឹងការចាក់សោកម្មវិធី ការជូនដំណឹង និងធាតុក្រាហ្វិកមិនអាចបញ្ឈប់ផ្លូវរូងក្រោមដីដោយមិនចាំបាច់ដោះសោកម្មវិធីនោះទេ។",
     "កម្មវិធីផ្សេងទៀតមិនអាចចាប់ផ្តើមផ្លូវរូងក្រោមដីបានទៀតទេ ហើយកូដ QR ទម្រង់ចែករំលែកតែការកំណត់ការតភ្ជាប់ប៉ុណ្ណោះ។",
@@ -370,6 +416,7 @@
   "kn": [
     "\"ಹೊಸತೇನಿದೆ\" ಇದೀಗ ಅಪ್ಲಿಕೇಶನ್‌ನ ಭಾಷೆಯಲ್ಲಿ ಕಾಣಿಸಿಕೊಳ್ಳುತ್ತದೆ",
     "ಹಿನ್ನೆಲೆಯಲ್ಲಿ Android ಅಪ್ಲಿಕೇಶನ್ ಅನ್ನು ಮುಚ್ಚಿದರೆ ಸುರಂಗವು ಸ್ವತಃ ಹಿಂತಿರುಗುತ್ತದೆ",
+    "Xiaomi ಫೋನ್‌ಗಳು: ಸ್ವಯಂಪ್ರಾರಂಭವನ್ನು ಅನುಮತಿಸಿದರೆ ಮಾತ್ರ ಸುರಂಗವು ಸ್ವತಃ ಹಿಂತಿರುಗಬಹುದು. ಇದಕ್ಕಾಗಿ ಈಗ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಶಾರ್ಟ್‌ಕಟ್ ಇದೆ.",
     "ಅಪ್ಲಿಕೇಶನ್ ಲಾಕ್: ಪರದೆಯನ್ನು ತಿರುಗಿಸುವುದು ಇನ್ನು ಮುಂದೆ ಮತ್ತೆ ಅನ್‌ಲಾಕ್ ಮಾಡಲು ನಿಮ್ಮನ್ನು ಕೇಳುವುದಿಲ್ಲ ಮತ್ತು ಪ್ರೊಫೈಲ್ QR ಕೋಡ್ ಅನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡುವುದು ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ",
     "ಅಪ್ಲಿಕೇಶನ್ ಲಾಕ್ ಆನ್ ಆಗಿರುವುದರಿಂದ, ಅಧಿಸೂಚನೆ ಮತ್ತು ವಿಜೆಟ್‌ಗಳು ಅಪ್ಲಿಕೇಶನ್ ಅನ್ನು ಅನ್‌ಲಾಕ್ ಮಾಡದೆಯೇ ಸುರಂಗವನ್ನು ನಿಲ್ಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ",
     "ಇತರ ಅಪ್ಲಿಕೇಶನ್‌ಗಳು ಇನ್ನು ಮುಂದೆ ಸುರಂಗವನ್ನು ಪ್ರಾರಂಭಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ ಮತ್ತು ಪ್ರೊಫೈಲ್ QR ಕೋಡ್‌ಗಳು ಸಂಪರ್ಕ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಮಾತ್ರ ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ",
@@ -378,6 +425,7 @@
   "ko": [
     "\"새소식\"이 이제 앱의 언어로 표시됩니다",
     "앱이 백그라운드에서 종료되더라도 터널이 스스로 다시 연결됩니다",
+    "샤오미 폰: 자동 시작이 허용되어 있는 경우에만 터널이 스스로 다시 활성화될 수 있습니다. 이제 설정에 이 기능에 대한 바로 가기가 있습니다.",
     "앱 잠금: 화면을 회전해도 다시 잠금 해제를 요청하지 않으며, 프로필 QR 코드를 스캔할 수 있습니다",
     "앱 잠금이 켜져 있을 때는 알림 및 위젯에서 앱을 잠금 해제하지 않으면 터널을 중지할 수 없습니다",
     "다른 앱에서는 더 이상 터널을 시작할 수 없으며, 프로필 QR 코드는 연결 설정만 공유합니다",
@@ -386,6 +434,7 @@
   "ku": [
     "\"Nû çi ye\" niha di zimanê sepanê de xuya dike",
     "Ger Android sepanê di paşerojê de bigire tunel bi serê xwe vedigere",
+    "Têlefonên Xiaomi: tenê ger destûr bide destpêkirina otomatîk tunel dikare bi serê xwe vegere. Naha ji bo vê di Mîhengan de kurtebirek heye.",
     "Girtina serîlêdanê: zivirîna ekranê êdî ji we napirse ku hûn dîsa vekin, û şopandina kodek QR-ya profîlek kar dike",
     "Bi girtina sepanê re, agahdarî û widgetan bêyî vekirina sepanê nikarin tunelê rawestînin",
     "Serlêdanên din êdî nikarin tunelê bidin destpêkirin, û kodên QR yên profîlê tenê mîhengên pêwendiyê parve dikin",
@@ -394,6 +443,7 @@
   "ky": [
     "\"Эмне жаңылык\" азыр колдонмонун тилинде пайда болот",
     "Эгер Android фондо колдонмону жапса, туннель өзүнөн өзү кайтып келет",
+    "Xiaomi телефондору: туннель автоматтык түрдө ишке киргизүүгө уруксат берилгенде гана өзүнөн өзү кайтып келе алат. Эми Жөндөөлөрдөн бул үчүн кыска жол бар.",
     "Колдонмонун кулпусу: экранды айлантуу мындан ары кулпуну кайра ачууну суранбайт жана профиль QR кодун сканерлөө иштейт",
     "Колдонмонун кулпусу күйгүзүлгөндө, эскертме жана виджеттер колдонмонун кулпусун ачпастан туннелди токтото албайт",
     "Башка колдонмолор туннелди мындан ары иштете албайт жана профилдик QR коддору байланыш жөндөөлөрүн гана бөлүшөт",
@@ -402,6 +452,7 @@
   "lb": [
     "\"Wat ass nei\" erschéngt elo an der Sprooch vun der App",
     "Den Tunnel kënnt vu sech selwer zréck wann Android d'App am Hannergrond zoumaacht",
+    "Xiaomi Telefonen: den Tunnel kann nëmme vu sech selwer zréckkommen wann Autostart erlaabt ass. Et gëtt elo eng Ofkiirzung fir dëst an Astellungen.",
     "App Spär: D'Rotatioun vum Écran freet Iech net méi erëm opzemaachen, an e Profil QR Code ze scannen funktionnéiert",
     "Mat der App Sperrung kann d'Notifikatioun a Widgets den Tunnel net stoppen ouni d'App opzemaachen",
     "Aner Apps kënnen den Tunnel net méi starten, a Profil QR Coden deelen nëmmen Verbindungsastellungen",
@@ -410,6 +461,7 @@
   "lo": [
     "ໃນປັດຈຸບັນ \"ມີຫຍັງໃຫມ່\" ປາກົດຢູ່ໃນພາສາຂອງແອັບຯ",
     "ອຸໂມງຈະກັບຄືນມາດ້ວຍຕົວມັນເອງຖ້າ Android ປິດແອັບໃນພື້ນຫຼັງ",
+    "ໂທລະສັບ Xiaomi: ອຸໂມງສາມາດກັບຄືນມາດ້ວຍຕົວມັນເອງໄດ້ພຽງແຕ່ຖ້າ autostart ໄດ້ຮັບອະນຸຍາດ. ດຽວນີ້ມີທາງລັດສຳລັບອັນນີ້ຢູ່ໃນການຕັ້ງຄ່າ.",
     "ການລັອກແອັບ: ການໝຸນໜ້າຈໍຈະບໍ່ຂໍໃຫ້ທ່ານປົດລັອກອີກຄັ້ງ, ແລະການສະແກນລະຫັດ QR ໂປຣໄຟລ໌ຈະເຮັດວຽກໄດ້",
     "ດ້ວຍການລັອກແອັບເປີດ, ການແຈ້ງເຕືອນ ແລະວິດເຈັດບໍ່ສາມາດຢຸດອຸໂມງໄດ້ໂດຍບໍ່ຕ້ອງປົດລັອກແອັບ",
     "ແອັບອື່ນບໍ່ສາມາດເລີ່ມອຸໂມງໄດ້ອີກຕໍ່ໄປ, ແລະລະຫັດ QR ໂປຣໄຟລ໌ແບ່ງປັນພຽງແຕ່ການຕັ້ງຄ່າການເຊື່ອມຕໍ່ເທົ່ານັ້ນ",
@@ -418,6 +470,7 @@
   "lt": [
     "„Kas naujo“ dabar rodoma programos kalba",
     "Tunelis grįžta pats, jei „Android“ uždaro programą fone",
+    "„Xiaomi“ telefonai: tunelis gali grįžti pats tik tada, jei leidžiamas automatinis paleidimas. Dabar nustatymuose yra nuoroda.",
     "Programos užraktas: sukant ekraną nebereikia vėl atrakinti, o profilio QR kodo nuskaitymas veikia",
     "Įjungus programos užraktą, pranešimas ir valdikliai negali sustabdyti tunelio neatrakinę programos",
     "Kitos programos nebegali pradėti tunelio, o profilio QR kodai bendrina tik ryšio nustatymus",
@@ -426,6 +479,7 @@
   "lv": [
     "\"Kas jauns\" tagad parādās lietotnes valodā",
     "Tunelis atgriežas pats, ja Android fonā aizver lietotni",
+    "Xiaomi tālruņi: tunelis var atgriezties pats tikai tad, ja ir atļauta automātiskā palaišana. Tagad sadaļā Iestatījumi tam ir saīsne.",
     "Lietojumprogrammas bloķēšana: pagriežot ekrānu, vairs netiek prasīts atkārtoti atbloķēt, un darbojas profila QR koda skenēšana",
     "Ja lietotnes bloķēšana ir ieslēgta, paziņojums un logrīki nevar apturēt tuneli, neatbloķējot lietotni",
     "Citas lietotnes vairs nevar sākt tuneli, un profila QR kodi koplieto tikai savienojuma iestatījumus",
@@ -434,6 +488,7 @@
   "mg": [
     "\"Inona no vaovao\" dia miseho amin'ny fitenin'ny fampiharana",
     "Miverina ho azy ny tonelina raha manakatona ny fampiharana ao ambadika ny Android",
+    "Telefaonina Xiaomi: tsy afaka miverina ho azy ny tonelina raha tsy avela ny autostart. Misy hitsin-dàlana ho an'ity izao ao amin'ny Settings.",
     "Hidin'ny fampiharana: ny fihodinan'ny efijery dia tsy mangataka anao hamoha indray, ary mandeha ny scan ny kaody QR iray",
     "Rehefa mihidy ny fampiharana dia tsy afaka manakana ny tonelina ny fampahafantarana sy ny widgets raha tsy mamoha ny fampiharana",
     "Ny fampiharana hafa dia tsy afaka manomboka ny tonelina intsony, ary ny kaody QR momba ny mombamomba ny fifandraisana ihany no mizara",
@@ -442,6 +497,7 @@
   "mi": [
     "\"He aha te mea hou\" ka puta i te reo o te taupānga <",
     "Ka hoki mai ano te kauhanga ki te katia e Android te taupānga kei muri <",
+    "Nga waea Xiaomi: ka hoki mai ano te kohanga mena ka whakaaetia te tiimata aunoa. Inaianei he pokatata mo tenei i roto i nga Tautuhinga.",
     "Maukati taupānga: ko te huri i te mata kaore e tono kia iriti ano koe, ka mahi te matawai i tetahi tohu QR <",
     "I te maukati o te taupānga, kaore e taea e te panui me nga widget te aukati i te kauhanga me te kore e iriti i te taupānga <",
     "Ko etahi atu taupānga kare e taea te timata i te kauhanga, a ko nga tohu tohu QR ka tohatoha i nga tautuhinga hononga anake <",
@@ -450,6 +506,7 @@
   "mk": [
     "„Што има ново“ сега се појавува на јазикот на апликацијата",
     "Тунелот сам се враќа ако Андроид ја затвори апликацијата во позадина",
+    "Телефони на Xiaomi: тунелот може да се врати сам само ако е дозволено автоматско стартување. Сега има кратенка за ова во Поставки.",
     "Заклучување апликација: ротирањето на екранот повеќе не бара повторно да се отклучи и скенирањето QR-код на профилот функционира",
     "Со вклучено заклучување на апликацијата, известувањето и виџетите не можат да го запрат тунелот без да ја отклучат апликацијата",
     "Другите апликации повеќе не можат да го стартуваат тунелот, а QR-кодовите на профилот ги споделуваат само поставките за поврзување",
@@ -458,6 +515,7 @@
   "ml": [
     "\"എന്താണ് പുതിയത്\" ഇപ്പോൾ ആപ്പിൻ്റെ ഭാഷയിൽ ദൃശ്യമാകുന്നു",
     "പശ്ചാത്തലത്തിൽ ആൻഡ്രോയിഡ് ആപ്പ് ക്ലോസ് ചെയ്താൽ ടണൽ തനിയെ തിരിച്ചുവരും",
+    "Xiaomi ഫോണുകൾ: ഓട്ടോസ്റ്റാർട്ട് അനുവദിച്ചാൽ മാത്രമേ തുരങ്കം തനിയെ തിരികെ വരൂ. ക്രമീകരണങ്ങളിൽ ഇപ്പോൾ ഇതിനൊരു കുറുക്കുവഴിയുണ്ട്.",
     "ആപ്പ് ലോക്ക്: സ്‌ക്രീൻ തിരിക്കുന്നത് ഇനി നിങ്ങളോട് വീണ്ടും അൺലോക്ക് ചെയ്യാൻ ആവശ്യപ്പെടില്ല, കൂടാതെ ഒരു പ്രൊഫൈൽ QR കോഡ് സ്കാൻ ചെയ്യുന്നത് പ്രവർത്തിക്കുന്നു",
     "ആപ്പ് ലോക്ക് ഓണായിരിക്കുമ്പോൾ, ആപ്പ് അൺലോക്ക് ചെയ്യാതെ അറിയിപ്പുകൾക്കും വിജറ്റുകൾക്കും ടണൽ നിർത്താനാകില്ല",
     "മറ്റ് ആപ്പുകൾക്ക് ഇനി ടണൽ ആരംഭിക്കാൻ കഴിയില്ല, കൂടാതെ പ്രൊഫൈൽ QR കോഡുകൾ കണക്ഷൻ ക്രമീകരണങ്ങൾ മാത്രം പങ്കിടുന്നു",
@@ -466,6 +524,7 @@
   "mn": [
     "\"Шинэ зүйл\" одоо програмын хэл дээр гарч ирнэ",
     "Хэрэв Android програмыг арын дэвсгэр дээр хаавал туннель өөрөө буцаж ирдэг",
+    "Xiaomi утаснууд: автоматаар эхлүүлэхийг зөвшөөрсөн тохиолдолд л туннель өөрөө эргэж ирнэ. Одоо Тохиргоо хэсэгт үүнийг хийх товчлол байна.",
     "Апп түгжээ: Дэлгэцийг эргүүлэх нь таныг дахин түгжээг тайлахыг шаардахгүй бөгөөд профайлын QR кодыг сканнердах нь ажиллана",
     "Апп түгжээ асаалттай үед мэдэгдэл болон виджетүүд нь програмын түгжээг тайлахгүйгээр туннелийг зогсоож чадахгүй",
     "Бусад апп-ууд туннелийг эхлүүлэх боломжгүй бөгөөд профайлын QR код нь зөвхөн холболтын тохиргоог хуваалцдаг",
@@ -474,6 +533,7 @@
   "mr": [
     "ॲपच्या भाषेत आता \"नवीन काय आहे\" दिसते",
     "Android ने पार्श्वभूमीत ॲप बंद केल्यास बोगदा स्वतःहून परत येतो",
+    "Xiaomi फोन: ऑटोस्टार्टला परवानगी असेल तरच बोगदा स्वतःहून परत येऊ शकतो. यासाठी आता सेटिंग्जमध्ये शॉर्टकट आहे.",
     "ॲप लॉक: स्क्रीन फिरवल्याने तुम्हाला पुन्हा अनलॉक करण्यास सांगितले जात नाही आणि प्रोफाइल QR कोड स्कॅन करणे कार्य करते",
     "ॲप लॉक चालू असताना, सूचना आणि विजेट्स ॲप अनलॉक केल्याशिवाय बोगदा थांबवू शकत नाहीत",
     "इतर ॲप्स यापुढे बोगदा सुरू करू शकत नाहीत आणि प्रोफाइल QR कोड फक्त कनेक्शन सेटिंग्ज शेअर करतात",
@@ -482,6 +542,7 @@
   "ms": [
     "\"Apa yang baharu\" kini muncul dalam bahasa apl",
     "Terowong itu kembali dengan sendirinya jika Android menutup apl di latar belakang",
+    "Telefon Xiaomi: terowong boleh kembali dengan sendirinya hanya jika autostart dibenarkan. Kini terdapat pintasan untuk ini dalam Tetapan.",
     "Kunci apl: memutar skrin tidak lagi meminta anda membuka kunci lagi dan mengimbas kod QR profil berfungsi",
     "Dengan kunci apl dihidupkan, pemberitahuan dan widget tidak boleh menghentikan terowong tanpa membuka kunci apl",
     "Apl lain tidak lagi boleh memulakan terowong dan kod QR profil hanya berkongsi tetapan sambungan",
@@ -490,6 +551,7 @@
   "mt": [
     "\"X'hemm ġdid\" issa tidher fil-lingwa tal-app",
     "Il-mina terġa 'lura waħedha jekk Android jagħlaq l-app fl-isfond",
+    "Telefowns Xiaomi: il-mina tista' terġa' lura waħedha biss jekk l-awtostart huwa permess. Issa hemm shortcut għal dan fis-Settings.",
     "App lock: id-dawran tal-iskrin m'għadux jitlobek biex terġa' tiftaħ, u l-iskannjar ta' kodiċi QR tal-profil jaħdem",
     "Bil-lock tal-app mixgħul, in-notifika u l-widgets ma jistgħux iwaqqfu l-mina mingħajr ma jinfetħu l-app",
     "Apps oħra ma jistgħux jibdew aktar il-mina, u l-kodiċijiet QR tal-profil jaqsmu biss is-settings tal-konnessjoni",
@@ -498,6 +560,7 @@
   "my": [
     "\"ဘာအသစ်လဲ\" အက်ပ်၏ဘာသာစကားတွင် ယခုပေါ်လာသည်။",
     "Android က အက်ပ်ကို နောက်ခံတွင် ပိတ်ပါက ဥမင်လိုဏ်ခေါင်းသည် သူ့အလိုလို ပြန်ရောက်လာသည်။",
+    "Xiaomi ဖုန်းများ- အလိုအလျောက်စဖွင့်ခြင်းကို ခွင့်ပြုထားမှသာ ဥမင်လိုဏ်ခေါင်းသည် သူ့အလိုလို ပြန်လာနိုင်သည်။ ယခု ဤအရာအတွက် ဖြတ်လမ်းလင့်ခ်တစ်ခု ရှိနေပြီဖြစ်သည်။",
     "အက်ပ်လော့ခ်ချခြင်း- စခရင်ကို လှည့်ခြင်းသည် သင့်အား ထပ်မံသော့ဖွင့်ရန် တောင်းဆိုတော့မည် မဟုတ်ဘဲ ပရိုဖိုင် QR ကုဒ်ကို စကင်န်ဖတ်ခြင်းတွင် အလုပ်လုပ်ပါသည်။",
     "အက်ပ်လော့ခ်ဖွင့်ထားခြင်းဖြင့် အကြောင်းကြားချက်နှင့် ဝစ်ဂျက်များသည် အက်ပ်ကိုသော့ဖွင့်ခြင်းမရှိဘဲ ဥမင်လိုဏ်ခေါင်းကို ရပ်တန့်၍မရပါ။",
     "အခြားအက်ပ်များသည် ဥမင်လိုဏ်ခေါင်းကို မစတင်နိုင်တော့ဘဲ ပရိုဖိုင် QR ကုဒ်များသည် ချိတ်ဆက်မှုဆက်တင်များကိုသာ မျှဝေပါသည်။",
@@ -506,6 +569,7 @@
   "nb": [
     "«Hva er nytt» vises nå på appens språk",
     "Tunnelen kommer tilbake av seg selv hvis Android lukker appen i bakgrunnen",
+    "Xiaomi-telefoner: tunnelen kan komme tilbake av seg selv bare hvis autostart er tillatt. Det er nå en snarvei for dette i Innstillinger.",
     "Applås: rotering av skjermen ber deg ikke lenger låse opp igjen, og skanning av en profil-QR-kode fungerer",
     "Med applåsen på kan ikke varslingen og widgetene stoppe tunnelen uten å låse opp appen",
     "Andre apper kan ikke lenger starte tunnelen, og profil-QR-koder deler kun tilkoblingsinnstillinger",
@@ -514,6 +578,7 @@
   "ne": [
     "\"नयाँ के छ\" अब एपको भाषामा देखिन्छ",
     "यदि एन्ड्रोइडले पृष्ठभूमिमा एप बन्द गर्छ भने सुरुङ आफैं फिर्ता आउँछ",
+    "Xiaomi फोनहरू: अटोस्टार्टलाई अनुमति दिइएको छ भने मात्र सुरुङ आफैं फर्किन सक्छ। अब सेटिङहरूमा यसको लागि सर्टकट छ।",
     "एप लक: स्क्रिन घुमाउनुले तपाईंलाई फेरि अनलक गर्न सोध्दैन, र प्रोफाइल QR कोड स्क्यान गर्दा काम गर्दछ",
     "एप लक अन भएकोले, सूचना र विजेटहरूले एप अनलक नगरी सुरुङलाई रोक्न सक्दैन",
     "अन्य एपहरूले अब सुरुङ सुरु गर्न सक्दैनन्, र प्रोफाइल QR कोडहरूले मात्र जडान सेटिङहरू साझेदारी गर्छन्",
@@ -522,6 +587,7 @@
   "nl": [
     "\"Wat is er nieuw\" verschijnt nu in de taal van de app",
     "De tunnel komt vanzelf terug als Android de app op de achtergrond sluit",
+    "Xiaomi-telefoons: de tunnel kan alleen vanzelf terugkomen als autostart is toegestaan. Er is nu een snelkoppeling hiervoor in Instellingen.",
     "App-vergrendeling: bij het draaien van het scherm wordt niet langer gevraagd om opnieuw te ontgrendelen, en het scannen van een profiel-QR-code werkt",
     "Als de app-vergrendeling is ingeschakeld, kunnen de melding en widgets de tunnel niet stoppen zonder de app te ontgrendelen",
     "Andere apps kunnen de tunnel niet meer starten en profiel-QR-codes delen alleen verbindingsinstellingen",
@@ -530,6 +596,7 @@
   "no": [
     "«Hva er nytt» vises nå på appens språk",
     "Tunnelen kommer tilbake av seg selv hvis Android lukker appen i bakgrunnen",
+    "Xiaomi-telefoner: tunnelen kan komme tilbake av seg selv bare hvis autostart er tillatt. Det er nå en snarvei for dette i Innstillinger.",
     "Applås: rotering av skjermen ber deg ikke lenger låse opp igjen, og skanning av en profil-QR-kode fungerer",
     "Med applåsen på kan ikke varslingen og widgetene stoppe tunnelen uten å låse opp appen",
     "Andre apper kan ikke lenger starte tunnelen, og profil-QR-koder deler kun tilkoblingsinnstillinger",
@@ -538,6 +605,7 @@
   "ny": [
     "\"Chatsopano\" tsopano chikuwoneka m'chinenero cha pulogalamuyi",
     "Msewu umabwereranso wokha ngati Android itseka pulogalamuyi kumbuyo",
+    "Mafoni a Xiaomi: ngalandeyo imatha kubwerera yokha pokhapokha ngati autostart iloledwa. Tsopano pali njira yachidule ya izi mu Zochunira.",
     "Kutseka kwa pulogalamu: kutembenuza chinsalu sikukukupemphani kuti mutsegulenso, ndipo kusanthula kachidindo ka QR kumagwira ntchito.",
     "Pulogalamuyo ikayatsidwa, zidziwitso ndi ma widget sangathe kuyimitsa njira popanda kutsegula pulogalamuyi",
     "Mapulogalamu ena sangathenso kuyambitsa njira, ndipo ma code a QR amagawana zokonda zolumikizana zokha",
@@ -546,6 +614,7 @@
   "or": [
     "\"କଣ ନୂଆ\" ବର୍ତ୍ତମାନ ଆପ୍ ଭାଷାରେ ଦେଖାଯାଉଛି |",
     "ଯଦି ଆଣ୍ଡ୍ରଏଡ୍ ବ୍ୟାକଗ୍ରାଉଣ୍ଡରେ ଆପ୍ ବନ୍ଦ କରେ ତେବେ ଟନେଲ୍ ନିଜେ ଫେରି ଆସେ |",
+    "ଜିଆଓମି ଫୋନ୍: ଅଟୋଷ୍ଟାର୍ଟ ଅନୁମତି ପାଇଲେ ଟନେଲ୍ ନିଜେ ଫେରି ଆସିପାରେ। ସେଟିଂସମୂହରେ ବର୍ତ୍ତମାନ ଏକ ସର୍ଟକଟ୍ ଅଛି।",
     "ଆପ୍ ଲକ୍: ସ୍କ୍ରିନ୍ ଘୂର୍ଣ୍ଣନ କରିବା ଆପଣଙ୍କୁ ଆଉ ଅନଲକ୍ କରିବାକୁ କହିବ ନାହିଁ, ଏବଂ ଏକ ପ୍ରୋଫାଇଲ୍ QR କୋଡ୍ ସ୍କାନ୍ କରିବା କାମ କରେ |",
     "ଆପ୍ ଲକ୍ ଅନ୍ ସହିତ, ବିଜ୍ଞପ୍ତି ଏବଂ ୱିଜେଟ୍ ଆପ୍ ଅନଲକ୍ ନକରି ଟନେଲ୍ ବନ୍ଦ କରିପାରିବ ନାହିଁ |",
     "ଅନ୍ୟ ଆପ୍ ଆଉ ଟନେଲ୍ ଆରମ୍ଭ କରିପାରିବ ନାହିଁ, ଏବଂ ପ୍ରୋଫାଇଲ୍ QR କୋଡ୍ କେବଳ ସଂଯୋଗ ସେଟିଙ୍ଗ୍ ଅଂଶୀଦାର କରେ |",
@@ -554,6 +623,7 @@
   "pa": [
     "\"ਨਵਾਂ ਕੀ ਹੈ\" ਹੁਣ ਐਪ ਦੀ ਭਾਸ਼ਾ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ",
     "ਜੇਕਰ ਐਂਡਰਾਇਡ ਬੈਕਗ੍ਰਾਉਂਡ ਵਿੱਚ ਐਪ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ ਤਾਂ ਸੁਰੰਗ ਆਪਣੇ ਆਪ ਵਾਪਸ ਆ ਜਾਂਦੀ ਹੈ",
+    "Xiaomi ਫੋਨ: ਸੁਰੰਗ ਆਪਣੇ ਆਪ ਤਾਂ ਹੀ ਵਾਪਸ ਆ ਸਕਦੀ ਹੈ ਜੇਕਰ ਆਟੋਸਟਾਰਟ ਦੀ ਆਗਿਆ ਹੋਵੇ। ਹੁਣ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਸਦੇ ਲਈ ਇੱਕ ਸ਼ਾਰਟਕੱਟ ਹੈ।",
     "ਐਪ ਲੌਕ: ਸਕ੍ਰੀਨ ਨੂੰ ਘੁੰਮਾਉਣ ਨਾਲ ਤੁਹਾਨੂੰ ਦੁਬਾਰਾ ਅਨਲੌਕ ਕਰਨ ਲਈ ਨਹੀਂ ਕਿਹਾ ਜਾਵੇਗਾ, ਅਤੇ ਪ੍ਰੋਫਾਈਲ QR ਕੋਡ ਨੂੰ ਸਕੈਨ ਕਰਨਾ ਕੰਮ ਕਰਦਾ ਹੈ",
     "ਐਪ ਲਾਕ ਚਾਲੂ ਹੋਣ ਦੇ ਨਾਲ, ਨੋਟੀਫਿਕੇਸ਼ਨ ਅਤੇ ਵਿਜੇਟਸ ਐਪ ਨੂੰ ਅਨਲੌਕ ਕੀਤੇ ਬਿਨਾਂ ਸੁਰੰਗ ਨੂੰ ਨਹੀਂ ਰੋਕ ਸਕਦੇ",
     "ਹੋਰ ਐਪਾਂ ਹੁਣ ਸੁਰੰਗ ਨੂੰ ਚਾਲੂ ਨਹੀਂ ਕਰ ਸਕਦੀਆਂ ਹਨ, ਅਤੇ ਪ੍ਰੋਫਾਈਲ QR ਕੋਡ ਸਿਰਫ਼ ਕਨੈਕਸ਼ਨ ਸੈਟਿੰਗਾਂ ਨੂੰ ਸਾਂਝਾ ਕਰਦੇ ਹਨ",
@@ -562,6 +632,7 @@
   "pl": [
     "„Co nowego” pojawia się teraz w języku aplikacji",
     "Tunel wraca sam, jeśli Android zamknie aplikację w tle",
+    "Telefony Xiaomi: tunel może sam wrócić tylko wtedy, gdy dozwolony jest autostart. W Ustawieniach dostępny jest teraz skrót do tego.",
     "Blokada aplikacji: obracanie ekranu nie wymaga już ponownego odblokowania, a skanowanie kodu QR profilu działa",
     "Gdy aplikacja jest włączona, powiadomienia i widżety nie mogą zatrzymać tunelu bez odblokowania aplikacji",
     "Inne aplikacje nie mogą już uruchamiać tunelu, a kody QR profili udostępniają tylko ustawienia połączenia",
@@ -570,6 +641,7 @@
   "ps": [
     "\"څه نوي دي\" اوس د اپلیکیشن په ژبه کې ښکاري",
     "تونل پخپله بیرته راځي که چیرې Android په شالید کې ایپ بند کړي",
+    "د Xiaomi تلیفونونه: تونل کولی شي پخپله بیرته راشي که چیرې د آټوسټارټ اجازه ورکړل شي. اوس په ترتیباتو کې د دې لپاره یو شارټ کټ شتون لري.",
     "د اپلیکیشن لاک: د سکرین ګرځول نور له تاسو څخه د بیا خلاصولو غوښتنه نه کوي ، او د پروفایل QR کوډ سکین کول کار کوي",
     "د ایپ لاک آن سره ، خبرتیا او ویجټونه نشي کولی د اپلیکیشن خلاصولو پرته تونل ودروي",
     "نور اطلاقات نور نشي کولی تونل پیل کړي، او د پروفایل QR کوډونه یوازې د پیوستون تنظیمات شریکوي",
@@ -578,6 +650,7 @@
   "pt": [
     "\"Novidades\" agora aparece no idioma do aplicativo",
     "O túnel volta sozinho se o Android fechar o aplicativo em segundo plano",
+    "Telefones Xiaomi: o túnel só pode voltar sozinho se a inicialização automática for permitida. Agora existe um atalho para isso em Configurações.",
     "Bloqueio de aplicativo: girar a tela não solicita mais o desbloqueio novamente e a leitura do código QR de um perfil funciona",
     "Com o bloqueio do aplicativo ativado, a notificação e os widgets não podem interromper o túnel sem desbloquear o aplicativo",
     "Outros aplicativos não podem mais iniciar o túnel e os códigos QR do perfil compartilham apenas configurações de conexão",
@@ -586,6 +659,7 @@
   "pt-br": [
     "\"Novidades\" agora aparece no idioma do aplicativo",
     "O túnel volta sozinho se o Android fechar o aplicativo em segundo plano",
+    "Telefones Xiaomi: o túnel só pode voltar sozinho se a inicialização automática for permitida. Agora existe um atalho para isso em Configurações.",
     "Bloqueio de aplicativo: girar a tela não solicita mais o desbloqueio novamente e a leitura do código QR de um perfil funciona",
     "Com o bloqueio do aplicativo ativado, a notificação e os widgets não podem interromper o túnel sem desbloquear o aplicativo",
     "Outros aplicativos não podem mais iniciar o túnel e os códigos QR do perfil compartilham apenas configurações de conexão",
@@ -594,6 +668,7 @@
   "ro": [
     "„Ce este nou” apare acum în limba aplicației",
     "Tunelul revine de la sine dacă Android închide aplicația în fundal",
+    "Telefoane Xiaomi: tunelul poate reveni de la sine numai dacă este permisă pornirea automată. Există acum o comandă rapidă pentru aceasta în Setări.",
     "Blocarea aplicației: rotirea ecranului nu vă mai cere să deblocați din nou, iar scanarea unui cod QR de profil funcționează",
     "Cu blocarea aplicației activată, notificarea și widget-urile nu pot opri tunelul fără a debloca aplicația",
     "Alte aplicații nu mai pot porni tunelul, iar codurile QR de profil partajează doar setările de conexiune",
@@ -602,6 +677,7 @@
   "ru": [
     "«Что нового» теперь отображается на языке приложения.",
     "Туннель возвращается сам, если Android закрывает приложение в фоновом режиме",
+    "Телефоны Xiaomi: туннель может вернуться сам, только если разрешен автозапуск. Теперь в настройках есть ярлык для этого.",
     "Блокировка приложения: при повороте экрана больше не требуется повторная разблокировка, а сканирование QR-кода профиля работает.",
     "При включенной блокировке приложения уведомления и виджеты не могут остановить туннель без разблокировки приложения.",
     "Другие приложения больше не могут запускать туннель, а QR-коды профиля содержат только настройки подключения.",
@@ -610,6 +686,7 @@
   "sd": [
     "\"ڇا نئون آهي\" هاڻي ايپ جي ٻولي ۾ ظاهر ٿئي ٿو",
     "جيڪڏهن Android پس منظر ۾ ايپ کي بند ڪري ٿو ته سرنگ پاڻ ئي واپس اچي ٿي",
+    "Xiaomi فونز: سرنگ پاڻ ئي واپس اچي سگهي ٿي صرف ان صورت ۾ جڏهن خودڪار شروع ٿيڻ جي اجازت هجي. ھن لاءِ ھاڻي سيٽنگن ۾ ھڪڙو شارٽ ڪٽ آھي.",
     "ايپ لاڪ: اسڪرين کي گھمائڻ هاڻي توهان کي ٻيهر ان لاڪ ڪرڻ لاءِ نه ٿو پڇي، ۽ پروفائل QR ڪوڊ اسڪين ڪرڻ ڪم ڪري ٿو",
     "ايپ جي لاڪ آن سان، نوٽيفڪيشن ۽ ويجيٽس ايپ کي ان لاڪ ڪرڻ کان سواءِ سرنگ کي روڪي نٿا سگهن",
     "ٻيون ائپس هاڻي سرنگ شروع نه ڪري سگھن ٿيون، ۽ پروفائل QR ڪوڊ صرف ڪنيڪشن سيٽنگون شيئر ڪن ٿيون",
@@ -618,6 +695,7 @@
   "si": [
     "\"අලුත් දේ\" දැන් යෙදුමේ භාෂාවෙන් දිස්වේ",
     "ඇන්ඩ්‍රොයිඩ් යෙදුම පසුබිමේ වසා දැමුවහොත් උමග නැවත පැමිණේ",
+    "Xiaomi දුරකථන: උමග නැවත පැමිණිය හැක්කේ ස්වයංක්‍රීය ආරම්භයට ඉඩ දෙන්නේ නම් පමණි. දැන් මේ සඳහා කෙටි මගක් සැකසීම් තුළ ඇත.",
     "යෙදුම් අගුල: තිරය කරකවීම තවදුරටත් ඔබෙන් නැවත අගුළු ඇරීමට අසන්නේ නැත, සහ පැතිකඩ QR කේතයක් ස්කෑන් කිරීම ක්‍රියා කරයි",
     "යෙදුම් අගුල ක්‍රියාත්මක වීමත් සමඟ, දැනුම්දීම් සහ විජට්වලට යෙදුම අගුළු හැරීමෙන් තොරව උමඟ නැවැත්විය නොහැක",
     "වෙනත් යෙදුම්වලට තවදුරටත් උමග ආරම්භ කළ නොහැකි අතර, පැතිකඩ QR කේත බෙදා ගන්නේ සම්බන්ධතා සැකසීම් පමණි",
@@ -626,6 +704,7 @@
   "sk": [
     "„Čo je nové“ sa teraz zobrazuje v jazyku aplikácie",
     "Tunel sa sám vráti, ak Android zavrie aplikáciu na pozadí",
+    "Telefóny Xiaomi: tunel sa môže vrátiť sám, iba ak je povolený automatický štart. Teraz je na to v Nastaveniach skratka.",
     "Zámok aplikácie: otočenie obrazovky už nevyžaduje opätovné odomknutie a funguje skenovanie QR kódu profilu",
     "Keď je zámok aplikácie zapnutý, upozornenia a miniaplikácie nedokážu zastaviť tunel bez odomknutia aplikácie",
     "Iné aplikácie už nemôžu spustiť tunel a profilové QR kódy zdieľajú iba nastavenia pripojenia",
@@ -634,6 +713,7 @@
   "sl": [
     "»Kaj je novega« se zdaj prikaže v jeziku aplikacije",
     "Tunel se vrne sam, če Android zapre aplikacijo v ozadju",
+    "Telefoni Xiaomi: tunel se lahko sam vrne le, če je dovoljen samodejni zagon. V nastavitvah je zdaj na voljo bližnjica za to.",
     "Zaklepanje aplikacije: vrtenje zaslona ne zahteva več ponovnega odklepanja in skeniranje kode QR profila deluje",
     "Ko je aplikacija zaklenjena, obvestilo in pripomočki ne morejo ustaviti tunela, ne da bi odklenili aplikacijo",
     "Druge aplikacije ne morejo več zagnati tunela, kode QR profila pa si delijo samo nastavitve povezave",
@@ -642,6 +722,7 @@
   "sm": [
     "\"O le a le mea fou\" ua aliali mai i le gagana o le app",
     "E toe fo'i mai le alavai pe a tapuni e Android le app i tua",
+    "Telefoni Xiaomi: e mafai ona toe foʻi mai le alavai pe a faʻatagaina le autostart. O loʻo i ai nei se ala pupuu mo lenei mea ile Faʻatonu.",
     "Loka o talosaga: o le feliuliua'i o le lau e le toe fai atu ia te oe e toe tatala, ma e aoga le su'esu'eina o se fa'ailoga QR code",
     "Faatasi ai ma le loka o le app, e le mafai e le faʻamatalaga ma widgets ona taofi le alavai e aunoa ma le tatalaina o le app",
     "O isi polokalame e le mafai ona toe amataina le alavai, ma fa'ailoga QR code fa'asoa na'o tulaga feso'ota'iga",
@@ -650,6 +731,7 @@
   "sn": [
     "\"Chii chitsva\" chave kuoneka mumutauro weapp",
     "Iyo tunnel inodzoka yega kana Android yakavhara iyo app kumashure",
+    "Mafoni eXiaomi: mugero unogona kudzoka wega chete kana autostart ichibvumidzwa. Pane nzira yekudimbudzira yeizvi mumaSettings.",
     "Kukiya kweApp: kutenderedza skrini hakuchakukumbira kuti uvhure zvakare, uye kuongorora profil QR kodhi inoshanda.",
     "Nekiyi yeapp yakavhurwa, chiziviso uye majeti haakwanise kumisa mugero pasina kuvhura iyo app",
     "Mamwe maapplication haachakwanise kutanga mugero, uye profiles QR macode anogovera chete zvigadziriso zvekubatanidza",
@@ -658,6 +740,7 @@
   "so": [
     "\"Maxaa cusub\" hadda wuxuu ku muuqdaa luqadda abka",
     "Tunnelka laftiisa ayaa soo laabanaya haddii Android ay xirto app-ka gadaal",
+    "Telefoonnada Xiaomi: tunnelku wuu soo laaban karaa keligiis haddii autostart la oggolaado. Hadda waxaa jira hab-gaab tan loogu talagalay Settings.",
     "Qufulka App: wareegada shaashadda kuma waydiinayso inaad mar kale furto, oo sawirida astaanta QR code ayaa shaqaynaysa",
     "Qufulka abka, ogeysiiska iyo widgets-yada ma joojin karaan tunnelka iyada oo aan la furin abka",
     "Barnaamijyada kale mar dambe ma bilaabi karaan tunnel-ka, iyo astaanta QR ee profile waxay wadaagaan oo keliya goobaha isku xirka",
@@ -666,6 +749,7 @@
   "sq": [
     "\"Çfarë ka të re\" shfaqet tani në gjuhën e aplikacionit",
     "Tuneli kthehet vetë nëse Android mbyll aplikacionin në sfond",
+    "Telefonat Xiaomi: tuneli mund të kthehet vetë vetëm nëse lejohet nisja automatike. Tani ekziston një shkurtore për këtë te \"Cilësimet\".",
     "Kyçja e aplikacionit: rrotullimi i ekranit nuk të kërkon më të shkyçësh përsëri dhe skanimi i një kodi QR të profilit funksionon",
     "Me kyçjen e aplikacionit të aktivizuar, njoftimi dhe miniaplikacionet nuk mund ta ndalojnë tunelin pa e zhbllokuar aplikacionin",
     "Aplikacionet e tjera nuk mund ta nisin më tunelin dhe kodet e profilit QR ndajnë vetëm cilësimet e lidhjes",
@@ -674,6 +758,7 @@
   "sr": [
     "„Шта је ново“ се сада појављује на језику апликације",
     "Тунел се враћа сам од себе ако Андроид затвори апликацију у позадини",
+    "Ксиаоми телефони: тунел се може вратити сам само ако је дозвољено аутоматско покретање. Сада постоји пречица за ово у подешавањима.",
     "Закључавање апликације: ротирање екрана више не тражи од вас да поново откључате, а скенирање КР кода профила ради",
     "Са укљученим закључавањем апликације, обавештење и виџети не могу да зауставе тунел без откључавања апликације",
     "Друге апликације више не могу да покрену тунел, а КР кодови профила деле само подешавања везе",
@@ -682,6 +767,7 @@
   "st": [
     "\"Ke eng e ncha\" joale e hlaha ka puo ea sesebelisoa",
     "Tunnel e tla khutla ka boeona haeba Android e koala sesebelisoa ka morao",
+    "Mehala ea Xiaomi: kotopo e ka khutla ka boeona ha feela autostart e lumelloa. Hona joale ho na le tsela e khaoletsang ea sena ho Litlhophiso.",
     "Sesebelisoa sa senotlolo: ho potoloha skrine ha ho sa u kopa ho notlolla hape, 'me ho hlahloba profil code QR hoa sebetsa.",
     "Ha sesebelisoa se notletsoe, tsebiso le li-widget li ke ke tsa emisa kotopo ntle le ho notlolla sesebelisoa",
     "Lisebelisoa tse ling ha li sa khona ho qala kotopo, 'me likhoutu tsa QR tsa profil li arolelana feela litlhophiso tsa khokahano",
@@ -690,6 +776,7 @@
   "su": [
     "\"Naon anu anyar\" ayeuna nembongan dina basa aplikasi",
     "Torowongan asalna deui sorangan lamun Android nutup aplikasi dina latar tukang",
+    "Telepon Xiaomi: torowongan tiasa uih deui ku nyalira upami autostart diidinan. Ayeuna aya potong kompas pikeun ieu dina Setélan.",
     "Konci aplikasi: muterkeun layar henteu naroskeun anjeun muka konci deui, sareng nyeken profil kode QR tiasa dianggo",
     "Kalayan konci aplikasi hurung, bewara sareng widget moal tiasa ngeureunkeun torowongan tanpa muka konci aplikasi",
     "Aplikasi anu sanés tiasa deui ngamimitian torowongan, sareng kode QR profil ngan ngabagi setélan sambungan",
@@ -698,6 +785,7 @@
   "sv": [
     "\"Vad är nytt\" visas nu på appens språk",
     "Tunneln kommer tillbaka av sig själv om Android stänger appen i bakgrunden",
+    "Xiaomi-telefoner: tunneln kan komma tillbaka av sig själv endast om autostart tillåts. Det finns nu en genväg för detta i Inställningar.",
     "Applås: att vrida skärmen ber dig inte längre att låsa upp igen, och skanna en profils QR-kod fungerar",
     "Med applåset på kan aviseringen och widgetarna inte stoppa tunneln utan att låsa upp appen",
     "Andra appar kan inte längre starta tunneln, och profilens QR-koder delar endast anslutningsinställningar",
@@ -706,6 +794,7 @@
   "sw": [
     "\"Nini kipya\" sasa inaonekana katika lugha ya programu",
     "Handaki hurejea yenyewe ikiwa Android itafunga programu chinichini",
+    "Simu za Xiaomi: handaki inaweza kurudi yenyewe ikiwa tu kuanzisha otomatiki kunaruhusiwa. Sasa kuna njia ya mkato ya hii katika Mipangilio.",
     "Kufunga programu: kuzungusha skrini hakukuumbii tena kufungua tena, na kuchanganua msimbo wa QR wa wasifu hufanya kazi.",
     "Kifungio cha programu kikiwa kimewashwa, arifa na wijeti haziwezi kusimamisha handaki bila kufungua programu",
     "Programu zingine haziwezi tena kuanzisha kichuguu, na misimbo ya QR ya wasifu hushiriki mipangilio ya muunganisho pekee",
@@ -714,6 +803,7 @@
   "ta": [
     "\"புதிதாக என்ன\" இப்போது பயன்பாட்டின் மொழியில் தோன்றும்",
     "ஆண்ட்ராய்டு ஆப்ஸை பின்னணியில் மூடினால், சுரங்கப்பாதை தானாகவே திரும்பும்",
+    "Xiaomi தொலைபேசிகள்: ஆட்டோஸ்டார்ட் அனுமதிக்கப்பட்டால் மட்டுமே சுரங்கப்பாதை தானாகவே திரும்பும். இப்போது அமைப்புகளில் இதற்கான ஷார்ட்கட் உள்ளது.",
     "பயன்பாட்டு பூட்டு: திரையைச் சுழற்றுவது, மீண்டும் திறக்கும்படி கேட்காது, மேலும் சுயவிவர QR குறியீட்டை ஸ்கேன் செய்வது வேலை செய்யும்",
     "ஆப்ஸ் லாக் ஆன் செய்யப்பட்டுள்ள நிலையில், செயலியைத் திறக்காமல் அறிவிப்பு மற்றும் விட்ஜெட்களால் சுரங்கப்பாதையை நிறுத்த முடியாது",
     "பிற பயன்பாடுகளால் இனி சுரங்கப்பாதையைத் தொடங்க முடியாது, மேலும் சுயவிவர QR குறியீடுகள் இணைப்பு அமைப்புகளை மட்டுமே பகிர்ந்து கொள்ளும்",
@@ -722,6 +812,7 @@
   "te": [
     "యాప్ భాషలో ఇప్పుడు \"కొత్తగా ఏమి ఉంది\" కనిపిస్తుంది",
     "నేపథ్యంలో ఆండ్రాయిడ్ యాప్‌ను మూసివేస్తే సొరంగం దానికదే తిరిగి వస్తుంది",
+    "Xiaomi ఫోన్‌లు: ఆటోస్టార్ట్ అనుమతించబడితే మాత్రమే సొరంగం దానికదే తిరిగి వస్తుంది. దీని కోసం ఇప్పుడు సెట్టింగ్‌లలో షార్ట్‌కట్ ఉంది.",
     "యాప్ లాక్: స్క్రీన్‌ని తిప్పడం వలన మళ్లీ అన్‌లాక్ చేయమని మిమ్మల్ని అడగదు మరియు ప్రొఫైల్ QR కోడ్‌ని స్కాన్ చేయడం పని చేస్తుంది",
     "యాప్ లాక్ ఆన్‌లో ఉన్నందున, నోటిఫికేషన్ మరియు విడ్జెట్‌లు యాప్‌ను అన్‌లాక్ చేయకుండా సొరంగంను ఆపలేవు",
     "ఇతర యాప్‌లు ఇకపై టన్నెల్‌ను ప్రారంభించలేవు మరియు ప్రొఫైల్ QR కోడ్‌లు కనెక్షన్ సెట్టింగ్‌లను మాత్రమే షేర్ చేస్తాయి",
@@ -730,6 +821,7 @@
   "tg": [
     "Ҳоло дар забони барнома \"Чӣ нав аст\" пайдо мешавад",
     "Агар Android барномаро дар замина пӯшонад, нақб худ аз худ бармегардад",
+    "Телефонҳои Xiaomi: нақб метавонад худ аз худ баргардад, танҳо агар ба худкор иҷозат дода шавад. Ҳоло дар Танзимот миёнабур барои ин мавҷуд аст.",
     "Қулфи барнома: гардиши экран дигар аз шумо боз кушодани қулфро талаб намекунад ва скан кардани рамзи QR профил кор мекунад",
     "Ҳангоми фаъол будани қулфи барнома, огоҳинома ва виджетҳо бе кушодани барнома нақбро боздошта наметавонанд",
     "Барномаҳои дигар дигар наметавонанд нақбро оғоз кунанд ва рамзҳои профили QR танҳо танзимоти пайвастро мубодила мекунанд",
@@ -738,6 +830,7 @@
   "th": [
     "\"What's new\" ตอนนี้ปรากฏเป็นภาษาของแอป",
     "อุโมงค์จะกลับมาเองหาก Android ปิดแอปในพื้นหลัง",
+    "โทรศัพท์ Xiaomi: อุโมงค์สามารถกลับมาเองได้ก็ต่อเมื่ออนุญาตให้เริ่มอัตโนมัติ ตอนนี้มีทางลัดสำหรับสิ่งนี้ใน การตั้งค่า",
     "ล็อกแอป: การหมุนหน้าจอจะไม่ถามให้ปลดล็อกอีกครั้ง และการสแกนรหัส QR โปรไฟล์ใช้งานได้",
     "เมื่อเปิดล็อกแอป การแจ้งเตือนและวิดเจ็ตจะไม่สามารถหยุดอุโมงค์ได้โดยไม่ปลดล็อกแอป",
     "แอปอื่นจะไม่สามารถเริ่มอุโมงค์ได้อีก และรหัส QR โปรไฟล์จะแชร์เฉพาะการตั้งค่าการเชื่อมต่อ",
@@ -746,6 +839,7 @@
   "tk": [
     "\"Täzelik\" indi programmanyň dilinde peýda bolýar",
     "“Android” programmany fonda ýapsa, tunel öz-özünden gaýdyp gelýär",
+    "“Xiaomi” telefonlary: tunel diňe awtostart rugsat berlen ýagdaýynda yzyna gaýdyp biler. Indi Sazlamalarda munuň üçin gysga ýol bar.",
     "Programma gulpy: ekrany aýlamak indi täzeden açmagyňyzy soramaýar we profiliň QR koduny skanirlemek işleýär",
     "Programmanyň gulpy açylanda, bildirişler we widjetler programmany açmazdan tuneli saklap bilmeýärler",
     "Beýleki programmalar indi tuneli başlap bilmeýärler we profil QR kodlary diňe birikme sazlamalaryny paýlaşýarlar",
@@ -754,6 +848,7 @@
   "tl": [
     "Lumalabas na ngayon ang \"Ano'ng bago\" sa wika ng app",
     "Ang tunnel ay babalik nang mag-isa kung isasara ng Android ang app sa background",
+    "Mga teleponong Xiaomi: makakabalik lang ang tunnel nang mag-isa kung pinapayagan ang autostart. Mayroon na ngayong shortcut para dito sa Mga Setting.",
     "App lock: hindi na hinihiling sa iyo ng pag-rotate sa screen na mag-unlock muli, at gumagana ang pag-scan ng isang profile QR code",
     "Kapag naka-on ang app lock, hindi mapipigilan ng notification at mga widget ang tunnel nang hindi ina-unlock ang app",
     "Hindi na masisimulan ng ibang app ang tunnel, at ang mga QR code ng profile ay nagbabahagi lamang ng mga setting ng koneksyon",
@@ -762,6 +857,7 @@
   "tt": [
     "\"Яңа нәрсә\" хәзер кушымта телендә күренә",
     "Әгәр дә Android кушымтаны ябса, тоннель үзе кайта",
+    "Xiaomi телефоннары: тоннель автостарт рөхсәт ителгән очракта гына кире кайта ала. Хәзер моның өчен кыска юл бар.",
     "Кушымта йозаклары: экранны әйләндерү сезгә яңадан ачуны сорамый, һәм QR код профилен сканерлау эшли",
     "Кушымта йозак белән, хәбәрләр һәм виджетлар кушымтаны ачмыйча тоннельне туктата алмыйлар",
     "Башка кушымталар инде тоннельне башлый алмыйлар, һәм профиль QR кодлары тоташу көйләүләрен генә бүлешәләр",
@@ -770,6 +866,7 @@
   "ug": [
     "«يېڭى نېمە» ھازىر بۇ دېتالنىڭ تىلىدا كۆرۈلىدۇ",
     "ئەگەر ئاندىرويىد ئارقا سۇپىدا ئەپنى تاقىسا ، تونىل ئۆزى قايتىپ كېلىدۇ",
+    "شياۋمى تېلېفونى: ئاپتوماتىك قوزغىتىشقا رۇخسەت قىلىنغاندىلا تونېل ئۆزى قايتىپ كېلەلەيدۇ. ھازىر تەڭشەكلەردە بۇنىڭ تېزلەتمىسى بار.",
     "ئەپ قۇلۇپى: ئېكراننى ئايلاندۇرۇش سىزدىن قايتا قۇلۇپ ئېچىشنى تەلەپ قىلمايدۇ ، ئارخىپ QR كودىنى سايىلەپ ئىشلەيدۇ",
     "ئەپ قۇلۇپلانغاندىن كېيىن ، ئۇقتۇرۇش ۋە كىچىك قوراللار ئەپنى ئاچمايلا تونىلنى توختىتالمايدۇ",
     "باشقا ئەپلەر ئەمدى تونېلنى قوزغىتالمايدۇ ، ئارخىپ QR كودى پەقەت ئۇلىنىش تەڭشىكىنىلا ھەمبەھىرلەيدۇ",
@@ -778,6 +875,7 @@
   "uk": [
     "«Що нового» тепер з’являється мовою програми",
     "Тунель повертається сам, якщо Android закриває програму у фоновому режимі",
+    "Телефони Xiaomi: тунель може повернутися сам, лише якщо дозволено автозапуск. Тепер для цього є ярлик у налаштуваннях.",
     "Блокування додатка: повертання екрана більше не вимагає повторного розблокування, а сканування QR-коду профілю працює",
     "Коли програму заблоковано, сповіщення та віджети не можуть зупинити тунель без розблокування програми",
     "Інші додатки більше не можуть запускати тунель, а QR-коди профілю спільно використовують лише налаштування підключення",
@@ -786,6 +884,7 @@
   "ur": [
     "\"نیا کیا ہے\" اب ایپ کی زبان میں ظاہر ہوتا ہے۔",
     "اگر Android پس منظر میں ایپ کو بند کر دیتا ہے تو سرنگ خود ہی واپس آجاتی ہے۔",
+    "Xiaomi فونز: سرنگ خود بخود واپس آسکتی ہے صرف اس صورت میں جب آٹو اسٹارٹ کی اجازت ہو۔ اب ترتیبات میں اس کے لیے ایک شارٹ کٹ موجود ہے۔",
     "ایپ لاک: اسکرین کو گھمانے سے آپ کو دوبارہ غیر مقفل کرنے کے لیے نہیں کہا جائے گا، اور پروفائل کیو آر کوڈ کو اسکین کرنا کام کرتا ہے۔",
     "ایپ لاک آن ہونے کے ساتھ، نوٹیفکیشن اور ویجٹس ایپ کو غیر مقفل کیے بغیر سرنگ کو نہیں روک سکتے",
     "دیگر ایپس اب سرنگ شروع نہیں کر سکتیں، اور پروفائل QR کوڈز صرف کنکشن کی ترتیبات کا اشتراک کرتے ہیں۔",
@@ -794,6 +893,7 @@
   "uz": [
     "Endi ilova tilida \"Yangi narsa\" paydo bo'ladi",
     "Agar Android fonda dasturni yopsa, tunnel o'z-o'zidan qaytib keladi",
+    "Xiaomi telefonlari: tunnel faqat avtomatik ishga tushirishga ruxsat berilgan taqdirdagina o'z-o'zidan qaytib kelishi mumkin. Buning uchun endi Sozlamalarda yorliq mavjud.",
     "Ilova blokirovkasi: ekranni aylantirish sizdan endi qulfni qayta ochishingizni so‘ramaydi va profil QR kodini skanerlash ishlaydi",
     "Ilova qulfi yoqilgan bo'lsa, bildirishnoma va vidjetlar ilovani qulfdan chiqarmasdan tunnelni to'xtata olmaydi",
     "Boshqa ilovalar tunnelni endi ishga tushira olmaydi va profil QR kodlari faqat ulanish sozlamalarini ulashadi",
@@ -802,6 +902,7 @@
   "vi": [
     "\"Có gì mới\" hiện xuất hiện bằng ngôn ngữ của ứng dụng",
     "Đường hầm sẽ tự quay trở lại nếu Android đóng ứng dụng ở chế độ nền",
+    "Điện thoại Xiaomi: đường hầm chỉ có thể tự quay trở lại nếu cho phép tự động khởi động. Hiện đã có lối tắt cho việc này trong Cài đặt.",
     "Khóa ứng dụng: xoay màn hình không còn yêu cầu bạn mở khóa lại và quét mã QR hồ sơ sẽ hoạt động",
     "Khi khóa ứng dụng được bật, thông báo và tiện ích không thể dừng đường hầm nếu không mở khóa ứng dụng",
     "Các ứng dụng khác không còn có thể bắt đầu đường hầm và mã QR hồ sơ chỉ chia sẻ cài đặt kết nối",
@@ -810,6 +911,7 @@
   "xh": [
     "\"Yintoni entsha\" ngoku ivela kulwimi lwe-app",
     "Itonela ibuya ngokwayo ukuba i-Android ivala usetyenziso ngasemva",
+    "Iifowuni ze-Xiaomi: itonela inokubuya yodwa kuphela ukuba i-autostart ivunyelwe. Ngoku kukho indlela emfutshane yale kwiiSetingi.",
     "Isitshixo sosetyenziso: ukujikeleza isikrini akukuceli ukuba uvule kwakhona, kwaye ukuskena iprofayile yekhowudi yeQR kuyasebenza.",
     "Ngesitshixo sosetyenziso, isaziso kunye neewijethi azinakumisa itonela ngaphandle kokuvula usetyenziso",
     "Ezinye ii-apps azinakuphinda ziqalise itonela, kwaye iikhowudi ze-QR zeprofayili zabelana kuphela ngoseto loqhagamshelo",
@@ -818,6 +920,7 @@
   "yi": [
     "\"וואָס ס נייַ\" איצט אויס אין די שפּראַך פון די אַפּ",
     "דער טונעל קומט צוריק פון זיך אויב אַנדרויד קלאָוזיז די אַפּ אין דער הינטערגרונט",
+    "Xiaomi פאָנעס: דער טונעל קענען קומען צוריק פון זיך בלויז אויב אַוטאָסטאַרט איז ערלויבט. עס איז איצט אַ דורכוועג פֿאַר דעם אין סעטטינגס.",
     "אַפּ שלאָס: ראָוטייטינג די פאַרשטעלן ניט מער פארלאנגט צו ופשליסן ווידער, און סקאַנינג אַ פּראָפיל QR קאָד אַרבעט",
     "מיט די אַפּ שלאָס אויף, די אָנזאָג און ווידזשיץ קענען נישט האַלטן דעם טונעל אָן אַנלאַקינג די אַפּ",
     "אנדערע אַפּפּס קענען ניט מער אָנהייבן דעם טונעל, און פּראָפיל QR קאָודז טיילן בלויז קשר סעטטינגס",
@@ -826,6 +929,7 @@
   "yo": [
     "\"Kini tuntun\" ni bayi han ni ede ti app naa",
     "Eefin naa pada funrararẹ ti Android ba tilekun app ni abẹlẹ",
+    "Awọn foonu Xiaomi: eefin le pada wa funrararẹ nikan ti o ba gba laaye autostart. Ọna abuja kan wa fun eyi ni Eto.",
     "Ohun elo titiipa: yiyi iboju ko tun beere lọwọ rẹ lati ṣii lẹẹkansi, ati ṣayẹwo koodu QR profaili kan ṣiṣẹ",
     "Pẹlu titiipa app ti wa ni titan, iwifunni ati awọn ẹrọ ailorukọ ko le da oju eefin duro laisi ṣiṣi ohun elo naa",
     "Awọn ohun elo miiran ko le bẹrẹ oju eefin mọ, ati pe awọn koodu QR profaili pin awọn eto asopọ nikan",
@@ -834,6 +938,7 @@
   "zh-cn": [
     "\"What's new\"现在出现在应用程序的语言中",
     "如果Android在后台关闭应用程序，隧道会自行返回",
+    "小米手机：只有允许自启动，隧道才能自动恢复。现在可以在设置中快速打开该权限。",
     "应用程序锁定：旋转屏幕不再要求您再次解锁，扫描个人资料QR码有效",
     "在应用程序锁定打开的情况下，通知和小部件无法在不解锁应用程序的情况下停止隧道",
     "其他应用程序无法再启动隧道，配置文件QR码仅共享连接设置",
@@ -842,6 +947,7 @@
   "zh-tw": [
     "「最新消息」現在會以應用程式的語言顯示",
     "如果 Android 將應用程式在背景中關閉，隧道會自動回來",
+    "小米手機：只有允許自動啟動，隧道才能自動恢復。現在可以在設定中快速開啟此權限。",
     "應用鎖：旋轉螢幕時不再要求再次解鎖，掃描個人資料 QR 碼也能正常運作",
     "開啟應用鎖後，通知和小工具在未解鎖應用程式前無法停止隧道",
     "其他應用程式無法再啟動隧道，個人資料 QR 碼僅分享連線設定",
@@ -850,6 +956,7 @@
   "zu": [
     "\"Yini entsha\" manje isivela ngolimi lohlelo lokusebenza",
     "Umhubhe ubuya wodwa uma i-Android ivala uhlelo lokusebenza ngemuva",
+    "Amafoni e-Xiaomi: umhubhe ungabuya wodwa kuphela uma i-autostart ivunyelwe. Manje kunesinqamuleli salokhu kokuthi Izilungiselelo.",
     "Ukukhiya uhlelo lokusebenza: ukuzungezisa isikrini akusakuceli ukuthi uvule futhi, futhi ukuskena ikhodi ye-QR yephrofayela kuyasebenza.",
     "Uma uhlelo lokusebenza luvuliwe, isaziso namawijethi awakwazi ukumisa umhubhe ngaphandle kokuvula uhlelo lokusebenza",
     "Ezinye izinhlelo zokusebenza azisakwazi ukuqala umhubhe, futhi amakhodi e-QR ephrofayela abelana ngezilungiselelo zokuxhuma kuphela",
